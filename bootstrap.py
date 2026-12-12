@@ -76,8 +76,9 @@ def require(ok, message):
         raise ValueError(message)
 
 
-# Only pristine managed files from the shipped v3 bundle can be upgraded.
+# Only pristine managed files from known v3 and v4 bundles can be upgraded.
 PREVIOUS = {
+    "handoff.py": "c072c2c83a9e3d7f292a9799b4aeddb2c8561d8b1fb4f8b6b8edc64aa30771bb",
     "bootstrap.md": "689de05a0b0af160fb38b361bfe70c596a4e046e2774a927f52669091c67c4be",
     "modes.md": "2bccb886cc950dad4587b5ef8a242ecc2ec1e904a85e7a5069f5484d85903f87",
     "SKILL.md": "0a09cf3e10f92be1e892af7e1cd6d99b0e83e2639d476ebaface841b7bdf8183",
@@ -232,7 +233,7 @@ def main():
     p.add_argument(
         "--upgrade",
         action="store_true",
-        help="Allow upgrades from pristine v3 managed files",
+        help="Allow upgrades from pristine v3 or v4 managed files",
     )
     p.add_argument("--apply", action="store_true", help="Write after reviewing the preview")
     args = p.parse_args()

@@ -1,4 +1,4 @@
-"""Project-local check runner, workflow switches and resumable task notes. Python 3.9+."""
+"""Project-local check runner, workflow switches and resumable task notes. Use supported CPython."""
 
 import argparse
 import hashlib
