@@ -1,0 +1,54 @@
+"""Offline smoke checks for this pilot only, using Python 3.9+."""
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parent
+FIXTURE = ROOT / "evals/export"
+
+
+def require(condition, detail):
+    if not condition:
+        raise SystemExit(detail)
+
+
+def check_skill(folder):
+    skill = ROOT / folder
+    text = (skill / "SKILL.md").read_text(encoding="utf-8")
+    header = re.match(r"---\nname: ([a-z0-9-]+)\ndescription: ([^\n]+)\n---\n", text)
+    require(header and header[1] == skill.name and header[2].strip(), f"Bad header in {skill}")
+    for ref in re.findall(r"\]\(([^)]+)\)", text):
+        path = (skill / ref).resolve()
+        require(skill in path.parents and path.is_file(), f"Bad reference {ref}")
+    print(f"Validated {folder}")
+
+
+def check_fixture():
+    original = (FIXTURE / "exporter.py").read_text(encoding="utf-8")
+    tests = (FIXTURE / "test_exporter.py").read_text(encoding="utf-8")
+    repaired = original.replace('    if not records:\n        return ""\n', '')
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        (folder / "test_exporter.py").write_text(tests, encoding="utf-8")
+        for label, source in (("baseline", original), ("control repair", repaired)):
+            (folder / "exporter.py").write_text(source, encoding="utf-8")
+            run = subprocess.run([sys.executable, "-B", "-m", "unittest", "-v", "test_exporter"],
+                                 cwd=folder, capture_output=True, text=True, timeout=15)
+            report = run.stdout + run.stderr
+            require("Ran 3 tests" in report, report)
+            if label == "baseline":
+                require(run.returncode == 1 and "FAIL: test_empty_export_preserves_header" in report
+                        and "FAILED (failures=1)" in report, report)
+            else:
+                require(run.returncode == 0 and report.strip().endswith("OK"), report)
+            print(f"Verified {label}")
+
+
+if __name__ == "__main__":
+    require({p.name for p in (ROOT / "skills").iterdir()} == {"plan-task"},
+            "Default skills changed. Keep optional workflows separate.")
+    check_skill("skills/plan-task")
+    check_skill("optional/sdd-change")
+    check_fixture()
