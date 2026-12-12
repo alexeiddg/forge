@@ -1,0 +1,107 @@
+"""Black-box exercise of the shipped workflow in a throwaway application."""
+
+import argparse
+import ast
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+SOURCE = Path(__file__).resolve().parent
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def invoke(root, *args, rc=0):
+    result = subprocess.run(
+        [sys.executable, "-B", *map(str, args)],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        timeout=90,
+    )
+    output = result.stdout + result.stderr
+    require(result.returncode == rc, output)
+    return output
+
+
+def boundaries(source):
+    allowed = {"dataclasses", "re", "sqlite3"}
+    dependencies = set()
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.ImportFrom):
+            dependencies.add("." * node.level + (node.module or ""))
+        elif isinstance(node, ast.Import):
+            dependencies.update(alias.name for alias in node.names)
+    return dependencies - allowed
+
+
+def mutate(source):
+    tree = ast.parse(source)
+    guards = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.If) and ast.unparse(node.test) == "inserted == 1"
+    ]
+    require(len(guards) == 1, "Review the changed deduplication guard")
+    guards[0].test = ast.Constant(True)
+    return ast.unparse(ast.fix_missing_locations(tree)) + "\n"
+
+
+def exercise(root, formal):
+    example = SOURCE / "examples/retries"
+    shutil.copytree(example, root)
+    store = root / ".handoff"
+    tool = store / "handoff.py"
+    install = (SOURCE / "bootstrap.py", "--project", ".", "--host", "both")
+    invoke(root, *install)
+    require(not store.exists(), "Preview wrote files")
+    invoke(root, *install, "--apply")
+    require(
+        json.loads((store / "project.json").read_text())["plan"] == "PLAN.md",
+        "Plan discovery failed",
+    )
+    for filename in ("verify.md", "checks.json"):
+        shutil.copyfile(example / filename, store / filename)
+    invoke(root, tool, "doctor")
+    invoke(
+        root,
+        tool,
+        "save",
+        "--task",
+        "M1",
+        "--result",
+        "Baseline pending",
+        "--next",
+        "Exercise lost response",
+    )
+    invoke(root, *install, "--apply")
+    require("Baseline pending" in invoke(root, tool, "resume"), "Checkpoint missing")
+    source = (root / "points.py").read_text()
+    require(not boundaries(source), "Keep CLI and host imports out of points.py")
+    require(boundaries("from cli import main\n") == {"cli"}, "Boundary control failed")
+    invoke(root, tool, "run", "suite", "journey", "schedules", "--execute", "--record")
+    for name in ("suite", "journey", "schedules"):
+        report = json.loads((store / f"local/checks/{name}.json").read_text())
+        require(report["result"] == "command-passed", report)
+    print("Both layouts, boundary check, four tests and 1,500 generated operations passed")
+    if formal:
+        print(invoke(root, tool, "run", "proof", "--formal", "--execute"))
+        require(not json.loads((store / "project.json").read_text())["formal"], "Mode leaked")
+    (root / "points.py").write_text(mutate(source))
+    output = invoke(root, tool, "run", "journey", "--execute", rc=1)
+    require("FAIL: test_retry" in output and "total diverged" in output, output)
+    print("The retry journey caught the injected duplicate award")
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--formal", action="store_true")
+    args = p.parse_args()
+    with tempfile.TemporaryDirectory() as temp:
+        exercise(Path(temp) / "app", args.formal)

@@ -1,0 +1,6 @@
+ruff==0.11.12
+mypy==1.15.0
+mypy-extensions==1.1.0
+typing-extensions==4.16.0
+tomli==2.5.0
+z3-solver==4.13.4.0

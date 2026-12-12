@@ -1,4 +1,5 @@
 """Synthetic starting point. The empty-input regression is intentional."""
+
 import csv
 import io
 

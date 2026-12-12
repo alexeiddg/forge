@@ -1,0 +1,214 @@
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from bootstrap import SOURCE
+
+
+class Runner(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.store = self.root / ".handoff"
+        self.checks = self.store / "checks.json"
+        self.call("setup", "--apply")
+        self.row = dict(
+            argv=[sys.executable, "-B", "-c", "print('ready')"],
+            cwd=".",
+            kind="behavior",
+            expect="ready",
+            timeout=10,
+        )
+        self.register(sample=self.row)
+
+    def register(self, **checks):
+        self.checks.write_text(json.dumps(checks))
+
+    def call(self, op, *args, rc=0):
+        cmd = (
+            [str(SOURCE / "bootstrap.py"), "--host", "both", "--project", "."]
+            if op == "setup"
+            else [".handoff/handoff.py", op]
+        )
+        p = subprocess.run(
+            [sys.executable, "-B", *cmd, *args],
+            cwd=self.root,
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        self.assertEqual(p.returncode, rc, p.stdout + p.stderr)
+        return p.stdout + p.stderr
+
+    def test_register_command(self):
+        self.checks.unlink()
+        cmd = [
+            "register",
+            "report",
+            "--kind",
+            "behavior",
+            "--expect",
+            "three tests",
+            "--",
+            sys.executable,
+            "-c",
+            "print(3)",
+        ]
+        self.call(*cmd)
+        self.call(*cmd)
+        self.assertEqual(json.loads(self.checks.read_text())["report"]["argv"], cmd[-3:])
+        self.call(*cmd[:-1], "print(4)", rc=2)
+        self.call("run", "report", "--execute")
+
+    def test_preview_and_validation_never_launch(self):
+        self.row["argv"][-1] = "open('ran','w').close()"
+        self.register(sample=self.row)
+        self.call("run", "sample")
+        self.call("doctor")
+        self.call("run", "sample", "unknown", "--execute", rc=2)
+        self.assertFalse((self.root / "ran").exists())
+        self.call("run", "sample", "--execute")
+        self.assertTrue((self.root / "ran").exists())
+
+    def test_failures_blocked_and_report(self):
+        self.register(
+            bad=dict(self.row, argv=[sys.executable, "-c", "raise SystemExit(7)"]),
+            missing=dict(self.row, argv=["no-such-tool-xyz"]),
+            sample=self.row,
+        )
+        self.call("doctor", rc=2)
+        self.call("run", "bad", "--execute", rc=1)
+        self.call("run", "sample", "bad", "missing", "--execute", "--record", rc=2)
+        folder = self.store / "local/checks"
+        for name, expected in [
+            ("bad", "command-failed"),
+            ("missing", "blocked"),
+            ("sample", "command-passed"),
+        ]:
+            text = (folder / (name + ".json")).read_text()
+            self.assertEqual(json.loads(text)["result"], expected)
+            self.assertNotIn("ready", text)
+            self.assertNotIn("argv", text)
+
+    def test_modes_and_task_override(self):
+        self.register(proof=dict(self.row, kind="formal"))
+
+        def settings():
+            return json.loads(self.call("status"))["project"]
+
+        self.call("mode", "sdd", "on")
+        self.call("run", "proof", "--execute", rc=2)
+        self.call("run", "proof", "--formal", "--execute")
+        self.assertFalse(settings()["formal"])
+        self.call("mode", "formal", "on")
+        self.assertTrue(settings()["sdd"])
+        self.call("mode", "sdd", "off")
+        self.call("run", "proof", "--execute")
+        self.assertFalse(settings()["sdd"])
+
+    def test_timeout_is_inconclusive(self):
+        self.register(
+            slow=dict(
+                self.row, timeout=1, argv=[sys.executable, "-c", "import time; time.sleep(20)"]
+            )
+        )
+        self.assertIn('"timeout"', self.call("run", "slow", "--execute", rc=2).splitlines()[-1])
+
+    def test_literal_arguments_and_component(self):
+        (self.root / "sub").mkdir()
+        literal = "; echo unexpected"
+        self.register(
+            unit=dict(
+                self.row,
+                cwd="sub",
+                argv=[
+                    sys.executable,
+                    "-c",
+                    "import sys; open('out','w').write(sys.argv[1])",
+                    literal,
+                ],
+            )
+        )
+        self.call("run", "unit", "--execute")
+        self.assertEqual((self.root / "sub/out").read_text(), literal)
+        self.assertFalse((self.store / "local").exists())
+
+    def test_invalid_inputs(self):
+        for changed in [
+            dict(timeout=True),
+            dict(timeout=-1),
+            dict(kind="unknown"),
+            dict(cwd="../"),
+            dict(argv="run"),
+            dict(argv=[]),
+            dict(expect=" "),
+        ]:
+            self.register(sample=dict(self.row, **changed))
+            self.call("run", "sample", "--execute", rc=2)
+        self.checks.write_text('{"a": {}, "a": {}}')
+        self.assertIn("Duplicate", self.call("doctor", rc=2))
+        self.register()
+        self.call("doctor", rc=2)
+
+    def test_checkpoint_isolation(self):
+        for stream in ["latest", "m2"]:
+            self.call(
+                "save",
+                "--stream",
+                stream,
+                "--task",
+                stream,
+                "--result",
+                "checked",
+                "--next",
+                "inspect",
+            )
+        self.call("setup", "--apply")
+        self.assertIn("# m2", self.call("resume", "--stream", "m2"))
+        self.assertNotIn("# m2", self.call("resume"))
+        self.call("resume", "--stream", "../secret", rc=2)
+
+    def test_resume_shows_changed_head(self):
+        def git(*args):
+            return subprocess.check_output(
+                [
+                    "git",
+                    "-c",
+                    "user.name=Test",
+                    "-c",
+                    "user.email=test@localhost",
+                    "-c",
+                    "commit.gpgSign=false",
+                    *args,
+                ],
+                cwd=self.root,
+                text=True,
+            ).strip()
+
+        git("init", "-q")
+        git("commit", "--allow-empty", "-qm", "one")
+        first = git("rev-parse", "HEAD")
+        self.call("save", "--task", "m1", "--result", "reviewed", "--next", "inspect")
+        git("commit", "--allow-empty", "-qm", "two")
+        result = self.call("resume")
+        self.assertIn(first, result)
+        self.assertIn(git("rev-parse", "HEAD"), result)
+
+    @unittest.skipUnless(os.name == "posix", "requires symlinks")
+    def test_link_out(self):
+        (self.store / "local").symlink_to(self.root)
+        self.call("save", "--task", "foo", "--result", "bar", "--next", "later", rc=2)
+        self.assertFalse((self.root / "latest.md").exists())
+        self.register(sample=dict(self.row, cwd=".handoff/local"))
+        self.call("run", "sample", "--execute", rc=2)
+
+    def test_upgrade_preserves_edits(self):
+        file = self.store / "bootstrap.md"
+        file.write_text("local edits")
+        self.call("setup", "--upgrade", "--apply", rc=2)
+        self.assertEqual(file.read_text(), "local edits")

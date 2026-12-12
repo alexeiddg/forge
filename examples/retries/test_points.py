@@ -1,0 +1,60 @@
+import random
+import subprocess
+import sys
+import tempfile
+import unittest
+from contextlib import closing
+from pathlib import Path
+
+from points import Award, Ledger
+
+
+class Journey(unittest.TestCase):
+    def test_retry(self):
+        with tempfile.TemporaryDirectory() as folder:
+
+            def call(*args, code=0):
+                p = subprocess.run(
+                    [sys.executable, "-B", "cli.py", str(Path(folder) / "db"), *args, "--audit"],
+                    timeout=10,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(p.returncode, code, p.stderr)
+                return p.stdout
+
+            self.assertEqual(call("alpha", "7", "--lose-response", code=75), "")
+            result = call("alpha", "7")
+            call("alpha", "8", code=2)
+            result += call("beta", "3")
+            self.assertEqual(result, Path("expected.txt").read_text())
+
+    def test_invariant_alarm(self):
+        with closing(Ledger(":memory:")) as db:
+            db.db.execute("UPDATE totals SET value=1")
+            with self.assertRaises(RuntimeError):
+                db.audit()
+
+    def test_input_contract(self):
+        for bad in [0, -1, 101, True, None, 1.1, "5"]:
+            with self.assertRaises(ValueError):
+                Award("a", bad)
+        for bad in ["", "two words", "a" * 41, "A", None]:
+            with self.assertRaises(ValueError):
+                Award(bad, 5)
+
+    def test_generated_schedules(self):
+        for seed in range(20):
+            with self.subTest(seed=seed), closing(Ledger(":memory:")) as ledger:
+                rng = random.Random(seed)
+                reference = {}
+                for _ in range(75):
+                    event = str(rng.randrange(12))
+                    points = rng.randint(1, 100) if rng.random() < 0.3 else reference.get(event, 1)
+                    award = Award(event, points)
+                    if reference.setdefault(event, points) != points:
+                        with self.assertRaises(ValueError):
+                            ledger.apply(award)
+                    else:
+                        self.assertEqual(ledger.apply(award), sum(reference.values()))
+                    ledger.audit()

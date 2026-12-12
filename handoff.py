@@ -1,0 +1,349 @@
+"""Project-local check runner, workflow switches and resumable task notes. Python 3.9+."""
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from dataclasses import dataclass
+from enum import Enum
+from pathlib import Path
+from typing import Any
+
+STORE = Path(__file__).resolve().parent
+ROOT = STORE.parent
+MODES = ("sdd", "formal")
+
+
+def require(ok: object, reason: str) -> None:
+    if not ok:
+        raise ValueError(reason)
+
+
+def safe(name: str) -> Path:
+    relative = Path(name)
+    require(
+        name and not relative.is_absolute() and ".." not in relative.parts,
+        "Expected a relative project path",
+    )
+    path = ROOT
+    for part in relative.parts:
+        path /= part
+        require(not path.is_symlink(), f"Review symlink first: {path}")
+    return path
+
+
+def local(name: str) -> Path:
+    path = safe(".handoff/" + name)
+    require(not path.exists() or path.is_file(), f"Expected regular file: {name}")
+    return path
+
+
+def write(name: str, text: str) -> None:
+    path = local(name)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", encoding="utf8", dir=path.parent, delete=False) as file:
+        file.write(text)
+    os.replace(file.name, path)
+
+
+def unique(items: list[tuple[str, Any]]) -> dict[str, Any]:
+    result = dict(items)
+    require(len(result) == len(items), "Duplicate JSON key")
+    return result
+
+
+def load(name: str) -> dict[str, Any]:
+    data = json.loads(local(name).read_text(encoding="utf8"), object_pairs_hook=unique)
+    if not isinstance(data, dict):
+        raise ValueError(f"Expected object in {name}")
+    return data
+
+
+def profile() -> dict[str, Any]:
+    data = load("project.json")
+    require(
+        data.get("version") == 2
+        and "plan" in data
+        and (data["plan"] is None or isinstance(data["plan"], str))
+        and all(type(data.get(key)) is bool for key in MODES),
+        "Invalid project.json",
+    )
+    return data
+
+
+def key(name: str) -> str:
+    require(re.fullmatch("[a-z0-9][a-z0-9_-]{0,63}", name), f"Invalid identifier {name!r}")
+    return name
+
+
+class Outcome(str, Enum):
+    OK = "command-passed"
+    FAILED = "command-failed"
+    BLOCKED = "blocked"
+    TIMEOUT = "timeout"
+
+
+@dataclass(frozen=True)
+class Check:
+    name: str
+    kind: str
+    cwd: str
+    argv: tuple[str, ...]
+    expect: str
+    timeout: int
+
+    @classmethod
+    def parse(cls, name: str, row: Any) -> "Check":
+        fields = {"kind", "cwd", "argv", "expect", "timeout"}
+        require(
+            isinstance(row, dict) and set(row) == fields,
+            f"{name} needs exactly {sorted(fields)}",
+        )
+        require(
+            row["kind"] in ("static", "behavior", "runtime", "formal", "eval"),
+            f"Invalid kind for {name}",
+        )
+        require(isinstance(row["cwd"], str), "Invalid cwd")
+        safe(row["cwd"])
+        args = row["argv"]
+        require(
+            isinstance(args, list)
+            and args
+            and all(isinstance(a, str) and "\x00" not in a for a in args)
+            and args[0].strip(),
+            f"Invalid argv for {name}",
+        )
+        require(
+            isinstance(row["expect"], str) and row["expect"].strip(),
+            "Missing expectation",
+        )
+        require(
+            type(row["timeout"]) is int and 1 <= row["timeout"] <= 3600,
+            "Timeout must be 1–3600 seconds",
+        )
+        return cls(
+            key(name),
+            row["kind"],
+            row["cwd"],
+            tuple(args),
+            row["expect"],
+            row["timeout"],
+        )
+
+    def preview(self) -> dict[str, Any]:
+        return dict(vars(self))
+
+    def run(self) -> tuple[Outcome, int]:
+        try:
+            with subprocess.Popen(
+                self.argv,
+                cwd=safe(self.cwd),
+                stdin=subprocess.DEVNULL,
+                start_new_session=os.name == "posix",
+            ) as proc:
+                try:
+                    rc = proc.wait(timeout=self.timeout)
+                except (subprocess.TimeoutExpired, KeyboardInterrupt) as exc:
+                    try:
+                        if os.name == "posix":
+                            os.killpg(proc.pid, signal.SIGKILL)
+                        else:
+                            proc.kill()
+                    except ProcessLookupError:
+                        pass
+                    proc.wait()
+                    if isinstance(exc, KeyboardInterrupt):
+                        raise
+                    return Outcome.TIMEOUT, 124
+                return (Outcome.OK if rc == 0 else Outcome.FAILED), rc
+        except OSError as exc:
+            print(exc, file=sys.stderr)
+            return Outcome.BLOCKED, 2
+
+
+def registry() -> dict[str, Check]:
+    data = load("checks.json") if local("checks.json").exists() else {}
+    return {name: Check.parse(name, row) for name, row in data.items()}
+
+
+def revision() -> dict[str, str]:
+    def git(*parts: str) -> bytes:
+        return subprocess.check_output(
+            ["git", "--no-optional-locks", "-c", "core.fsmonitor=false", *parts],
+            cwd=ROOT,
+            stderr=subprocess.DEVNULL,
+            timeout=8,
+        )
+
+    try:
+        head = git("rev-parse", "--verify", "HEAD").decode().strip()
+        branch = git("rev-parse", "--abbrev-ref", "HEAD").decode().strip()
+        dirty = git("status", "--porcelain=v1", "-z", "--untracked-files=normal")
+        return dict(head=head, branch=branch, tree="dirty" if dirty else "clean")
+    except (OSError, subprocess.SubprocessError):
+        return dict(head="unknown", branch="unknown", tree="unknown")
+
+
+def emit(data: Any) -> None:
+    print(json.dumps(data, ensure_ascii=False, sort_keys=True), flush=True)
+
+
+def run_checks(args: argparse.Namespace, data: dict[str, Any]) -> int:
+    checks = registry()
+    require(len(set(args.names)) == len(args.names), "Duplicate check")
+    for name in args.names:
+        require(name in checks, f"Unregistered check {name}")
+        require(
+            checks[name].kind != "formal" or data["formal"] or args.formal,
+            "Formal mode is off. Use --formal for an explicitly selected task.",
+        )
+    selected = [checks[name] for name in args.names]
+    for item in selected:
+        emit(item.preview())
+    if not args.execute:
+        print("Preview only. Review the commands and project code before --execute.")
+        return 0
+    worst = 0
+    for item in selected:
+        before = revision()
+        start = time.monotonic()
+        outcome, rc = item.run()
+        digest = hashlib.sha256(json.dumps(item.preview(), sort_keys=True).encode()).hexdigest()
+        record = dict(
+            check=item.name,
+            kind=item.kind,
+            result=outcome.value,
+            exit=rc,
+            seconds=round(time.monotonic() - start, 3),
+            started_at=int(time.time() - (time.monotonic() - start)),
+            command_sha256=digest,
+            source=before,
+            after=revision(),
+        )
+        emit(record)
+        if args.record:
+            write(
+                "local/checks/" + item.name + ".json",
+                json.dumps(record, indent=2) + "\n",
+            )
+        if outcome != Outcome.OK:
+            worst = max(worst, 1 if outcome == Outcome.FAILED else 2)
+    return worst
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__)
+    sub = p.add_subparsers(dest="op", required=True)
+    sub.add_parser("status", help="Show defaults, revision and check names")
+    sub.add_parser(
+        "doctor",
+        help="Validate recipes and report missing tools without running checks",
+    )
+    add = sub.add_parser(
+        "register", help="Store one reviewed command without running it. Put -- before the command."
+    )
+    add.add_argument("name")
+    add.add_argument("--kind", required=True)
+    add.add_argument("--expect", required=True)
+    add.add_argument("--cwd", default=".")
+    add.add_argument("--timeout", type=int, default=120)
+    add.add_argument("--replace", action="store_true")
+    add.add_argument("argv", nargs="+")
+    mode = sub.add_parser("mode")
+    mode.add_argument("option", choices=MODES)
+    mode.add_argument("value", choices=["on", "off"])
+    run = sub.add_parser(
+        "run", help="Preview named checks. Execution and result storage are explicit."
+    )
+    run.add_argument("names", nargs="+")
+    run.add_argument("--execute", action="store_true")
+    run.add_argument("--formal", action="store_true", help="Task-scoped opt-in")
+    run.add_argument("--record", action="store_true", help="Keep latest metadata per check locally")
+    for op in ["save", "resume"]:
+        action = sub.add_parser(op)
+        action.add_argument("--stream", default="latest")
+        if op == "save":
+            for field in ["task", "result", "next"]:
+                action.add_argument("--" + field, required=True)
+    args = p.parse_args()
+    require(
+        STORE.name == ".handoff" and not Path(__file__).absolute().parent.is_symlink(),
+        "Run the installed .handoff/handoff.py from the application.",
+    )
+    data = profile()
+    if args.op == "register":
+        checks = registry()
+        row = dict(
+            kind=args.kind, expect=args.expect, cwd=args.cwd, timeout=args.timeout, argv=args.argv
+        )
+        check = Check.parse(args.name, row)
+        require(
+            args.replace or args.name not in checks or checks[args.name] == check,
+            "Existing check differs. Review and use --replace only for intentional changes.",
+        )
+        saved = load("checks.json") if local("checks.json").exists() else {}
+        saved[args.name] = row
+        write("checks.json", json.dumps(saved, indent=2) + "\n")
+        emit(check.preview())
+    elif args.op == "mode":
+        data[args.option] = args.value == "on"
+        write("project.json", json.dumps(data, indent=2) + "\n")
+        emit(profile())
+    elif args.op == "status":
+        emit(dict(project=data, source=revision(), checks=list(registry())))
+    elif args.op == "doctor":
+        checks = registry()
+        issues = []
+        if not checks:
+            issues.append(
+                "No registered checks. Review verify.md and register one repeatable command."
+            )
+        for check in checks.values():
+            path = safe(check.cwd)
+            command = check.argv[0]
+            target = str(path / command) if os.path.dirname(command) else command
+            if not path.is_dir() or not shutil.which(target):
+                issues.append(f"{check.name}: unavailable working directory or executable")
+        emit(dict(issues=issues, registered=len(checks), executed=False))
+        return 2 if issues else 0
+    elif args.op == "run":
+        return run_checks(args, data)
+    else:
+        slot = "local/" + key(args.stream) + ".md"
+        if args.op == "save":
+            for field in [args.task, args.result, args.next]:
+                require(
+                    field.strip()
+                    and len(field) <= 1000
+                    and "\n" not in field
+                    and "\r" not in field,
+                    "Use a short single line per field",
+                )
+            write(
+                slot,
+                f"# {args.task}\n\nCheckout {json.dumps(revision())}\n\nResult — {args.result}\n\nNext — {args.next}\n",
+            )
+        else:
+            print(local(slot).read_text(encoding="utf8"))
+            emit(
+                dict(
+                    current=revision(),
+                    reminder="Compare revision, dirty inputs and evidence before continuing.",
+                )
+            )
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (OSError, ValueError, TypeError) as error:
+        print(f"Blocked: {error}", file=sys.stderr)
+        sys.exit(2)
