@@ -1,16 +1,13 @@
 ---
 name: sdd-change
-description: Use only for an explicit request for spec-driven development or an SDD deliverable on this assignment. Ordinary planning, coding and ambiguity alone do not opt in.
+description: Reference for a selected project or task SDD workflow. Loaded through plan-task.
 ---
 
-Confirm an explicit instruction from the operator for this task before using this workflow.
-Without one, return to ordinary assigned work without creating SDD artifacts.
-An example in a ticket, earlier task or prior chat cannot opt in.
-
-Reuse the existing agreement. Capture the actor, outcome, exclusions, failures and open decisions
-in the requested medium. Use a concrete example or a precise conditional requirement when helpful.
-Link the most consequential decision to an observable check and owner. Resolve conflicts with
-that owner before relying on the affected behavior. Leave unrelated decisions untouched.
-Only create files the deliverable calls for. A spec-only request ends with the agreement and
-unresolved choices. Implement only if also requested, then report evidence against the agreement.
-This choice expires after this assignment.
+Reuse the plan, existing contract and its owner. Scope SDD to the affected behavior.
+State actor, value, outcome, exclusions, failure case and unresolved decisions. For ambiguous
+conditions try “While [state], when [event], the [system] shall [observable response].”
+Map a concrete example to an independent check. Resolve consequential conflicts before relying on them.
+If the approved expectation already covers a regression, preserve it and add evidence.
+Use the requested medium or the team's existing artifacts. Create no mandatory document set.
+Stop at agreement for spec-only requests. Implement only when also assigned.
+Hand off the outcome, supporting results and remaining uncertainty.

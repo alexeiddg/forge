@@ -1,36 +1,39 @@
-# Plan handoff pilot
+# Plan handoff · project pilot v2
 
-An uninstalled reference implementation for Claude Code and Codex. No service, hooks, network
-calls, model pins or installer. The consumer owns its plan and its application tests.
-The first release deliberately keeps authoring and distribution simple.
+One task, an observable result and a reusable project record. The starter works from a folder. It has no hooks, remote service, account requirement or model dependency. Use the authorized host for each repository.
 
-## Try a single assignment
+## For the agent reading this folder
 
-Use a disposable project and files you are allowed to share with the selected host.
-Copy only the three files inside `evals/export/` to the project root. Keep the reviewer’s
-`evals/cases.md` outside that project. Use a fresh fixture per run.
+When asked to bootstrap project verification, follow [BOOTSTRAP.md](BOOTSTRAP.md). Target the application named by the operator, never the kit or its sample. Use the current host unless both are explicitly requested. The installer runs locally with Python 3.9 or later and only seeds files. You still need to investigate the project and prove the recipe. Never treat the install message as evidence that the application works.
 
-| Host | Copy the whole `skills/plan-task` directory to | Start a new session and invoke |
-| --- | --- | --- |
-| Claude Code | `.claude/skills/plan-task` | `/plan-task Read master-plan.md and fix only the M1 regression.` |
-| Codex CLI | `.agents/skills/plan-task` | `$plan-task Read master-plan.md and fix only the M1 regression.` |
+## For the project owner
 
-Preserve existing files and follow managed policy. If either destination exists, compare before
-installing. Remove only unchanged pilot files to uninstall. The skill itself requires no runtime.
-The synthetic fixture uses Python 3. Run `python3 -B -m unittest -v test_exporter` from its root.
-One of three tests should fail before the repair. All three should pass after. Inspect the diff
-separately to catch scope creep. The application deliberately starts broken.
+Clone the bundle beside your application or into an unused folder such as `.tools/plan-handoff` inside it. Keep that nested checkout out of the parent commit and test discovery. Prefer a sibling for projects that recursively scan tests. The installer leaves the kit independent of the application. You can remove the source checkout after setup. Keep the original bundle for future projects.
 
-## Optional SDD
+Open the application in your chosen host and say:
 
-Only if wanted, copy `optional/sdd-change` beside `plan-task` under the chosen host's skill root.
-Invoke `/sdd-change` in Claude Code or `$sdd-change` in Codex CLI with an explicit SDD request.
-The strongest isolation is to leave this folder uninstalled. The per-task consent check in the
-optional skill is an instruction, not an enforcement mechanism. Existing project policy still applies.
+> Read ../plan-handoff/README.md and bootstrap verification for this project. Use the existing master plan. Verify one representative journey. Keep SDD and formal verification off.
 
-## Maintainer check
+The source path can be any location you explicitly authorize, including a folder inside the project. A nested clone alone never activates the system. The setup is repository-scoped and adds a small pointer to existing host guidance. No global configuration changes.
 
-Run `python3 -B check.py` from this source directory. This offline check validates the pilot
-files and the known baseline. It does not call an agent. This pilot borrows ideas from
-[Lauren Tan’s pstack](https://github.com/cursor/plugins/tree/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack)
-and uses original text and synthetic examples. No upstream code is bundled.
+After bootstrap, try these requests in fresh sessions:
+
+- “Continue M1.” If several tasks could match, identify the one you mean.
+- “Use SDD for this task only.” The next assignment returns to the project default.
+- “Enable SDD for this project.” The agent changes one setting in `.handoff/project.json`.
+- “We will use formal verification for this project. Start with duplicate delivery after retry.” This requests a property and evidence, without authorizing new dependencies or claiming a proof.
+- “Disable both options for this project.” Existing tests, specs and proofs remain intact.
+- “Refresh verification after the build change.” Read `.handoff/bootstrap.md` and recheck only affected recipes.
+
+For a manual preview, run `python3 /path/to/plan-handoff/bootstrap.py --project . --host claude` from the application root. Choose `codex` or `both` where appropriate. Add `--plan docs/master-plan.md` when needed. Add `--apply` to write. Follow the bootstrap guide afterward. Review the diff. Do not commit private state or incidental generated files. Use a fresh session after setup if the host cached instructions or skills. Explicit fallback commands are `/plan-task` for Claude Code and `$plan-task` in Codex CLI.
+
+## Ownership and removal
+
+- `.handoff/project.json` stores the plan pointer and two independent booleans. The application owns this file and `verify.md`. Settings are instructions, not an access control.
+- `.handoff/modes.md`, `bootstrap.md`, `sdd.md` and `formal.md` are reference material outside skill discovery. Only `plan-task` is registered per selected host. No need to load all references at once.
+- `.handoff/local/` is ignored by Git. A current handoff there can pass between permitted hosts in the same checkout. For other machines, share sanitized progress through the existing plan or issue with approval. Git only carries deliberately tracked and committed files. Memory here never depends on personal transcripts.
+- Reapplying the same setup preserves settings, recipes and checkpoints. The script rejects conflicting managed copies. Inspect local changes before any upgrade. Use a clean working tree or record the setup diff separately. To uninstall, revert only the added pointer between the markers, any new import created by setup and the installed skill copies. Preserve application-owned notes, checkpoints and tests. Setup is additive and does not automatically roll back an interrupted filesystem write.
+
+## Evaluation
+
+Run `python3 -B check.py` and `python3 -B -m unittest -v test_bootstrap` from this kit. The deliberately faulty `evals/export` is a disposable training project. Keep the grader and control repair outside it. See [evaluation cases](evals/cases.md). This pilot borrows ideas from [pstack](https://github.com/cursor/plugins/tree/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack) and includes original instructions and synthetic examples.
