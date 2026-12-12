@@ -1,6 +1,6 @@
-# Plan Handoff · v4.2
+# Plan Handoff · v4.3
 
-Give Claude Code or Codex one assignment from an existing plan. The agent finds the relevant code, checks the result and leaves the next person enough to resume. No plan file is required. SDD and formal verification start off and can be selected separately.
+Work with Claude Code or Codex from the first requirements conversation through a verified change. Start with a problem, an existing master plan or one isolated task. The engineer decides the product tradeoffs and how far to go. SDD and formal verification are independent opt-ins.
 
 ## First five minutes
 
@@ -11,11 +11,17 @@ git clone https://github.com/alexeiddg/plan-handoff.git
 cd your-application
 ```
 
-Open the **application** in your authorized host. Say this once.
+Open the **application folder** in your authorized host. It can be empty. Pick one starting point.
+
+**New idea**
+
+> Read ../plan-handoff/README.md and set up this host only. We need to prevent duplicate rewards when clients retry. Let's work through the requirements and architecture together. Ask one important question at a time. Once we agree, write the master plan. Wait for me to assign implementation.
+
+**Existing project**
 
 > Read ../plan-handoff/README.md and bootstrap verification for this project in this host only. Use our existing master plan. Find one meaningful journey, register and exercise the smallest existing check for it twice from clean state, and report gaps. Preserve our instructions. Keep both optional modes off.
 
-**Agent entry point.** Follow [BOOTSTRAP.md](BOOTSTRAP.md). Adjust the relative path if the operator put the kit elsewhere. Target the requested application only. Never install into the kit, inspect unrelated projects or copy exercise data into the real application. The installer seeds the files. The agent selects and proves the project check.
+For setup, follow [BOOTSTRAP.md](BOOTSTRAP.md). Adjust the relative path if the operator put the kit elsewhere. Target the requested application only. Never install into the kit, inspect unrelated projects or copy exercise data into the real application. The installer seeds the files. In a new project the first runnable check can wait for M1.
 
 For manual setup, preview and inspect the application diff after applying. Use a [supported, security-patched CPython](https://devguide.python.org/versions/) and vendor-patched Git. The reference environment is CPython 3.12. Python 3.9 has reached end of life. No third-party packages are installed in the application.
 
@@ -25,6 +31,22 @@ python3 ../plan-handoff/bootstrap.py --project . --host claude --apply
 ```
 
 Select `codex` instead for Codex. Use `both` only where both are approved. Add `--plan docs/plan.md` for a known project-relative file. Finish [the verification steps](BOOTSTRAP.md). Only one skill is registered per host. If discovery needs a fresh session try `/plan-task` in [Claude Code](https://code.claude.com/docs/en/skills) or `$plan-task` in [Codex](https://learn.chatgpt.com/docs/build-skills). Local trust and managed policies still apply.
+
+## From requirements to working code
+
+The host agent leads the [planning conversation](skills/plan-task/references/planning.md) and writes the plan. It can pick up from any point. For example, a report of double credit after a retry could lead to this exchange.
+
+| You say | The agent should do |
+| --- | --- |
+| “Help me understand the problem first. No edits.” | Ask whether two identical requests can be separate purchases. That determines what identifies a duplicate. |
+| “Every purchase has a stable event ID. Two clients may retry it.” | Trace both callers. Compare local filtering with a single owner of persistent award IDs and balances. Show what happens if a response is lost. |
+| “Use one ledger. Write the master plan only.” | Write and link [a plan like this](examples/retries/PLAN.md). Give the first milestone an observable result. Leave retention open for the product owner. Stop before coding. |
+| “Implement M1 and verify it.” | Use the plan and current code. Exercise retry, conflicting input and a second event. Show evidence and stop at M1. |
+| “We just learned IDs are unique only per store.” | Challenge the key choice, trace affected readers and existing data, and revise the relevant decision and checks before continuing. |
+
+Already settled the design? Say “Write the plan and implement only M1.” A chat-only draft stays in the conversation. A short isolated task can skip planning entirely.
+
+The agent uses your existing plan or writes one project file, normally `master-plan.md`. Later sessions read the shared pointer in `.handoff/project.json`. To connect an existing plan after setup, run `python3 .handoff/handoff.py plan docs/plan.md` from the application. This command links a nonempty local file. It never generates prose, overwrites the plan or starts a milestone. Add `--replace` only to switch plans deliberately. Local checkpoints in `.handoff/local` keep temporary progress separate.
 
 ## Architecture and investigation
 
@@ -68,7 +90,7 @@ Use `--stream NAME` on save and resume for parallel assignments. `mode sdd on` a
 | `.handoff/checks.json` | Created by `register`. Reviewed command arguments, working directory, category, expectation and timeout. [Example](examples/retries/checks.json). |
 | `.handoff/local/` | Git-ignored checkout-only checkpoints and optional metadata per check. No automatic transcript capture. Repeated writes replace the selected record. Share sanitized milestone outcomes through approved project channels. |
 | `.handoff/handoff.py` and on-demand guides | Managed copies. No background service, automatic hooks or account requirement. |
-| `.agents/skills/plan-task` or `.claude/skills/plan-task` | Same small skill and four on-demand references. Settings and checks remain shared. |
+| `.agents/skills/plan-task` or `.claude/skills/plan-task` | Same small skill and five on-demand references. Settings and checks remain shared. |
 
 Review commands, manifests, changed dependencies and host policy before execution. The runner passes an argument array directly to a process with the current environment. It does **not** sandbox that process. Use an approved sandbox or isolated CI runner for untrusted work. No secrets in command arguments or notes. Output streams to the caller. Only metadata is saved by `--record`. Use dedicated environments for services and clean up separately started resources. Timeout kills the local process group on POSIX and the immediate child on other systems.
 
@@ -94,8 +116,10 @@ The installer tests protect existing instructions, plan choice and opt-ins. Runn
 
 Maintainers can install [hash-locked development tools](dev-requirements.txt) with `python3 -m pip install --require-hashes -r dev-requirements.txt` and `python3 -m pip check` in a clean CPython 3.12 environment. Keep this environment outside the source tree. The workflow uses the runner's Python 3.12 and Git directly. Use a patched Python distribution with vendor-maintained SQLite for the synthetic example. Recheck the complete environment with [pip-audit](https://pypi.org/project/pip-audit/) against PyPI and OSV when upgrading. Run the auditor separately using `pip-audit --path PATH_TO_VENV_SITE_PACKAGES` and repeat with `-s osv`. Inspect vendor advisories for native libraries and Git independently. Run `ruff check .`, `ruff format --check .`, `python3 -m mypy` and the formal exercise. Strict typing covers the installed runner and the example's CLI and ledger. The [kit CI](.github/workflows/verify.yml) includes these checks. It is never installed into customer projects. A clean Git checkout can run `python3 build.py` to compare two archive builds and write a ZIP with a SHA-256 manifest. Review `release-files.txt` for every tracked path change. The ZIP includes the source snapshot and manifest. Clone the repository for Git history.
 
-**Upgrade or remove.** Repeat setup with the same release to add another authorized host or repair missing files. For a stock v3, v4.0.1 or v4.1.0 installation, include `--upgrade` on preview and apply with all previously installed hosts. Only recognized managed files can be replaced. Resolve conflicts through a reviewed diff. For older or customized installations compare against a clean scaffold. Setup preflights paths but cannot atomically replace the whole project. Keep the diff separate. Revert only the managed copies and pointer or import added by setup. Preserve settings, checks, work, team instructions and checkpoints. The source kit can live elsewhere after setup.
+**Upgrade or remove.** Repeat setup with the same release to add another authorized host or repair missing files. For a stock v3, v4.0.1, v4.1.0 or v4.2.0 installation, include `--upgrade` on preview and apply with all previously installed hosts. Only recognized managed files can be replaced. Resolve conflicts through a reviewed diff. For older or customized installations compare against a clean scaffold. Setup preflights paths but cannot atomically replace the whole project. Keep the diff separate. Revert only the managed copies and pointer or import added by setup. Preserve settings, checks, work, team instructions and checkpoints. The source kit can live elsewhere after setup.
 
 ## Upstream credit
 
-The three short references adapt Lauren Tan’s pstack workflows at commit `c6a1d76`. See [architect](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/architect/SKILL.md), [blast-radius](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/blast-radius/SKILL.md), [fix root causes](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/principle-fix-root-causes/SKILL.md) and [attack the premise](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/principle-attack-the-premise/SKILL.md). The [MIT notice](skills/plan-task/PSTACK-LICENSE.txt) travels with each copy. Original tooling and synthetic fixtures. No upstream bot, cloud integration or automatic release behavior.
+The design, impact and investigation references adapt Lauren Tan’s pstack workflows at commit `c6a1d76`. See [architect](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/architect/SKILL.md), [blast-radius](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/blast-radius/SKILL.md), [fix root causes](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/principle-fix-root-causes/SKILL.md) and [attack the premise](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/principle-attack-the-premise/SKILL.md). The [MIT notice](skills/plan-task/PSTACK-LICENSE.txt) travels with each copy. Original tooling and synthetic fixtures. No upstream bot, cloud integration or automatic release behavior.
+
+The planning guide also draws on [multi-phase planning](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/poteto-mode/playbooks/multi-phase-plan.md), [feature delivery](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/poteto-mode/playbooks/feature.md) and [verifiable units](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/principle-sequence-verifiable-units/SKILL.md). This adaptation adds requirements discovery and keeps implementation assignments, delegation and publication under engineer control.

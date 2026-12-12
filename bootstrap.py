@@ -15,6 +15,7 @@ SKILL_FILES = (
     "references/evidence.md",
     "references/design.md",
     "references/impact.md",
+    "references/planning.md",
     "references/investigate.md",
 )
 START = "<!-- plan-handoff:v2 -->"
@@ -98,9 +99,18 @@ PREVIOUS = {
 V4_SKILL = "86943fbca0ccf113bdd939080e2a32778b8f457b803f0d8d8a101c84a12e6e9f"
 
 
+V42 = {
+    "handoff.py": "e4343ee728302842a7e26415775da477cf11710f08167398f7df4627e530a0a4",
+    "SKILL.md": "6d358f02bd59ea20d42abe071900ca8d78eff2c5f7e1fafc12a6c7f0a634addc",
+    "bootstrap.md": "2f9a3e14439cc31798f06050b1eb4318ecb684131229f071f3e67e2567a5fd4f",
+}
+
+
 def known(path):
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
-    return digest == PREVIOUS.get(path.name) or (path.name == "SKILL.md" and digest == V4_SKILL)
+    return digest in (PREVIOUS.get(path.name), V42.get(path.name)) or (
+        path.name == "SKILL.md" and digest == V4_SKILL
+    )
 
 
 def seed(root, hosts, plan=None, upgrade=False):
@@ -170,7 +180,7 @@ def seed(root, hosts, plan=None, upgrade=False):
         )
         require(
             not plan or data["plan"] == plan,
-            "Update the plan pointer in project.json directly.",
+            "Use the installed handoff.py plan command to link a different plan.",
         )
     stage(config, json.dumps(data, indent=2) + "\n", preserve=True)
     stage(store / "handoff.py", (SOURCE / "handoff.py").read_text(encoding="utf8"))
@@ -290,7 +300,9 @@ def main():
             else:
                 with path.open("xb") as f:
                     f.write(content)
-        print("Scaffold complete. Read .handoff/bootstrap.md and verify the application.")
+        print(
+            "Setup complete. Use plan-task to plan new work or .handoff/bootstrap.md to verify existing behavior."
+        )
     except (OSError, ValueError) as exc:
         p.error(str(exc))
 

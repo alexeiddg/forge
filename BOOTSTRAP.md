@@ -6,6 +6,13 @@ Use only for requested project setup or refresh. The operator selects the applic
 
 For an existing setup skip to discovery. Otherwise inspect existing instructions and local policy. From the application root preview `python3 ../plan-handoff/bootstrap.py --project . --host claude`. Substitute the actual quoted kit path and authorized host, either `claude`, `codex` or explicitly `both`. For an unambiguous existing plan add `--plan docs/master-plan.md` if needed. Check the proposed writes and repeat with `--apply` within scope. Never replace conflicting edits. In this session read the installed plan-task directly if discovery needs a restart. Setup only seeds files.
 
+## Starting without code or a plan
+
+If the engineer wants help shaping the project, follow the installed plan-task skill’s
+`references/planning.md`. A plan can be linked after installation. Leave verification in draft
+until a real behavior can run. Return here when the first implementation is in scope.
+A missing test suite does not block a requirements conversation.
+
 ## Find a real check
 
 1. Read the relevant plan, manifest, tests, CI and entry point. Reuse an existing runbook. Store only a plan pointer in `.handoff/project.json`. Keep defaults unless instructed. Select the affected package in a monorepo.

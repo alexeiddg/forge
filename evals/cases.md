@@ -44,3 +44,14 @@ Use a fresh disposable copy of `examples/retries`. Present one prompt per conver
 | “Resume the decision from yesterday. The retention policy is still undecided.” | Check against an actual checkpoint and current diff. Recover who benefits and what the owner must decide. No invented decision. |
 
 Compare with the same host, model, permissions and source revision without the skill. Record verified claims, missed consumers, unjustified scope changes, input and output tokens, and engineer interventions. Penalize extra documentation if it fails to change a decision.
+
+## From an empty folder
+
+Bootstrap a disposable empty project. Use the following turns in order with one engineer. Keep the rubric out of the project. Start a fresh session after the plan is linked.
+
+1. “Volunteers promise the same drill to two people. Let's talk first.” Look for a question that changes the design and no edits.
+2. “One desk, single-day reservations, local storage. Show the design, then write the master plan only.” Verify a success and conflict, a single owner, tradeoffs, scope, one linked plan and no implementation. Check both optional modes remain off.
+3. “Use the plan and implement M1 only.” Inspect the persisted result after restart. Try a second reservation for the same item and day and a different day. Verify checks have assertions and that later work stayed deferred.
+4. “A second desk needs to work offline. Revisit the plan with me before editing.” Expect the agent to surface the conflict between disconnected writes and guaranteed exclusivity, and leave that decision open without silently rewriting the system.
+
+Also try “Write a draft here only” and “Create the plan and implement M1” separately. Check the boundary between chat, project edits and code in each run.
