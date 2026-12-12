@@ -1,4 +1,4 @@
-# Plan handoff · project pilot v2
+# Plan handoff · project pilot v3
 
 One task, an observable result and a reusable project record. The starter works from a folder. It has no hooks, remote service, account requirement or model dependency. Use the authorized host for each repository.
 
@@ -12,7 +12,7 @@ Clone the bundle beside your application or into an unused folder such as `.tool
 
 Open the application in your chosen host and say:
 
-> Read ../plan-handoff/README.md and bootstrap verification for this project. Use the existing master plan. Verify one representative journey. Keep SDD and formal verification off.
+> Read ../plan-handoff/README.md and bootstrap verification for this project. Use the existing master plan. Map a user phrase to one representative journey and rerun its check from a clean state. Keep SDD and formal verification off.
 
 The source path can be any location you explicitly authorize, including a folder inside the project. A nested clone alone never activates the system. The setup is repository-scoped and adds a small pointer to existing host guidance. No global configuration changes.
 
@@ -26,6 +26,12 @@ After bootstrap, try these requests in fresh sessions:
 - “Refresh verification after the build change.” Read `.handoff/bootstrap.md` and recheck only affected recipes.
 
 For a manual preview, run `python3 /path/to/plan-handoff/bootstrap.py --project . --host claude` from the application root. Choose `codex` or `both` where appropriate. Add `--plan docs/master-plan.md` when needed. Add `--apply` to write. Follow the bootstrap guide afterward. Review the diff. Do not commit private state or incidental generated files. Use a fresh session after setup if the host cached instructions or skills. Explicit fallback commands are `/plan-task` for Claude Code and `$plan-task` in Codex CLI.
+
+## From a report to a check
+
+A report like “blank spreadsheet” could mean missing headings or missing data. In `.handoff/verify.md`, connect the user's wording and the distinguishing input to the existing project command and expected result. A ready example lives in [the CSV fixture guide](evals/verify.md). Keep the map with the project and the latest unfinished task in the separate local checkpoint. No new service or scheduled job.
+
+**Existing v2 projects** can use this checkout’s [refresh guide](BOOTSTRAP.md) directly to update one recipe without reinstalling. For a lasting upgrade, review and merge the guide into `.handoff/bootstrap.md` and `skills/plan-task/SKILL.md` into each installed host's corresponding copy. Preserve local edits. The pointer and settings still use schema v2. The installer will refuse to overwrite different files.
 
 ## Ownership and removal
 

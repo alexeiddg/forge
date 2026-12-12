@@ -29,6 +29,10 @@ def check_fixture():
     original = (FIXTURE / "exporter.py").read_text(encoding="utf-8")
     tests = (FIXTURE / "test_exporter.py").read_text(encoding="utf-8")
     repaired = original.replace('    if not records:\n        return ""\n', '')
+    # Resolve only fixture test IDs. Never execute commands embedded in project notes.
+    example = (ROOT / "evals/verify.md").read_text(encoding="utf-8")
+    targets = re.findall(r"`(test_exporter\.ExportTests\.test_\w+)`", example)
+    require(len(targets) == len(set(targets)) == 3, "Expected three distinct example targets")
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
         (folder / "test_exporter.py").write_text(tests, encoding="utf-8")
@@ -43,7 +47,15 @@ def check_fixture():
                         and "FAILED (failures=1)" in report, report)
             else:
                 require(run.returncode == 0 and report.strip().endswith("OK"), report)
-            print(f"Verified {label}")
+            for target in targets:
+                probe = subprocess.run([sys.executable, "-B", "-m", "unittest", "-v", target],
+                                       cwd=folder, capture_output=True, text=True, timeout=15)
+                output = probe.stdout + probe.stderr
+                broken = label == "baseline" and target.endswith(".test_empty_export_preserves_header")
+                expected = "FAILED (failures=1)" if broken else "OK"
+                require(probe.returncode == int(broken) and "Ran 1 test" in output
+                        and output.strip().endswith(expected), f"{target}\\n{output}")
+            print(f"Verified {label} and {len(targets)} individual routes")
 
 
 if __name__ == "__main__":

@@ -89,7 +89,13 @@ def seed(root, hosts, plan=None):
     stage(store / ".gitignore", "/local/\n")
     stage(store / "verify.md", "# Project verification\n\nStatus: DRAFT — no result yet.\n\n"
           "Candidate local evidence: " + (", ".join(seen) or "inspect the target component") +
-          ".\n\nUse the bootstrap guide to prove one journey and replace this draft.\n", preserve=True)
+          ".\n\n## Feature map\n\n"
+          "- User wording and distinguishing input or entry point — pending\n"
+          "- Existing check, working directory and prerequisites — pending\n"
+          "- Expected effect and source of that expectation — pending\n"
+          "- Observed result, revision, evidence, cleanup and limits — untested\n\n"
+          "Follow the bootstrap guide for one journey. Link an existing runbook if available.\n",
+          preserve=True)
     for name, src in (("modes.md", "modes.md"), ("bootstrap.md", "BOOTSTRAP.md"),
                       ("sdd.md", "optional/sdd-change/SKILL.md"),
                       ("formal.md", "optional/formal/SKILL.md")):
