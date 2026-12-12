@@ -45,6 +45,62 @@ class Runner(unittest.TestCase):
         self.assertEqual(p.returncode, rc, p.stdout + p.stderr)
         return p.stdout + p.stderr
 
+    def test_link_after_bootstrap_and_resume(self):
+        path = self.root / "docs" / "Delivery plan.md"
+        path.parent.mkdir()
+        path.write_text("# Returns\nM1. Retry a returned item without double credit.\n")
+        self.call("mode", "sdd", "on")
+        self.call("save", "--task", "design", "--result", "One owner", "--next", "Assign M1")
+        previous = self.checks.read_bytes()
+        link = path.relative_to(self.root).as_posix()
+        config = json.loads(self.call("plan", link))
+        self.assertEqual(config, dict(version=2, plan=link, sdd=True, formal=False))
+        self.call("plan", "./" + link)
+        self.call("setup", "--apply")
+        self.assertEqual(json.loads(self.call("status"))["project"], config)
+        self.assertEqual(previous, self.checks.read_bytes())
+        self.assertIn("Assign M1", self.call("resume"))
+        self.assertIn("Retry a returned item", path.read_text())
+
+    def test_switch_requires_an_explicit_choice(self):
+        for name in ("first.md", "second.md"):
+            (self.root / name).write_text("Team plan " + name)
+        self.call("plan", "first.md")
+        self.call("plan", "second.md", rc=2)
+        self.assertEqual(json.loads(self.call("status"))["project"]["plan"], "first.md")
+        self.call("plan", "second.md", "--replace")
+        self.assertEqual(json.loads(self.call("status"))["project"]["plan"], "second.md")
+        for name in ("first.md", "second.md"):
+            self.assertEqual((self.root / name).read_text(), "Team plan " + name)
+
+    def test_invalid_plan_preserves_settings(self):
+        (self.root / "empty.md").write_text("   \n")
+        other = self.root / "good.md"
+        other.write_text("M1")
+        self.call("plan", "good.md")
+        config = self.store / "project.json"
+        original = config.read_bytes()
+        for path in (
+            "../outside",
+            str(other),
+            ".",
+            "missing.md",
+            "empty.md",
+            ".handoff/project.json",
+        ):
+            self.call("plan", path, "--replace", rc=2)
+            self.assertEqual(config.read_bytes(), original)
+        self.assertFalse((self.root / "missing.md").exists())
+
+    @unittest.skipUnless(os.name == "posix", "requires symlinks")
+    def test_plan_rejects_redirects(self):
+        (self.root / "real.md").write_text("M1")
+        (self.root / "alias.md").symlink_to("real.md")
+        (self.root / "alias").symlink_to(self.root)
+        for name in ("alias.md", "alias/real.md"):
+            self.call("plan", name, rc=2)
+        self.assertIsNone(json.loads(self.call("status"))["project"]["plan"])
+
     def test_register_command(self):
         self.checks.unlink()
         cmd = [

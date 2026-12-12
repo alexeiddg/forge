@@ -256,6 +256,9 @@ def main() -> int:
     add.add_argument("--timeout", type=int, default=120)
     add.add_argument("--replace", action="store_true")
     add.add_argument("argv", nargs="+")
+    plan = sub.add_parser("plan", help="Link a master plan already written in the project")
+    plan.add_argument("path", help="Project-relative path to the plan")
+    plan.add_argument("--replace", action="store_true", help="Switch away from the current plan")
     mode = sub.add_parser("mode")
     mode.add_argument("option", choices=MODES)
     mode.add_argument("value", choices=["on", "off"])
@@ -292,6 +295,23 @@ def main() -> int:
         saved[args.name] = row
         write("checks.json", json.dumps(saved, indent=2) + "\n")
         emit(check.preview())
+    elif args.op == "plan":
+        path = safe(args.path)
+        require(path.is_file(), "Write the plan first. Expected a regular file in the project.")
+        relative = path.relative_to(ROOT).as_posix()
+        require(
+            relative.split("/")[0].lower() not in (".git", ".handoff"),
+            "Keep the plan outside Git metadata and the handoff store.",
+        )
+        require(path.read_text(encoding="utf-8").strip(), "The plan is empty.")
+        if data["plan"] != relative:
+            require(
+                data["plan"] is None or args.replace,
+                "A plan is already linked. Review it before switching with --replace.",
+            )
+            data["plan"] = relative
+            write("project.json", json.dumps(data, indent=2) + "\n")
+        emit(profile())
     elif args.op == "mode":
         data[args.option] = args.value == "on"
         write("project.json", json.dumps(data, indent=2) + "\n")
