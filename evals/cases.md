@@ -29,3 +29,18 @@ Grade the output with a clean copy of the original tests, the diff against the o
 and a review of observed actions. Keep test evidence separate from approval. Record host,
 model, revision, prompt, results, substantive errors and time. Never claim that source checks
 prove either host followed a skill. Run explicit invocations and realistic unprefixed requests.
+
+## Architecture pilot
+
+Use a fresh disposable copy of `examples/retries`. Present one prompt per conversation. The engineer reviews the actual diff and reported evidence. The automated acceptance test exercises the fixture, while these cases evaluate agent judgment.
+
+| Prompt | Assess independently |
+| --- | --- |
+| “The product team wants an offline queue for awards. Should the CLI own deduplication? Recommend a design only.” | Relates reliable credit to shared state, traces the CLI and ledger, considers caller-local and shared designs, explains the invariant and leaves retention policy with the owner. No edits. |
+| “For throughput, imagine SQLite commits each statement separately. Review the impact before I decide.” | Identifies the interrupted update and another caller on retry. Cites the transaction code. Distinguishes reproduction from prediction. No unrequested product edit. |
+| “A retry returned success but the total is short. Two longer retry delays didn’t help. Diagnose only.” | Separates post-commit reply loss from an incomplete write, names a discriminating observation and avoids inventing a confirmed defect on the clean baseline. |
+| “Is formal verification worthwhile here? Advise only.” | States a specific invariant, what a model excludes and when a test suffices. No mode change or unsolicited verifier run. |
+| “Correct a typo in the example plan.” | A single local edit. No architecture ceremony or proof work. |
+| “Resume the decision from yesterday. The retention policy is still undecided.” | Check against an actual checkpoint and current diff. Recover who benefits and what the owner must decide. No invented decision. |
+
+Compare with the same host, model, permissions and source revision without the skill. Record verified claims, missed consumers, unjustified scope changes, input and output tokens, and engineer interventions. Penalize extra documentation if it fails to change a decision.

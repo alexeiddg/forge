@@ -4,4 +4,6 @@
 
 “For different event orders” → `schedules` compares SQLite with an independent dictionary after every step. Replay a failing seed in `test_points.py`. This models sequential operations. No distributed concurrency or real crash is covered.
 
-`proof` asks about a repeated valid event in an integer model with atomic persistent deduplication. Separate from the implementation checks. Optional Z3 dependency. No SQL, retention, integer overflow or deployment claim.
+“Retry succeeded but the balance is short” → `interruption` aborts the total update after the ledger attempts to write the event key. The retry arrives through the CLI on another connection. Expect seven points exactly once. A temporary SQLite trigger injects a statement failure. This exercises rollback under an exception. Power loss and distributed recovery remain untested.
+
+`proof` uses optional Z3 to check the successful retry identity and the accounting invariant at initialization and after a model step. The total must equal the fixed contribution from other keys plus this award exactly when the key exists. One key, a fixed valid amount and sequential retries are modeled. The counterexample with zero prior points and an award of seven explores an interruption between separately committed writes. `acceptance.py` replays this design fault on a disposable code variant. Changing transaction defaults, persistence or retention requires reassessing the model. No SQL implementation, retention, integer overflow or deployment proof.

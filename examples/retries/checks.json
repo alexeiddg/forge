@@ -38,7 +38,7 @@
       "-v",
       "test_points"
     ],
-    "expect": "All four application tests pass",
+    "expect": "All five application tests pass",
     "timeout": 25
   },
   "proof": {
@@ -49,7 +49,21 @@
       "-B",
       "formal.py"
     ],
-    "expect": "Negated retry identity unsat and mutant sat",
+    "expect": "No violation of the retry identity or atomic accounting invariant. Both broken models yield counterexamples.",
+    "timeout": 25
+  },
+  "interruption": {
+    "kind": "behavior",
+    "cwd": ".",
+    "argv": [
+      "python3",
+      "-B",
+      "-m",
+      "unittest",
+      "-v",
+      "test_points.Journey.test_interrupted_award"
+    ],
+    "expect": "After an aborted total update a CLI retry awards exactly seven points",
     "timeout": 25
   }
 }

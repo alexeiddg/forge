@@ -1,4 +1,6 @@
+import json
 import random
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -28,6 +30,31 @@ class Journey(unittest.TestCase):
             call("alpha", "8", code=2)
             result += call("beta", "3")
             self.assertEqual(result, Path("expected.txt").read_text())
+
+    def test_interrupted_award(self):
+        with tempfile.TemporaryDirectory() as folder:
+            file = str(Path(folder) / "db")
+            award = Award("alpha", 7)
+            with closing(Ledger(file)) as ledger:
+                # Fail between recording the event and updating the projection.
+                ledger.db.execute(
+                    "CREATE TEMP TRIGGER interrupt BEFORE UPDATE ON totals "
+                    "BEGIN SELECT RAISE(ABORT, 'interrupted total'); END"
+                )
+                with self.assertRaisesRegex(sqlite3.IntegrityError, "interrupted total"):
+                    ledger.apply(award)
+            # Reopen through another caller. The event must still be eligible.
+            result = subprocess.run(
+                [sys.executable, "-B", "cli.py", file, award.event, str(award.points)],
+                capture_output=True,
+                text=True,
+                timeout=10,
+                check=True,
+            )
+            self.assertEqual(json.loads(result.stdout)["total"], 7, "retry lost the award")
+            with closing(Ledger(file)) as ledger:
+                self.assertEqual(ledger.apply(award), 7)
+                ledger.audit()
 
     def test_invariant_alarm(self):
         with closing(Ledger(":memory:")) as db:

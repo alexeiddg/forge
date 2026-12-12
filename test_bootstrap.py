@@ -59,6 +59,27 @@ class ProjectTest(unittest.TestCase):
         self.run_setup()
         self.assertEqual(before, self.files())
 
+    def test_host_references_resolve_and_match_source(self):
+        self.run_setup()
+        source = SOURCE / "skills/plan-task"
+        for host in (".agents", ".claude"):
+            target = self.root / host / "skills/plan-task"
+            expected = {f.relative_to(source) for f in source.rglob("*") if f.is_file()}
+            self.assertEqual(
+                {f.relative_to(target) for f in target.rglob("*") if f.is_file()}, expected
+            )
+            for rel in expected:
+                self.assertEqual((target / rel).read_bytes(), (source / rel).read_bytes())
+        self.assertFalse((self.root / ".handoff" / "local").exists())
+
+    def test_preserve_local_guide_on_upgrade(self):
+        self.run_setup("codex")
+        guide = self.root / ".agents/skills/plan-task/references/impact.md"
+        guide.write_text("Team consumer constraints")
+        before = self.files()
+        self.run_setup("both", "--upgrade", fail=True)
+        self.assertEqual(before, self.files())
+
     def test_shared_feature_map_survives_reinstall(self):
         shutil.copytree(SOURCE / "evals/export", self.root, dirs_exist_ok=True)
         self.run_setup("claude")
