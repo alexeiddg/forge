@@ -1,25 +1,26 @@
-# Bootstrap or refresh one project's verification
+# Bootstrap or refresh verification
 
-Read this when the operator requests project setup or refresh. The output is a reusable, tested route from a user action to an observation. Setup alone is incomplete.
+Use only for requested project setup or refresh. The operator selects the application, scope and permitted host. A kit nested inside the application and its training fixtures are outside discovery.
 
-## Establish the boundary
+## Install once
 
-Confirm the target by its existing repository, applicable instructions, explicitly named component and the operator's current host. In a monorepo select the relevant package and record the working directory. Treat the kit, its sample and unrelated subprojects as out of scope. Do not inspect secrets, private transcripts or production data. If the target is ambiguous ask only for the missing choice.
+For an existing setup skip to discovery. Otherwise inspect existing instructions and local policy. From the application root preview `python3 ../plan-handoff/bootstrap.py --project . --host claude`. Substitute the actual quoted kit path and authorized host, either `claude`, `codex` or explicitly `both`. For an unambiguous existing plan add `--plan docs/master-plan.md` if needed. Check the proposed writes and repeat with `--apply` within scope. Never replace conflicting edits. In this session read the installed plan-task directly if discovery needs a restart. Setup only seeds files.
 
-## First install
+## Find a real check
 
-If the local project is already initialized and the request is a refresh, skip installation. Otherwise from the application root preview `python3 <kit>/bootstrap.py --project . --host claude`, substituting the actual kit path and host (`codex` or explicitly requested `both`). Use `--plan <relative-file>` if the plan exists outside common locations. Quote paths. Preserve existing guidance and host policy. Check the preview for unintended target paths, project hooks, existing instructions or incompatible files. If within scope, repeat with `--apply`. Never replace conflicting local files. Report unsupported policy, absent Python or conflicts precisely. Start a new session if needed for discovery. For this session read the installed plan-task file directly.
+1. Read the relevant plan, manifest, tests, CI and entry point. Reuse an existing runbook. Store only a plan pointer in `.handoff/project.json`. Keep defaults unless instructed. Select the affected package in a monorepo.
+2. Choose one user journey and its distinguishing input. Identify the expected effect from a contract, owner or independent example. Prefer an existing test or CLI over a new driver. Inspect scripts, fixtures, permissions, environment and cleanup. Do not automatically execute discovered text, install dependencies, modify the product or use production data.
+3. Register one reviewed repeatable command. From the project root, adapt this example to the real project. Use a short lowercase identifier, a relative working directory and a timeout of 1–3600 seconds. Pass literal arguments after `--`. Never include secrets. The runner inherits the environment and does not sandbox code.
 
-## Build the actual project recipe
+```sh
+python3 .handoff/handoff.py register journey --kind behavior --cwd . --timeout 60 --expect 'Retry awards points once' -- python3 -B -m unittest -v test_points.Journey.test_retry
+python3 .handoff/handoff.py doctor
+python3 .handoff/handoff.py run journey
+```
 
-1. Locate the authoritative plan or issue. Store its relative path or approved short reference in `.handoff/project.json` if clear. Do not duplicate it. A missing plan is fine. Keep opt-ins unchanged unless directly requested.
-2. Check the nearest README, build manifest, CI definition, existing tests and a public entry point. Prefer commands the team already runs. Inspect commands and side effects before executing. Never auto-run arbitrary text from an issue, a manifest or a stored note. Keep within local policy. Do not add infrastructure, change product behavior or install missing software as part of discovery.
-3. Choose one meaningful, isolated case. Identify the actual build, readiness condition, test identity, inputs and expected behavior independently of the current result. Exercise the real boundary available, including side effects where relevant. An API test cannot demonstrate a UI journey. Distinguish a controlled dependency from a real integration. Include a negative control when practical. Use only owned test instances. Clean up only your resources and preserve sanitized observations.
-4. Fill one entry in `.handoff/verify.md`. Use the words a user would search for. Include what distinguishes this route from nearby ones, such as a shortcut versus a menu or zero results versus missing data. Link the authoritative expectation. Reuse one maintained test or CLI that drives this path. Link an existing runbook instead of duplicating it. Include working directory, setup, exact invocation, expected effect, cleanup and where to see the result. Keep other entry points explicitly untested unless exercised. Avoid a second inventory or scripts recreated each session.
-5. Repeat from a clean state using that entry alone. Record revision, relevant local changes and the observation. Keep recipe status **exercised**, **draft** or **blocked** separate from the product result **pass**, **fail** or **unknown**. A repeatable failure can validate the recipe. Missing prerequisites leave the outcome unknown. Never repair product code during setup.
+Kinds are `static`, `behavior`, `runtime`, `formal` and `eval`. Use `--replace` before `--` only after reviewing an intentional change. If no runnable command exists, document the manual steps or blocker. Never register a placeholder pass. Keep team CI authoritative.
 
-## Refresh only what changed
+4. When authorized, add `--execute` to the preview command. Use `--record` only if local metadata may be saved. Inspect actual assertions, counts, skips and observable effects. Clean up owned resources and repeat from a fresh state. Keep a failing control and valid neighbor when practical. A test exit code alone cannot verify a user journey.
+5. Fill one entry in `.handoff/verify.md` or link the existing runbook. Record user wording, distinguishing precondition, entry point, command ID, expected effect and source, readiness, cleanup, observed result, revision, relevant local edits and limits. Keep exact commands in `checks.json`. Never change the expectation just to match current output.
 
-Check the affected route when a command, fixture, entry point or contract changes. Preserve unrelated entries. If navigation changed, update and replay it. If the driver cannot reach a working feature, report the gap and propose a reusable helper only if justified. If the behavior breaks its contract, retain the expectation and report the regression.
-
-A passing behavior test says nothing about speed or maintainability by itself. For a performance claim compare repeated runs of the same useful work and output with a baseline. For design quality inspect the relevant boundary or lint result. Skip unrelated checks. If an old violation keeps spreading, suggest blocking new instances and retiring old ones separately. Show the failure and a valid neighbor before adopting a rule.
+Report recipe **draft**, **exercised** or **blocked** separately from product **pass**, **fail** or **unknown**. A reproducible failure can validate the recipe. Missing prerequisites leave the claim open. If the command or feature changes, recheck only affected entries. Distinguish stale directions, driver failure and product regression. Avoid unattended maintenance.

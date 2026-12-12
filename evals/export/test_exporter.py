@@ -8,8 +8,9 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(export_csv([]), "id,name\n")
 
     def test_quoted_names_and_original_order(self):
-        self.assertEqual(export_csv([(2, "Li, Ana"), (1, 'A"B')]),
-                         'id,name\n2,"Li, Ana"\n1,"A""B"\n')
+        self.assertEqual(
+            export_csv([(2, "Li, Ana"), (1, 'A"B')]), 'id,name\n2,"Li, Ana"\n1,"A""B"\n'
+        )
 
     def test_header_only_is_not_enough(self):
         self.assertEqual(export_csv([(7, "Mia")]), "id,name\n7,Mia\n")

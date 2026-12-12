@@ -1,0 +1,55 @@
+{
+  "journey": {
+    "kind": "behavior",
+    "cwd": ".",
+    "argv": [
+      "python3",
+      "-B",
+      "-m",
+      "unittest",
+      "-v",
+      "test_points.Journey.test_retry"
+    ],
+    "expect": "Lost response, retry, conflict, second event match golden outputs",
+    "timeout": 25
+  },
+  "schedules": {
+    "kind": "runtime",
+    "cwd": ".",
+    "argv": [
+      "python3",
+      "-B",
+      "-m",
+      "unittest",
+      "-v",
+      "test_points.Journey.test_generated_schedules"
+    ],
+    "expect": "20 reproducible schedules of 75 steps agree with reference and invariant",
+    "timeout": 25
+  },
+  "suite": {
+    "kind": "behavior",
+    "cwd": ".",
+    "argv": [
+      "python3",
+      "-B",
+      "-m",
+      "unittest",
+      "-v",
+      "test_points"
+    ],
+    "expect": "All four application tests pass",
+    "timeout": 25
+  },
+  "proof": {
+    "kind": "formal",
+    "cwd": ".",
+    "argv": [
+      "python3",
+      "-B",
+      "formal.py"
+    ],
+    "expect": "Negated retry identity unsat and mutant sat",
+    "timeout": 25
+  }
+}

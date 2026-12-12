@@ -1,11 +1,12 @@
 """Local file and fixture checks. No live model or remote service is needed."""
+
 import json
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 from bootstrap import SOURCE, START
 
@@ -18,8 +19,16 @@ class ProjectTest(unittest.TestCase):
         self.cfg = self.root / ".handoff/project.json"
 
     def run_setup(self, host="both", *extra, apply=True, fail=False, kit=SOURCE):
-        args = [sys.executable, "-B", str(kit / "bootstrap.py"), "--host", host,
-                "--project", str(self.root), *extra]
+        args = [
+            sys.executable,
+            "-B",
+            str(kit / "bootstrap.py"),
+            "--host",
+            host,
+            "--project",
+            str(self.root),
+            *extra,
+        ]
         if apply:
             args.append("--apply")
         proc = subprocess.run(args, capture_output=True, text=True, timeout=10)
@@ -27,8 +36,9 @@ class ProjectTest(unittest.TestCase):
         return proc.stdout + proc.stderr
 
     def files(self):
-        return {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob("*")
-                if p.is_file()}
+        return {
+            p.relative_to(self.root): p.read_bytes() for p in self.root.rglob("*") if p.is_file()
+        }
 
     def test_preview_is_read_only(self):
         self.assertIn("Preview only", self.run_setup(apply=False))
@@ -36,8 +46,9 @@ class ProjectTest(unittest.TestCase):
 
     def test_ordinary_defaults_and_both_hosts(self):
         self.run_setup()
-        self.assertEqual(json.loads(self.cfg.read_text()),
-                         dict(version=2, plan=None, sdd=False, formal=False))
+        self.assertEqual(
+            json.loads(self.cfg.read_text()), dict(version=2, plan=None, sdd=False, formal=False)
+        )
         self.assertEqual((self.root / "CLAUDE.md").read_text(), "@AGENTS.md\n")
         self.assertEqual((self.root / "AGENTS.md").read_text().count(START), 1)
         skills = list(self.root.glob(".*/skills/*/SKILL.md"))
@@ -107,8 +118,9 @@ class ProjectTest(unittest.TestCase):
     def test_git_ignore(self):
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
         self.run_setup()
-        subprocess.run(["git", "check-ignore", "-q", ".handoff/local/latest.md"],
-                       cwd=self.root, check=True)
+        subprocess.run(
+            ["git", "check-ignore", "-q", ".handoff/local/latest.md"], cwd=self.root, check=True
+        )
 
     def test_conflicting_skill_cancels_before_writing(self):
         f = self.root / ".claude/skills/plan-task/SKILL.md"
@@ -133,6 +145,11 @@ class ProjectTest(unittest.TestCase):
         self.assertEqual(json.loads(self.cfg.read_text())["plan"], "PLAN.md")
         self.cfg.write_text('{"sdd": "false"}')
         self.assertIn("Unrecognized", self.run_setup(fail=True))
+
+    def test_plan_uses_actual_casing(self):
+        (self.root / "PLAN.md").write_text("M1")
+        self.run_setup()
+        self.assertEqual(json.loads(self.cfg.read_text())["plan"], "PLAN.md")
 
     def test_ambiguous_plan_stays_unset(self):
         for name in ("master-plan.md", "PLAN.md"):

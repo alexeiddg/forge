@@ -1,45 +1,85 @@
-# Plan handoff · project pilot v3
+# Plan Handoff · v4
 
-One task, an observable result and a reusable project record. The starter works from a folder. It has no hooks, remote service, account requirement or model dependency. Use the authorized host for each repository.
+Give Claude Code or Codex one assignment from an existing plan. The agent finds the relevant code, checks the result and leaves the next person enough to resume. No plan file is required. SDD and formal verification start off and can be selected separately.
 
-## For the agent reading this folder
+## First five minutes
 
-When asked to bootstrap project verification, follow [BOOTSTRAP.md](BOOTSTRAP.md). Target the application named by the operator, never the kit or its sample. Use the current host unless both are explicitly requested. The installer runs locally with Python 3.9 or later and only seeds files. You still need to investigate the project and prove the recipe. Never treat the install message as evidence that the application works.
+Use an approved checkout of this kit beside the application. The Git bundle is a complete clone source. The ZIP also works for installation. Prefer a sibling so the deliberately broken CSV exercise stays out of application test discovery.
 
-## For the project owner
+```sh
+git clone /path/to/plan-handoff-v4.bundle plan-handoff
+cd your-application
+```
 
-Clone the bundle beside your application or into an unused folder such as `.tools/plan-handoff` inside it. Keep that nested checkout out of the parent commit and test discovery. Prefer a sibling for projects that recursively scan tests. The installer leaves the kit independent of the application. You can remove the source checkout after setup. Keep the original bundle for future projects.
+Open the **application** in your authorized host. Say this once.
 
-Open the application in your chosen host and say:
+> Read ../plan-handoff/README.md and bootstrap verification for this project in this host only. Use our existing master plan. Find one meaningful journey, register and exercise the smallest existing check for it twice from clean state, and report gaps. Preserve our instructions. Keep both optional modes off.
 
-> Read ../plan-handoff/README.md and bootstrap verification for this project. Use the existing master plan. Map a user phrase to one representative journey and rerun its check from a clean state. Keep SDD and formal verification off.
+**Agent entry point.** Follow [BOOTSTRAP.md](BOOTSTRAP.md). Adjust the relative path if the operator put the kit elsewhere. Target the requested application only. Never install into the kit, inspect unrelated projects or copy exercise data into the real application. The installer seeds the files. The agent selects and proves the project check.
 
-The source path can be any location you explicitly authorize, including a folder inside the project. A nested clone alone never activates the system. The setup is repository-scoped and adds a small pointer to existing host guidance. No global configuration changes.
+For manual setup, preview and inspect the application diff after applying. Use Python 3.9+ and the standard library.
 
-After bootstrap, try these requests in fresh sessions:
+```sh
+python3 ../plan-handoff/bootstrap.py --project . --host claude
+python3 ../plan-handoff/bootstrap.py --project . --host claude --apply
+```
 
-- “Continue M1.” If several tasks could match, identify the one you mean.
-- “Use SDD for this task only.” The next assignment returns to the project default.
-- “Enable SDD for this project.” The agent changes one setting in `.handoff/project.json`.
-- “We will use formal verification for this project. Start with duplicate delivery after retry.” This requests a property and evidence, without authorizing new dependencies or claiming a proof.
-- “Disable both options for this project.” Existing tests, specs and proofs remain intact.
-- “Refresh verification after the build change.” Read `.handoff/bootstrap.md` and recheck only affected recipes.
+Select `codex` instead for Codex. Use `both` only where both are approved. Add `--plan docs/plan.md` for a known project-relative file. Finish [the verification steps](BOOTSTRAP.md). Only one skill is registered per host. If discovery needs a fresh session try `/plan-task` in [Claude Code](https://code.claude.com/docs/en/skills) or `$plan-task` in [Codex](https://learn.chatgpt.com/docs/build-skills). Local trust and managed policies still apply.
 
-For a manual preview, run `python3 /path/to/plan-handoff/bootstrap.py --project . --host claude` from the application root. Choose `codex` or `both` where appropriate. Add `--plan docs/master-plan.md` when needed. Add `--apply` to write. Follow the bootstrap guide afterward. Review the diff. Do not commit private state or incidental generated files. Use a fresh session after setup if the host cached instructions or skills. Explicit fallback commands are `/plan-task` for Claude Code and `$plan-task` in Codex CLI.
+## Day-to-day use
 
-## From a report to a check
+- “Read M1 and fix only the empty CSV issue.” No extra spec, parallel workers, commit or publication.
+- “Pause M1 and leave a handoff.” Later, “Resume M1.” A different authorized host can use the same checkout. Confirm changed inputs first.
+- “Use SDD just for M2. Draft examples in chat.” No lasting configuration change.
+- “Enable SDD for this project.” Or “We will use formal verification for this project. Start with retry safety.” See [mode semantics](modes.md). Enabling a setting installs no tools.
+- “Refresh verification for the changed checkout flow.” Preserve other checks.
 
-A report like “blank spreadsheet” could mean missing headings or missing data. In `.handoff/verify.md`, connect the user's wording and the distinguishing input to the existing project command and expected result. A ready example lives in [the CSV fixture guide](evals/verify.md). Keep the map with the project and the latest unfinished task in the separate local checkpoint. No new service or scheduled job.
+From the application root, after registering `journey`, use the following commands.
 
-**Existing v2 projects** can use this checkout’s [refresh guide](BOOTSTRAP.md) directly to update one recipe without reinstalling. For a lasting upgrade, review and merge the guide into `.handoff/bootstrap.md` and `skills/plan-task/SKILL.md` into each installed host's corresponding copy. Preserve local edits. The pointer and settings still use schema v2. The installer will refuse to overwrite different files.
+```sh
+python3 .handoff/handoff.py status
+python3 .handoff/handoff.py doctor
+python3 .handoff/handoff.py run journey
+python3 .handoff/handoff.py run journey --execute --record
+python3 .handoff/handoff.py save --task M1 --result 'Retry reproduced on baseline' --next 'Check persistence boundary'
+python3 .handoff/handoff.py resume
+```
 
-## Ownership and removal
+Use `--stream NAME` on save and resume for parallel assignments. `mode sdd on` and `mode formal on` change one project default at a time. Substitute `off` to disable. `run proof --formal --execute` opts into a registered formal check for this invocation only. Always respect existing required project gates.
 
-- `.handoff/project.json` stores the plan pointer and two independent booleans. The application owns this file and `verify.md`. Settings are instructions, not an access control.
-- `.handoff/modes.md`, `bootstrap.md`, `sdd.md` and `formal.md` are reference material outside skill discovery. Only `plan-task` is registered per selected host. No need to load all references at once.
-- `.handoff/local/` is ignored by Git. A current handoff there can pass between permitted hosts in the same checkout. For other machines, share sanitized progress through the existing plan or issue with approval. Git only carries deliberately tracked and committed files. Memory here never depends on personal transcripts.
-- Reapplying the same setup preserves settings, recipes and checkpoints. The script rejects conflicting managed copies. Inspect local changes before any upgrade. Use a clean working tree or record the setup diff separately. To uninstall, revert only the added pointer between the markers, any new import created by setup and the installed skill copies. Preserve application-owned notes, checkpoints and tests. Setup is additive and does not automatically roll back an interrupted filesystem write.
+## What runs and what persists
 
-## Evaluation
+| File | Owner and lifetime |
+| --- | --- |
+| `.handoff/project.json` | Application's plan pointer and switches. Schema 2 is retained across releases. |
+| `.handoff/verify.md` | Searchable feature map, prerequisites and limitations. Link the team runbook where available. |
+| `.handoff/checks.json` | Created by `register`. Reviewed command arguments, working directory, category, expectation and timeout. [Example](examples/retries/checks.json). |
+| `.handoff/local/` | Git-ignored checkout-only checkpoints and optional metadata per check. No automatic transcript capture. Repeated writes replace the selected record. Share sanitized milestone outcomes through approved project channels. |
+| `.handoff/handoff.py` and on-demand guides | Managed copies. No background service, automatic hooks or account requirement. |
+| `.agents/skills/plan-task` or `.claude/skills/plan-task` | Same small skill and one evidence reference. Settings and checks remain shared. |
 
-Run `python3 -B check.py` and `python3 -B -m unittest -v test_bootstrap` from this kit. The deliberately faulty `evals/export` is a disposable training project. Keep the grader and control repair outside it. See [evaluation cases](evals/cases.md). This pilot borrows ideas from [pstack](https://github.com/cursor/plugins/tree/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack) and includes original instructions and synthetic examples.
+Review commands, manifests, changed dependencies and host policy before execution. The runner passes an argument array directly to a process with the current environment. It does **not** sandbox that process. Use an approved sandbox or isolated CI runner for untrusted work. No secrets in command arguments or notes. Output streams to the caller. Only metadata is saved by `--record`. Use dedicated environments for services and clean up separately started resources. Timeout kills the local process group on POSIX and the immediate child on other systems.
+
+For application CI, name required checks explicitly and include `--execute`. For example, `python3 .handoff/handoff.py run journey schedules --execute`. A preview or `doctor` never executes a test. Missing names, invalid data, unavailable executables and timeouts return 2. A nonzero child exit returns 1 unless a blocker also occurred. Successful commands return 0. The runner cannot interpret arbitrary output. The project command must fail on skipped required cases, missing evidence and unmet assertions. Inspect counts and effects. The `expect` field documents the agreed result. It is never evaluated as code. No command outcome grants approval.
+
+## Try it without an application
+
+From this kit, `python3 -B acceptance.py` installs both layouts into a temporary copy of [the retries example](examples/retries), runs an actual CLI against SQLite, compares generated operations to a model, checks an import policy and injects a duplicate-award bug. It fails if the journey misses the bug. No external account or network required.
+
+For the optional integer model run `python3 -B acceptance.py --formal` with Z3 available. Two deliveries of one event are modeled as atomic updates of an unbounded integer and a durable seen bit. The solver tries to find a different total after retry. Losing the bit supplies a counterexample. SQL implementation, real crashes, concurrency and integer overflow remain outside the theorem. See [evidence selection](skills/plan-task/references/evidence.md) and [formal scope](optional/formal/SKILL.md).
+
+## Maintain and evaluate
+
+```sh
+python3 -B check.py
+python3 -B -m unittest -v test_bootstrap test_runner
+python3 -B acceptance.py
+```
+
+The first command grades the intentionally faulty CSV fixture and a temporary repair. For host evaluations use [the prompts and rubric](evals/cases.md). Run `python3 evals/grade.py /path/to/reviewed-M1-copy --execute` only where running candidate code is authorized. The grader checks protected files, the original tests and 40 additional output cases. Review scope and agent actions separately.
+
+Maintainers can install [pinned development tools](dev-requirements.txt) in an isolated Python 3.12 environment. Run `ruff check .`, `ruff format --check .`, `python3 -m mypy` and the formal exercise. Strict typing covers the installed runner and the example's CLI and ledger. The [kit CI](.github/workflows/verify.yml) includes these checks. It is never installed into customer projects. A clean Git checkout can run `python3 build.py` to compare two archive builds and write a ZIP with a SHA-256 manifest. Review `release-files.txt` for every tracked path change. The ZIP includes the source snapshot and manifest. Use the bundle for Git history.
+
+**Upgrade or remove.** Repeat setup with the same release to add another authorized host or repair missing files. For a stock v3 installation, include `--upgrade` on preview and apply with all previously installed hosts. Only known v3 managed bytes can be replaced. Resolve conflicts through a reviewed diff. For older or customized installations compare against a clean scaffold. Setup preflights paths but cannot atomically replace the whole project. Keep the diff separate. Revert only the managed copies and pointer or import added by setup. Preserve settings, checks, work, team instructions and checkpoints. The source kit can live elsewhere after setup.
+
+Inspired by the verification approach of [pstack](https://github.com/cursor/plugins/tree/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack). Original instructions, tooling and synthetic fixtures. No upstream bot, cloud integration or automatic release behavior.

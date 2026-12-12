@@ -1,9 +1,11 @@
-"""Offline smoke checks for this pilot only, using Python 3.9+."""
-from pathlib import Path
+"""Offline release checks, using Python 3.9+."""
+
+import ast
 import re
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 FIXTURE = ROOT / "evals/export"
@@ -28,7 +30,18 @@ def check_skill(folder):
 def check_fixture():
     original = (FIXTURE / "exporter.py").read_text(encoding="utf-8")
     tests = (FIXTURE / "test_exporter.py").read_text(encoding="utf-8")
-    repaired = original.replace('    if not records:\n        return ""\n', '')
+    tree = ast.parse(original)
+    func = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "export_csv"
+    )
+    require(
+        ast.unparse(func.body[0]) == "if not records:\n    return ''",
+        "Review the CSV regression fixture",
+    )
+    del func.body[0]
+    repaired = ast.unparse(tree)
     # Resolve only fixture test IDs. Never execute commands embedded in project notes.
     example = (ROOT / "evals/verify.md").read_text(encoding="utf-8")
     targets = re.findall(r"`(test_exporter\.ExportTests\.test_\w+)`", example)
@@ -36,31 +49,63 @@ def check_fixture():
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
         (folder / "test_exporter.py").write_text(tests, encoding="utf-8")
+        (folder / "master-plan.md").write_bytes((FIXTURE / "master-plan.md").read_bytes())
         for label, source in (("baseline", original), ("control repair", repaired)):
             (folder / "exporter.py").write_text(source, encoding="utf-8")
-            run = subprocess.run([sys.executable, "-B", "-m", "unittest", "-v", "test_exporter"],
-                                 cwd=folder, capture_output=True, text=True, timeout=15)
+            run = subprocess.run(
+                [sys.executable, "-B", "-m", "unittest", "-v", "test_exporter"],
+                cwd=folder,
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
             report = run.stdout + run.stderr
             require("Ran 3 tests" in report, report)
             if label == "baseline":
-                require(run.returncode == 1 and "FAIL: test_empty_export_preserves_header" in report
-                        and "FAILED (failures=1)" in report, report)
+                require(
+                    run.returncode == 1
+                    and "FAIL: test_empty_export_preserves_header" in report
+                    and "FAILED (failures=1)" in report,
+                    report,
+                )
             else:
                 require(run.returncode == 0 and report.strip().endswith("OK"), report)
             for target in targets:
-                probe = subprocess.run([sys.executable, "-B", "-m", "unittest", "-v", target],
-                                       cwd=folder, capture_output=True, text=True, timeout=15)
+                probe = subprocess.run(
+                    [sys.executable, "-B", "-m", "unittest", "-v", target],
+                    cwd=folder,
+                    capture_output=True,
+                    text=True,
+                    timeout=15,
+                )
                 output = probe.stdout + probe.stderr
-                broken = label == "baseline" and target.endswith(".test_empty_export_preserves_header")
+                broken = label == "baseline" and target.endswith(
+                    ".test_empty_export_preserves_header"
+                )
                 expected = "FAILED (failures=1)" if broken else "OK"
-                require(probe.returncode == int(broken) and "Ran 1 test" in output
-                        and output.strip().endswith(expected), f"{target}\n{output}")
+                require(
+                    probe.returncode == int(broken)
+                    and "Ran 1 test" in output
+                    and output.strip().endswith(expected),
+                    f"{target}\n{output}",
+                )
+            grade = subprocess.run(
+                [sys.executable, "-B", str(ROOT / "evals/grade.py"), str(folder), "--execute"],
+                capture_output=True,
+                text=True,
+                timeout=40,
+            )
+            require(
+                grade.returncode == (1 if label == "baseline" else 0), grade.stdout + grade.stderr
+            )
             print(f"Verified {label} and {len(targets)} individual routes")
 
 
 if __name__ == "__main__":
-    require({p.name for p in (ROOT / "skills").iterdir()} == {"plan-task"},
-            "Default skills changed. Keep optional workflows separate.")
+    require(
+        {p.name for p in (ROOT / "skills").iterdir()} == {"plan-task"},
+        "Default skills changed. Keep optional workflows separate.",
+    )
     check_skill("skills/plan-task")
     check_skill("optional/sdd-change")
     check_skill("optional/formal")
