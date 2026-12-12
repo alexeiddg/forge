@@ -53,6 +53,20 @@ def mutate(source):
     return ast.unparse(ast.fix_missing_locations(tree)) + "\n"
 
 
+def split_commit(source):
+    tree = ast.parse(source)
+    connections = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call) and ast.unparse(node.func) == "sqlite3.connect"
+    ]
+    require(
+        len(connections) == 1 and not connections[0].keywords, "Review the transaction boundary"
+    )
+    connections[0].keywords.append(ast.keyword(arg="isolation_level", value=ast.Constant(None)))
+    return ast.unparse(ast.fix_missing_locations(tree)) + "\n"
+
+
 def exercise(root, formal):
     example = SOURCE / "examples/retries"
     shutil.copytree(example, root)
@@ -89,7 +103,7 @@ def exercise(root, formal):
     for name in ("suite", "journey", "schedules"):
         report = json.loads((store / f"local/checks/{name}.json").read_text())
         require(report["result"] == "command-passed", report)
-    print("Both layouts, boundary check, four tests and 1,500 generated operations passed")
+    print("Both layouts, boundary check, five tests and 1,500 generated operations passed")
     if formal:
         print(invoke(root, tool, "run", "proof", "--formal", "--execute"))
         require(not json.loads((store / "project.json").read_text())["formal"], "Mode leaked")
@@ -97,6 +111,10 @@ def exercise(root, formal):
     output = invoke(root, tool, "run", "journey", "--execute", rc=1)
     require("FAIL: test_retry" in output and "total diverged" in output, output)
     print("The retry journey caught the injected duplicate award")
+    (root / "points.py").write_text(split_commit(source))
+    output = invoke(root, tool, "run", "interruption", "--execute", rc=1)
+    require("FAIL: test_interrupted_award" in output and "retry lost the award" in output, output)
+    print("A cross-caller retry caught the injected split transaction")
 
 
 if __name__ == "__main__":

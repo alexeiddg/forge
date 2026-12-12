@@ -27,7 +27,11 @@ optional/formal/SKILL.md
 optional/sdd-change/SKILL.md
 pyproject.toml
 release-files.txt
+skills/plan-task/PSTACK-LICENSE.txt
 skills/plan-task/SKILL.md
+skills/plan-task/references/design.md
 skills/plan-task/references/evidence.md
+skills/plan-task/references/impact.md
+skills/plan-task/references/investigate.md
 test_bootstrap.py
 test_runner.py

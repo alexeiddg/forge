@@ -9,6 +9,14 @@ from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parent
 SKILL = Path("skills/plan-task")
+SKILL_FILES = (
+    "SKILL.md",
+    "PSTACK-LICENSE.txt",
+    "references/evidence.md",
+    "references/design.md",
+    "references/impact.md",
+    "references/investigate.md",
+)
 START = "<!-- plan-handoff:v2 -->"
 END = "<!-- /plan-handoff -->"
 POINTER = f"""{START}
@@ -86,8 +94,13 @@ PREVIOUS = {
 }
 
 
+# The shared entry point also changed in v4.0.1. Settings and recipes are never managed.
+V4_SKILL = "86943fbca0ccf113bdd939080e2a32778b8f457b803f0d8d8a101c84a12e6e9f"
+
+
 def known(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest() == PREVIOUS.get(path.name)
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    return digest == PREVIOUS.get(path.name) or (path.name == "SKILL.md" and digest == V4_SKILL)
 
 
 def seed(root, hosts, plan=None, upgrade=False):
@@ -188,7 +201,7 @@ def seed(root, hosts, plan=None, upgrade=False):
                 raise ValueError("Upgrade all installed hosts together. Review --host both.")
     for host in sorted(hosts, key=lambda h: h != "codex"):
         target = root / HOSTS[host] / SKILL
-        for rel in ("SKILL.md", "references/evidence.md"):
+        for rel in SKILL_FILES:
             stage(target / rel, (SOURCE / SKILL / rel).read_text(encoding="utf-8"))
         guidance = root / ("AGENTS.md" if host == "codex" else "CLAUDE.md")
         if host == "codex" and (root / "AGENTS.override.md").exists():
