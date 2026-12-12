@@ -19,8 +19,10 @@ unaffected work or assume that the next milestone is assigned. If several workst
 Use existing project records for settled decisions. A missing checkpoint is not evidence of completion.
 
 For planning or review alone, return the requested analysis without implementing or writing state.
-For implementation, follow the local boundary and verify via the relevant part of .handoff/verify.md.
-If the map is missing or stale use [evidence](references/evidence.md) and report the gap.
+For implementation, search .handoff/verify.md for the reported symptom and matching entry or input.
+If several routes fit, check the distinguishing condition before choosing a fix. Clarify only if needed.
+Use the project's verified command after inspecting it. For stale or missing routes, performance
+claims or uncertainty about what the test covers, consult [evidence](references/evidence.md) and report gaps.
 For a regression reproduce before and after if feasible. Escalate consequential unresolved choices.
 Report result, evidence, limits and remaining scope. Success gives no permission to publish or merge.
 

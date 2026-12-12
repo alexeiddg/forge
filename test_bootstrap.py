@@ -48,6 +48,21 @@ class ProjectTest(unittest.TestCase):
         self.run_setup()
         self.assertEqual(before, self.files())
 
+    def test_shared_feature_map_survives_reinstall(self):
+        shutil.copytree(SOURCE / "evals/export", self.root, dirs_exist_ok=True)
+        self.run_setup("claude")
+        recipe = self.cfg.parent / "verify.md"
+        self.assertIn("test_*.py", recipe.read_text())
+        self.assertEqual(list(self.root.rglob("verify.md")), [recipe])
+        recipe.write_bytes((SOURCE / "evals/verify.md").read_bytes())
+        before = self.files()
+        self.run_setup("claude")
+        self.assertEqual(self.files(), before)
+        self.run_setup("codex")
+        self.assertEqual(list(self.root.rglob("verify.md")), [recipe])
+        self.assertEqual(recipe.read_bytes(), before[Path(".handoff/verify.md")])
+        self.assertFalse(any(self.root.rglob("*.pyc")))
+
     def test_claude_only_existing_guidance(self):
         f = self.root / ".claude/CLAUDE.md"
         f.parent.mkdir()
