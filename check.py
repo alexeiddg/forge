@@ -54,7 +54,7 @@ def check_fixture():
                 broken = label == "baseline" and target.endswith(".test_empty_export_preserves_header")
                 expected = "FAILED (failures=1)" if broken else "OK"
                 require(probe.returncode == int(broken) and "Ran 1 test" in output
-                        and output.strip().endswith(expected), f"{target}\\n{output}")
+                        and output.strip().endswith(expected), f"{target}\n{output}")
             print(f"Verified {label} and {len(targets)} individual routes")
 
 
