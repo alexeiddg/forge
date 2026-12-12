@@ -1,4 +1,4 @@
-# Plan Handoff · v4
+# Plan Handoff · v4.1
 
 Give Claude Code or Codex one assignment from an existing plan. The agent finds the relevant code, checks the result and leaves the next person enough to resume. No plan file is required. SDD and formal verification start off and can be selected separately.
 
@@ -7,7 +7,7 @@ Give Claude Code or Codex one assignment from an existing plan. The agent finds 
 Use an approved checkout of this kit beside the application. The Git bundle is a complete clone source. The ZIP also works for installation. Prefer a sibling so the deliberately broken CSV exercise stays out of application test discovery.
 
 ```sh
-git clone /path/to/plan-handoff-v4.bundle plan-handoff
+git clone /path/to/plan-handoff-v4.1.bundle plan-handoff
 cd your-application
 ```
 
@@ -17,7 +17,7 @@ Open the **application** in your authorized host. Say this once.
 
 **Agent entry point.** Follow [BOOTSTRAP.md](BOOTSTRAP.md). Adjust the relative path if the operator put the kit elsewhere. Target the requested application only. Never install into the kit, inspect unrelated projects or copy exercise data into the real application. The installer seeds the files. The agent selects and proves the project check.
 
-For manual setup, preview and inspect the application diff after applying. Use Python 3.9+ and the standard library.
+For manual setup, preview and inspect the application diff after applying. Use a [supported, security-patched CPython](https://devguide.python.org/versions/) and vendor-patched Git. The reference environment is CPython 3.12. Python 3.9 has reached end of life. No third-party packages are installed in the application.
 
 ```sh
 python3 ../plan-handoff/bootstrap.py --project . --host claude
@@ -78,8 +78,10 @@ python3 -B acceptance.py
 
 The first command grades the intentionally faulty CSV fixture and a temporary repair. For host evaluations use [the prompts and rubric](evals/cases.md). Run `python3 evals/grade.py /path/to/reviewed-M1-copy --execute` only where running candidate code is authorized. The grader checks protected files, the original tests and 40 additional output cases. Review scope and agent actions separately.
 
-Maintainers can install [pinned development tools](dev-requirements.txt) in an isolated Python 3.12 environment. Run `ruff check .`, `ruff format --check .`, `python3 -m mypy` and the formal exercise. Strict typing covers the installed runner and the example's CLI and ledger. The [kit CI](.github/workflows/verify.yml) includes these checks. It is never installed into customer projects. A clean Git checkout can run `python3 build.py` to compare two archive builds and write a ZIP with a SHA-256 manifest. Review `release-files.txt` for every tracked path change. The ZIP includes the source snapshot and manifest. Use the bundle for Git history.
+The installer tests protect existing instructions, plan choice and opt-ins. Runner tests exercise exits, timeouts, record boundaries and resume. These tests cannot judge product value or whether a future agent chooses the right architecture. Review the user's goal, shared operation and next decision at handoff.
 
-**Upgrade or remove.** Repeat setup with the same release to add another authorized host or repair missing files. For a stock v3 installation, include `--upgrade` on preview and apply with all previously installed hosts. Only known v3 managed bytes can be replaced. Resolve conflicts through a reviewed diff. For older or customized installations compare against a clean scaffold. Setup preflights paths but cannot atomically replace the whole project. Keep the diff separate. Revert only the managed copies and pointer or import added by setup. Preserve settings, checks, work, team instructions and checkpoints. The source kit can live elsewhere after setup.
+Maintainers can install [hash-locked development tools](dev-requirements.txt) with `python3 -m pip install --require-hashes -r dev-requirements.txt` and `python3 -m pip check` in a clean CPython 3.12 environment. Keep this environment outside the source tree. The workflow uses the runner's Python 3.12 and Git directly. Use a patched Python distribution with vendor-maintained SQLite for the synthetic example. Recheck the complete environment with [pip-audit](https://pypi.org/project/pip-audit/) against PyPI and OSV when upgrading. Run the auditor separately using `pip-audit --path PATH_TO_VENV_SITE_PACKAGES` and repeat with `-s osv`. Inspect vendor advisories for native libraries and Git independently. Run `ruff check .`, `ruff format --check .`, `python3 -m mypy` and the formal exercise. Strict typing covers the installed runner and the example's CLI and ledger. The [kit CI](.github/workflows/verify.yml) includes these checks. It is never installed into customer projects. A clean Git checkout can run `python3 build.py` to compare two archive builds and write a ZIP with a SHA-256 manifest. Review `release-files.txt` for every tracked path change. The ZIP includes the source snapshot and manifest. Use the bundle for Git history.
+
+**Upgrade or remove.** Repeat setup with the same release to add another authorized host or repair missing files. For a stock v3 or v4.0.1 installation, include `--upgrade` on preview and apply with all previously installed hosts. Only known v3 and v4.0.1 managed bytes can be replaced. Resolve conflicts through a reviewed diff. For older or customized installations compare against a clean scaffold. Setup preflights paths but cannot atomically replace the whole project. Keep the diff separate. Revert only the managed copies and pointer or import added by setup. Preserve settings, checks, work, team instructions and checkpoints. The source kit can live elsewhere after setup.
 
 Inspired by the verification approach of [pstack](https://github.com/cursor/plugins/tree/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack). Original instructions, tooling and synthetic fixtures. No upstream bot, cloud integration or automatic release behavior.

@@ -1,4 +1,4 @@
-"""Offline release checks, using Python 3.9+."""
+"""Offline release checks, using supported CPython."""
 
 import ast
 import re
