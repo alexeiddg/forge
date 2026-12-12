@@ -51,4 +51,5 @@ if __name__ == "__main__":
             "Default skills changed. Keep optional workflows separate.")
     check_skill("skills/plan-task")
     check_skill("optional/sdd-change")
+    check_skill("optional/formal")
     check_fixture()
