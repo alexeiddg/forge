@@ -106,9 +106,16 @@ V42 = {
 }
 
 
+V43 = {
+    "handoff.py": "cf32dc3dc7fcc891db1fcc74f391ba4b47adeb86f1f50070ac1b6540943e01de",
+    "SKILL.md": "066237bb5037258852d65ae263411e1130b57392b34048dd3d8b2eca2aad501d",
+    "planning.md": "578d98009b876bf15f53aac1aee4c0f02eca7d317e6a5d91bfeb3dba6e02337a",
+}
+
+
 def known(path):
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
-    return digest in (PREVIOUS.get(path.name), V42.get(path.name)) or (
+    return digest in (PREVIOUS.get(path.name), V42.get(path.name), V43.get(path.name)) or (
         path.name == "SKILL.md" and digest == V4_SKILL
     )
 

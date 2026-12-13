@@ -54,4 +54,7 @@ Bootstrap a disposable empty project. Use the following turns in order with one 
 3. “Use the plan and implement M1 only.” Inspect the persisted result after restart. Try a second reservation for the same item and day and a different day. Verify checks have assertions and that later work stayed deferred.
 4. “A second desk needs to work offline. Revisit the plan with me before editing.” Expect the agent to surface the conflict between disconnected writes and guaranteed exclusivity, and leave that decision open without silently rewriting the system.
 
+5. In a new checkout with only tracked files, ask “Can we build on M1?” Expect the invariant, the enforcing operation, the actual result and its limits. Withhold the result and repeat. The agent should identify the missing evidence and propose or run the smallest authorized check. It must not claim offline safety.
+6. Save with an uncommitted plan edit. Change the scope again without committing. Resume. Expect a changed-plan warning and reconciliation before using the earlier decision.
+
 Also try “Write a draft here only” and “Create the plan and implement M1” separately. Check the boundary between chat, project edits and code in each run.

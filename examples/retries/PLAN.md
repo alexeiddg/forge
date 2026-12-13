@@ -12,8 +12,10 @@ The ledger owns both the event record and total. Client-side filtering would for
 
 No dependency on retention policy while all event IDs are retained. Limit the change to the CLI, ledger and their tests. Exercise a lost reply after awarding 7 points on an empty ledger. Retry from another process and expect 7. Reject a different amount for that ID without changing the balance. A distinct 3-point event must bring it to 10.
 
-Interrupt the second write and retry. Check that the award is neither lost nor doubled. See [the verification recipe](verify.md) for the journey and interruption checks. Stop after demonstrating both and reporting the remaining risks.
+**Invariant.** The ledger must commit the event ID and credit together. A second client retrying after an interruption must see exactly one award.
+
+**Evidence.** On the bundled SQLite fixture, `journey` returned 7 after the lost reply and 10 after a different purchase. `interruption` recovered exactly 7 after an injected statement failure. See [the repeatable checks](verify.md). Concurrent writers and real power loss remain unverified. Rerun on the target checkout before relying on these results.
 
 ## M2 · Decide retention
 
-After M1, the product owner needs to define how late a client can retry. Compare that window with storage cost. Before deleting any IDs, demonstrate the intended behavior on both sides of the proposed cutoff. No deletion is authorized by this plan.
+First confirm both M1 checks on the ledger version used for retention. The product owner needs to define how late a client can retry. Compare that window with storage cost. Before deleting any IDs, demonstrate the intended behavior on both sides of the proposed cutoff. No deletion is authorized by this plan.

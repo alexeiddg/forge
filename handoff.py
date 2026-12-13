@@ -191,6 +191,78 @@ def revision() -> dict[str, str]:
         return dict(head="unknown", branch="unknown", tree="unknown")
 
 
+def read_plan(name: str) -> tuple[str, bytes]:
+    path = safe(name)
+    require(path.is_file(), "Write the plan first. Expected a regular file in the project.")
+    require(
+        path.relative_to(ROOT).parts[0].lower() not in (".git", ".handoff"),
+        "Keep the plan outside Git metadata and the handoff store.",
+    )
+    content = path.read_bytes()
+    require(content.decode("utf-8").strip(), "The plan is empty.")
+    return path.relative_to(ROOT).as_posix(), content
+
+
+def plan_stamp(data: dict[str, Any]) -> dict[str, str] | None:
+    name = data["plan"]
+    if name is None:
+        return None
+    try:
+        path, content = read_plan(name)
+        return dict(path=path, sha256=hashlib.sha256(content).hexdigest())
+    except (OSError, ValueError):
+        return dict(path=name)  # Never treat two unavailable plans as a match.
+
+
+def resume(slot: str, data: dict[str, Any]) -> int:
+    checkpoint = local(slot)
+    plan = plan_stamp(data)
+    report = dict(current=revision(), plan=plan, checkpoint=checkpoint.exists())
+    if plan is not None and "sha256" not in plan:
+        emit(
+            dict(
+                **report,
+                plan_state="unavailable",
+                reminder="Review the linked plan path and restore or relink it before resuming.",
+            )
+        )
+        return 2
+    if not report["checkpoint"]:
+        emit(
+            dict(
+                **report,
+                plan_state="no-checkpoint",
+                reminder="No local checkpoint. Recover the milestone, invariant and evidence "
+                "from the shared plan and diff. Confirm the assignment.",
+            )
+        )
+        return 0 if plan else 2
+
+    note = checkpoint.read_text(encoding="utf8")
+    # Older Markdown checkpoints have only the Git revision on this line.
+    header = note.split("\n", 3)
+    require(len(header) > 2 and header[2].startswith("Checkout "), "Invalid checkpoint header")
+    saved = json.loads(header[2].removeprefix("Checkout "))
+    require(isinstance(saved, dict), "Invalid checkpoint header")
+    if "plan" not in saved:
+        state = "unknown"
+    elif saved["plan"] != plan:
+        state = "changed"
+    else:
+        state = "unchanged" if plan else "unlinked"
+    if state in ("changed", "unknown"):
+        print(f"Plan {state}. Recheck the milestone and evidence before using this checkpoint.")
+    print(note)
+    emit(
+        dict(
+            **report,
+            plan_state=state,
+            reminder="Compare revision, dirty inputs and evidence before continuing.",
+        )
+    )
+    return 0
+
+
 def emit(data: Any) -> None:
     print(json.dumps(data, ensure_ascii=False, sort_keys=True), flush=True)
 
@@ -213,10 +285,11 @@ def run_checks(args: argparse.Namespace, data: dict[str, Any]) -> int:
     worst = 0
     for item in selected:
         before = revision()
+        stamp = plan_stamp(data) if args.record else None
         start = time.monotonic()
         outcome, rc = item.run()
         digest = hashlib.sha256(json.dumps(item.preview(), sort_keys=True).encode()).hexdigest()
-        record = dict(
+        record: dict[str, Any] = dict(
             check=item.name,
             kind=item.kind,
             result=outcome.value,
@@ -227,6 +300,8 @@ def run_checks(args: argparse.Namespace, data: dict[str, Any]) -> int:
             source=before,
             after=revision(),
         )
+        if args.record:
+            record["plan"] = stamp
         emit(record)
         if args.record:
             write(
@@ -296,14 +371,7 @@ def main() -> int:
         write("checks.json", json.dumps(saved, indent=2) + "\n")
         emit(check.preview())
     elif args.op == "plan":
-        path = safe(args.path)
-        require(path.is_file(), "Write the plan first. Expected a regular file in the project.")
-        relative = path.relative_to(ROOT).as_posix()
-        require(
-            relative.split("/")[0].lower() not in (".git", ".handoff"),
-            "Keep the plan outside Git metadata and the handoff store.",
-        )
-        require(path.read_text(encoding="utf-8").strip(), "The plan is empty.")
+        relative, _ = read_plan(args.path)
         if data["plan"] != relative:
             require(
                 data["plan"] is None or args.replace,
@@ -346,18 +414,18 @@ def main() -> int:
                     and "\r" not in field,
                     "Use a short single line per field",
                 )
+            stamp = plan_stamp(data)
+            require(
+                stamp is None or "sha256" in stamp,
+                "Review the unavailable linked plan before saving.",
+            )
+            checkout = dict(**revision(), plan=stamp)
             write(
                 slot,
-                f"# {args.task}\n\nCheckout {json.dumps(revision())}\n\nResult — {args.result}\n\nNext — {args.next}\n",
+                f"# {args.task}\n\nCheckout {json.dumps(checkout)}\n\nResult — {args.result}\n\nNext — {args.next}\n",
             )
         else:
-            print(local(slot).read_text(encoding="utf8"))
-            emit(
-                dict(
-                    current=revision(),
-                    reminder="Compare revision, dirty inputs and evidence before continuing.",
-                )
-            )
+            return resume(slot, data)
     return 0
 
 
