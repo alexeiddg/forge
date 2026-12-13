@@ -1,0 +1,31 @@
+{
+  "title": "One purchase, one credit",
+  "purpose": "A client loses its response and retries. Follow the event ID to see why the customer still receives exactly seven points.",
+  "scope": "Local SQLite example. Sequential callers only. A simulated interruption cannot establish safety under power loss or concurrent writes.",
+  "components": [
+    {"id":"client","name":"Checkout client","role":"The test drives a new process for each request and checks the result visible to the caller.","state":"code","refs":[["test_points.py","def test_retry("]],"check":"journey"},
+    {"id":"cli","name":"Award command","role":"Parses the request, validates the award and optionally drops the response after commit.","state":"code","refs":[["cli.py","def main("]]},
+    {"id":"ledger","name":"Ledger transaction","role":"Owns both writes. Rejects reuse of a purchase ID for a different amount.","state":"code","refs":[["points.py","def apply("]]},
+    {"id":"events","name":"Purchase records","role":"One row per event ID retains the amount credited for that purchase.","state":"code","refs":[["points.py","CREATE TABLE IF NOT EXISTS awards"]]},
+    {"id":"balance","name":"Points balance","role":"The single totals row contains the running balance. The audit compares it to the unique awards.","state":"code","refs":[["points.py","def audit("]]},
+    {"id":"expiry","name":"Retention policy","role":"The product owner still needs to decide how long a retry is valid.","state":"open","refs":[["PLAN.md","## M2"]]}
+  ],
+  "flows":[
+    {"name":"Lost reply and retry","steps":[
+      {"from":"client","to":"cli","title":"Submit a purchase","detail":"The client asks for seven points. The example deliberately drops the first response.","data":"Event alpha · 7 points","state":"code","refs":[["test_points.py","--lose-response"]],"check":"journey"},
+      {"from":"cli","to":"ledger","title":"Validate the award","detail":"The command constructs an award before asking the ledger to apply it. An invalid value cannot reach this write.","data":"Event ID and integer amount","state":"code","refs":[["cli.py","ledger.apply(award)"],["points.py","def __post_init__"]]},
+      {"from":"ledger","to":"events","title":"Claim the event","detail":"The first attempt inserts a new row. On retry the same key already exists, so the insert changes zero rows.","data":"alpha → 7 · inserted once","state":"code","refs":[["points.py","ON CONFLICT(event)"]]},
+      {"from":"ledger","to":"balance","title":"Credit the balance","detail":"Only the successful insert increases the total. Both changes commit together before control returns to the command.","data":"Balance 0 → 7","state":"code","refs":[["points.py","if inserted == 1"],["points.py","UPDATE totals SET"]],"check":"interruption"},
+      {"from":"cli","to":"client","title":"Lose the reply","detail":"The command exits with no total on stdout. The purchase has already committed.","data":"Process exit 75 · no reply","state":"code","refs":[["cli.py","return 75"]]},
+      {"from":"client","to":"cli","title":"Retry the same ID","detail":"A second process sends the identical purchase. The ledger finds the matching amount and returns the current total without crediting it again.","data":"alpha → 7 · balance remains 7","state":"code","refs":[["test_points.py","result = call("],["points.py","SELECT points FROM awards"]],"check":"journey"}
+    ]},
+    {"name":"Conflicting amount","steps":[
+      {"from":"client","to":"cli","title":"Change the amount","detail":"A second request reuses the first purchase ID with a different amount.","data":"alpha · 8 instead of 7","state":"code","refs":[["test_points.py","code=2)"]]},
+      {"from":"ledger","to":"events","title":"Read the earlier award","detail":"The event exists. The ledger compares the proposed amount to the original value.","data":"Stored 7 · requested 8","state":"code","refs":[["points.py","SELECT points FROM awards"]]},
+      {"from":"ledger","to":"cli","title":"Reject the conflict","detail":"The command turns the mismatch into an error. The next independent award of three brings the balance to ten.","data":"Exit 2 · earlier award preserved","state":"code","refs":[["points.py","same event with different points"],["cli.py","p.error("]],"check":"journey"}
+    ]},
+    {"name":"How long can clients retry?","steps":[
+      {"from":"events","to":"expiry","title":"Decide the cutoff","detail":"Deleting the event too early would let a late retry look new. The product owner must define the supported window before a cleanup policy can be designed.","data":"Retention period undecided","state":"open","refs":[["PLAN.md","## M2"]]}
+    ]}
+  ]
+}

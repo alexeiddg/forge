@@ -1,4 +1,4 @@
-# Forge · v5.0
+# Forge · v5.1
 
 **An engineer-led development harness for Claude Code and Codex.**
 
@@ -49,6 +49,22 @@ The host agent leads the [planning conversation](skills/forge/references/plannin
 Already settled the design? Say “Write the plan and implement only M1.” A chat-only draft stays in the conversation. A short isolated task can skip planning entirely.
 
 The agent uses your existing plan or writes one project file, normally `master-plan.md`. Later sessions read the shared pointer in `.forge/project.json`. To connect an existing plan after setup, run `python3 .forge/forge.py plan docs/plan.md` from the application. This command links a nonempty local file. It never generates prose, overwrites the plan or starts a milestone. Add `--replace` only to switch plans deliberately. Local checkpoints in `.forge/local` keep temporary progress separate.
+
+## Explore an existing system
+
+> Map this project as implemented. Start with the user outcome and show the main components and who owns each write. Build an interactive walkthrough of the normal case and a retry. Cite the code, separate proposals from implementation and flag any gaps. Leave application code alone.
+
+Forge uses the [map guide](skills/forge/references/map.md) only when relevant. A question can stay in chat. For a requested walkthrough the agent reads the repository and authors a small local definition. The runner resolves the references and renders an offline HTML snapshot. Select a component, step through a flow, or bookmark its URL. The page does not run the application.
+
+From an installed application, try these commands. Replace `rewards` with your map name. The last two require a definition in `.forge/local/maps/rewards.json` like [the worked example](examples/retries/map.json).
+
+```sh
+python3 .forge/forge.py map
+python3 .forge/forge.py map rewards --render
+python3 .forge/forge.py map rewards
+```
+
+The first command inventories paths in Git. The second creates the local snapshot. Use the third before relying on an old walkthrough. A match only covers the cited files and checks. New callers or changes in uncited configuration can change behavior. See [design and limitations](docs/system-maps.md).
 
 ## Architecture and investigation
 
@@ -106,9 +122,10 @@ Use `--stream NAME` on save and resume for parallel assignments. `mode sdd on` a
 | `.forge/project.json` | Application's plan pointer and switches. |
 | `.forge/verify.md` | Searchable feature map, prerequisites and limitations. Link the team runbook where available. |
 | `.forge/checks.json` | Created by `register`. Reviewed command arguments, working directory, category, expectation and timeout. [Example](examples/retries/checks.json). |
+| `.forge/local/maps/` | Optional map definitions and generated walkthroughs. Keep sensitive data out. |
 | `.forge/local/` | Git-ignored checkout-only checkpoints and optional metadata per check. No automatic transcript capture. Repeated writes replace the selected record. Share sanitized milestone outcomes through approved project channels. |
 | `.forge/forge.py` and on-demand guides | Managed copies. No background service, automatic hooks or account requirement. |
-| `.agents/skills/forge` or `.claude/skills/forge` | Same small skill and five on-demand references. Settings and checks remain shared. |
+| `.agents/skills/forge` or `.claude/skills/forge` | Same small skill and six on-demand references. Settings and checks remain shared. |
 
 Review commands, manifests, changed dependencies and host policy before execution. The runner passes an argument array directly to a process with the current environment. It does **not** sandbox that process. Use an approved sandbox or isolated CI runner for untrusted work. No secrets in command arguments or notes. Output streams to the caller. Only metadata is saved by `--record`. Use dedicated environments for services and clean up separately started resources. Timeout kills the local process group on POSIX and the immediate child on other systems.
 

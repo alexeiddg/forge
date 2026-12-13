@@ -12,6 +12,7 @@ SKILL_FILES = (
     "PSTACK-LICENSE.txt",
     "references/evidence.md",
     "references/design.md",
+    "references/map.md",
     "references/impact.md",
     "references/planning.md",
     "references/investigate.md",
@@ -150,7 +151,8 @@ def seed(root, hosts, plan=None):
             "Use the installed forge.py plan command to link a different plan.",
         )
     stage(config, json.dumps(data, indent=2) + "\n", preserve=True)
-    stage(store / "forge.py", (SOURCE / "forge.py").read_text(encoding="utf8"))
+    for file in ("forge.py", "system_map.py", "map.html"):
+        stage(store / file, (SOURCE / file).read_text(encoding="utf8"))
     stage(store / ".gitignore", "/local/\n")
     stage(
         store / "verify.md",

@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -360,3 +361,98 @@ class Runner(unittest.TestCase):
         file.write_text("local edits")
         self.call("setup", "--apply", rc=2)
         self.assertEqual(file.read_text(), "local edits")
+
+    def map_fixture(self):
+        fixture = SOURCE / "examples/retries"
+        shutil.copytree(fixture, self.root, dirs_exist_ok=True)
+        self.checks.write_bytes((fixture / "checks.json").read_bytes())
+        base = self.store / "local/maps"
+        base.mkdir(parents=True)
+        spec = base / "retries.json"
+        spec.write_bytes((fixture / "map.json").read_bytes())
+        return spec
+
+    def test_inventory_uses_paths_without_execution(self):
+        self.git("init", "-q")
+        (self.root / "package.json").write_text("not valid JSON")
+        (self.root / ".gitignore").write_text("ignored/\n")
+        (self.root / "ignored").mkdir()
+        (self.root / "ignored" / "go.mod").touch()
+        result = json.loads(self.call("map"))
+        self.assertEqual(result["manifests"], ["package.json"])
+        self.assertFalse((self.store / "local").exists())
+        self.map_fixture()
+        self.assertEqual(json.loads(self.call("map"))["local_maps"], ["retries"])
+
+    def test_map_render_check_drift_and_repair(self):
+        spec = self.map_fixture()
+        self.call("map", "retries", "--render")
+        out = spec.with_suffix(".html")
+        original = out.read_bytes()
+        self.assertIn(b"points.py:", original)
+        self.assertEqual(json.loads(self.call("map", "retries"))["state"], "references-match")
+        (self.root / "unrelated").touch()
+        self.call("map", "retries")
+        src = self.root / "points.py"
+        src.write_text("# new line\n" + src.read_text())
+        self.assertEqual(json.loads(self.call("map", "retries", rc=1))["changed"], ["points.py"])
+        self.assertEqual(out.read_bytes(), original)
+        self.call("map", "retries", "--render")
+        self.assertNotEqual(out.read_bytes(), original)
+        src.write_text(src.read_text().replace("def apply(", "def credit("))
+        self.assertIn("found 0", self.call("map", "retries", rc=2))
+
+    def test_map_treats_content_as_data(self):
+        spec = self.map_fixture()
+        value = json.loads(spec.read_text())
+        value["title"] = "</script><script>unsafe()</script>"
+        spec.write_text(json.dumps(value))
+        checks = json.loads(self.checks.read_text())
+        checks["journey"]["argv"] = [sys.executable, "-c", "open('should_not_run','w').close()"]
+        self.register(**checks)
+        self.call("map", "retries", "--render")
+        html = spec.with_suffix(".html").read_text()
+        self.assertNotIn("<script>unsafe()", html)
+        self.assertNotIn("should_not_run", html)
+        self.assertNotIn("def apply(", html)
+        self.assertFalse((self.root / "should_not_run").exists())
+        checks["journey"]["timeout"] += 1
+        self.register(**checks)
+        self.assertIn("check:journey", self.call("map", "retries", rc=1))
+        spec.write_text(json.dumps(dict(value, scope="New scope")))
+        self.assertIn("map definition", self.call("map", "retries", rc=1))
+
+    def test_map_rejects_invalid_evidence(self):
+        spec = self.map_fixture()
+        original = spec.read_text()
+        for change in (
+            dict(to="ghost"),
+            dict(refs=[]),
+            dict(refs=[["points.py", "self.db"]]),
+            dict(refs=[["PLAN.md", "## M1"]]),
+            dict(state="verified"),
+            dict(check="unknown"),
+            dict(refs=[["../bad", "key"]]),
+            dict(refs=[[".forge/forge.py", "def main("]]),
+        ):
+            with self.subTest(change=change):
+                value = json.loads(original)
+                value["flows"][0]["steps"][0].update(change)
+                spec.write_text(json.dumps(value))
+                self.call("map", "retries", "--render", rc=2)
+        self.assertFalse(spec.with_suffix(".html").exists())
+        self.call("map", "../outside", "--render", rc=2)
+
+    @unittest.skipUnless(os.name == "posix", "requires symlinks")
+    def test_map_rejects_redirects(self):
+        spec = self.map_fixture()
+        out = spec.with_suffix(".html")
+        src = self.root / "cli.py"
+        before = src.read_bytes()
+        out.symlink_to(src)
+        self.call("map", "retries", "--render", rc=2)
+        self.assertEqual(src.read_bytes(), before)
+        out.unlink()
+        src.rename(self.root / "other.py")
+        src.symlink_to(self.root / "other.py")
+        self.call("map", "retries", "--render", rc=2)

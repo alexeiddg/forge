@@ -341,6 +341,9 @@ def main() -> int:
     run.add_argument("--execute", action="store_true")
     run.add_argument("--formal", action="store_true", help="Task-scoped opt-in")
     run.add_argument("--record", action="store_true", help="Keep latest metadata per check locally")
+    view = sub.add_parser("map", help="Inventory project paths or check a named system map")
+    view.add_argument("name", nargs="?")
+    view.add_argument("--render", action="store_true", help="Write a reviewed local HTML snapshot")
     for op in ["save", "resume"]:
         action = sub.add_parser(op)
         action.add_argument("--stream", default="latest")
@@ -353,6 +356,45 @@ def main() -> int:
         "Run the installed .forge/forge.py from the application.",
     )
     data = profile()
+    if args.op == "map":
+        sys.dont_write_bytecode = True
+        import system_map as maps
+
+        if args.name is None:
+            require(not args.render, "Choose a map to render")
+            folder = safe(".forge/local/maps")
+            names = sorted(
+                f.stem for f in folder.glob("*.json") if not f.is_symlink() and f.is_file()
+            )
+            emit(
+                dict(
+                    **maps.inventory(ROOT),
+                    local_maps=names[:40],
+                    omitted_maps=max(0, len(names) - 40),
+                )
+            )
+            return 0
+        base = "local/maps/" + key(args.name)
+        spec = load(base + ".json")
+        recipes = {name: check.preview() for name, check in registry().items()}
+        snapshot = maps.resolve_map(spec, safe, recipes)
+        template = local("map.html").read_text(encoding="utf8")
+        output = base + ".html"
+        if args.render:
+            snapshot["revision"] = revision()
+            write(output, maps.render(template, snapshot))
+            emit(dict(snapshot=".forge/" + output, revision=snapshot["revision"]))
+            return 0
+        changes = maps.compare(template, local(output).read_text(encoding="utf8"), snapshot)
+        emit(
+            dict(
+                state="stale" if changes else "references-match",
+                changed=changes,
+                rendered_at=snapshot["revision"],
+                current=revision(),
+            )
+        )
+        return int(bool(changes))
     if args.op == "register":
         checks = registry()
         row = dict(
