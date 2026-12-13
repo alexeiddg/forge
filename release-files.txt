@@ -7,6 +7,7 @@ bootstrap.py
 build.py
 check.py
 dev-requirements.txt
+docs/system-maps.md
 evals/cases.md
 evals/export/exporter.py
 evals/export/master-plan.md
@@ -18,10 +19,12 @@ examples/retries/checks.json
 examples/retries/cli.py
 examples/retries/expected.txt
 examples/retries/formal.py
+examples/retries/map.json
 examples/retries/points.py
 examples/retries/test_points.py
 examples/retries/verify.md
 forge.py
+map.html
 modes.md
 optional/formal/SKILL.md
 optional/sdd-change/SKILL.md
@@ -33,6 +36,8 @@ skills/forge/references/design.md
 skills/forge/references/evidence.md
 skills/forge/references/impact.md
 skills/forge/references/investigate.md
+skills/forge/references/map.md
 skills/forge/references/planning.md
+system_map.py
 test_bootstrap.py
 test_runner.py

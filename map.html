@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Forge · System map</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#132e38;--teal:#006d66;--mint:#dcf6ef;--line:#d7e0df;--muted:#526b72;--paper:#f5f7f6;--amber:#93510c;--mono:ui-monospace,Menlo,monospace}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1380px;margin:auto;padding:0 4vw 30px}
+header,.row,.tools,.controls,.nodeTop,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer,.row,.nodeTop{justify-content:space-between}
+header{border-bottom:1px solid var(--line);height:auto;min-height:62px;padding:12px 0}
+b.brand{display:flex;align-items:center;font-size:20px;gap:9px;letter-spacing:-.6px}
+.brand:before{content:'';width:22px;height:22px;background:linear-gradient(135deg,#067e73 0 48%,transparent 48% 56%,#067e73 56% 77%,transparent 77%);border-radius:3px}
+.brand span{font-size:13px;font-weight:500;letter-spacing:0;border-left:1px solid #bfcacb;padding-left:13px;margin-left:5px;color:var(--muted)}
+#rev,small,.label,.index,code{font:12px/1.45 var(--mono);color:var(--muted);overflow-wrap:anywhere}
+h1{font-size:clamp(25px,3.1vw,39px);line-height:1.1;margin:26px 0 8px;letter-spacing:-.04em}
+h2{font-size:23px;line-height:1.25;letter-spacing:-.025em;margin:14px 0 10px}
+p{margin:0 0 16px;overflow-wrap:anywhere}#purpose{max-width:85ch;color:var(--muted);font-size:16px}
+button,select{background:white;color:var(--ink);border:1px solid #c8d5d6;border-radius:7px;font:inherit;font-weight:550;padding:8px 13px;cursor:pointer;max-width:100%;overflow-wrap:anywhere}
+button:hover,select:hover{border-color:var(--teal);color:var(--teal)}
+:focus-visible{outline:3px solid #d27320;outline-offset:3px}
+button:disabled{opacity:.4;cursor:default}
+.tools{justify-content:space-between;margin:22px 0 16px;font-size:14px}
+.tools label{font-weight:600}select{min-width:190px}
+#next{background:var(--teal);color:white;border-color:var(--teal)}
+#count{font:13px var(--mono);min-width:55px;text-align:center}
+.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(335px,1fr);gap:18px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:14px;background:white;min-width:0;overflow:hidden}
+.cap{padding:16px 21px;border-bottom:1px solid var(--line);font-weight:650}
+#reset{border:0;font-size:13px;padding:2px;background:none;color:var(--teal)}
+#diagram{position:relative;background:radial-gradient(#cfdbda .8px,transparent .9px) 0 0 / 14px 14px,#fafdfe;display:grid;grid-template-columns:1fr 1fr;column-gap:20%;row-gap:42px;padding:30px 9%}
+#edges{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.node{display:grid;gap:7px;position:relative;text-align:left;align-content:center;border-radius:9px;padding:13px 15px;min-height:90px;box-shadow:0 2px 4px #164a5410;line-height:1.3;min-width:0}
+.node[data-state=planned]{border-style:dashed}.node[data-state=open]{border-color:#cc933c;background:#fff9f0}
+.node[aria-pressed=true]{border-color:var(--teal);box-shadow:0 0 0 2px var(--teal);background:#effbf7}
+.node.source{border-color:#359e93;background:#f3fffc}
+.nodeTop{gap:5px}.index{font-size:11px}
+.tag{display:inline-flex;align-items:center;gap:5px;font:600 11px/1.35 system-ui,sans-serif;background:var(--mint);color:#065e57;padding:3px 7px;border-radius:5px}
+.tag[data-state=open]{color:var(--amber);background:#ffedcc}
+.tag[data-state=planned]{color:#584592;background:#eeeafc}
+.legend{font-size:12px;color:var(--muted);padding:13px 20px;border-top:1px solid var(--line)}
+#details{padding:22px 24px;overflow-wrap:anywhere}
+.label{display:block;font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;margin:19px 0 8px}
+#details .row .label{margin:0}
+.route{font:600 13px/1.6 var(--mono);color:var(--teal);margin:0 0 14px}
+.data{background:#edf6f4;padding:1px 15px 13px;border-radius:8px;white-space:pre-wrap}
+.data .label{margin-top:12px}
+.ref{display:block;padding:5px 0;color:#25576b;font-size:13px}
+.link{display:block;text-align:left;width:100%;font-size:14px;padding:9px 0;border:0;border-bottom:1px solid #e4eceb;border-radius:0}
+.link:last-child{border:0}
+.link:hover,.link[aria-current=step]{color:var(--teal)}
+.link[aria-current=step]{font-weight:700;background:#e9f8f4}
+#steps{display:flex;gap:6px;overflow-x:auto;margin:0 0 16px;padding:4px}
+#steps button{flex:none;font-size:13px;padding:7px 11px;border:1px solid transparent;background:none}
+#steps button[aria-current=step]{background:#d9f1eb;border-color:#94cdc3;color:#005c58}
+footer{margin:20px 0;color:var(--muted);font-size:13px;align-items:flex-start}
+footer p{max-width:75ch}footer small{font-size:11px}
+@media(max-width:870px){.layout{grid-template-columns:1fr}#diagram{row-gap:32px;padding:25px 8%}.node{min-height:74px}.tools{gap:13px}}
+@media(max-width:540px){.nodeTop{gap:1px}.node{padding:10px 7px;font-size:13px}.index{display:none}#diagram{column-gap:16%;row-gap:31px}.tag{font-size:10px}.cap{padding:11px 14px}.controls{gap:6px}.controls button{padding:8px 10px}#details{padding:16px}#count{min-width:39px}select{min-width:0;width:100%}.tools label{width:100%}.tools .controls{width:100%;justify-content:space-between}.brand span{font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+<header><b class="brand">Forge <span>System map</span></b><code id="rev"></code></header>
+<h1 id="title"></h1><p id="purpose"></p>
+<div class="tools">
+<div class="controls"><label for="flow">Walkthrough</label><select id="flow"></select></div>
+<div class="controls"><button id="prev">← Back</button><span id="count"></span><button id="play">▶ Play</button><button id="next">Next →</button></div>
+</div>
+<nav id="steps" aria-label="Jump to a step"></nav>
+<div class="layout">
+<section class="panel" aria-label="Component map">
+<div class="cap row"><span id="mapTitle">Architecture</span><button id="reset">Overview</button></div>
+<div id="diagram"><svg id="edges" aria-hidden="true"></svg></div>
+<div class="legend">Select a component to inspect its role, sources and connections. Overview shows all connections. Steps highlight one route.</div>
+</section>
+<aside class="panel" id="details" aria-live="polite" aria-label="Selected evidence"></aside>
+</div>
+<footer><p id="scope"></p><small>← → steps · Space to play or pause</small></footer>
+</main>
+<script type="application/json" id="snapshot"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), model=JSON.parse($("snapshot").textContent);
+const board=$("diagram"), panel=$("details"), edges=$("edges"), tabs=$("steps"), select=$("flow");
+const components=new Map(model.components.map(c=>[c.id,c])), buttons=new Map();
+const statusName={code:"In code",planned:"Planned",open:"Open"};
+let step=-1, chosen=null, timer=null;
+const flow=()=>model.flows[select.selectedIndex];
+function el(tag,text,cls){
+  const a=document.createElement(tag); a.textContent=text; if(cls)a.className=cls; return a;
+}
+function action(text,fn,cls){
+  const a=el("button",text,cls); a.onclick=fn;return a;
+}
+function badge(state){
+  const b=el("span",statusName[state],"tag"); b.dataset.state=state;return b;
+}
+function label(text){return el("span",text,"label")}
+function stop(){clearInterval(timer);timer=null;$("play").textContent="▶ Play"}
+function go(n,auto=false){
+  if(!auto)stop();
+  chosen=null;step=Math.min(flow().steps.length-1,Math.max(-1,n));update();
+}
+function related(c){
+  panel.append(label("Connected steps"));
+  let total=0;
+  model.flows.forEach((f,i)=>f.steps.forEach((s,j)=>{
+    if(s.from!==c.id && s.to!==c.id)return;
+    total++;
+    panel.append(action(f.name+" · "+(j+1)+"  "+s.title,()=>{select.selectedIndex=i;go(j)},"link"));
+  }));
+  if(!total)panel.append(el("p","No connection traced in these walkthroughs."));
+}
+function sources(item){
+  panel.append(label("Evidence"));
+  for(const line of item.refs)panel.append(el("code",line,"ref"));
+  if(!item.refs.length)panel.append(el("p","Unresolved. No supporting reference supplied."));
+  if(item.check)panel.append(el("code","Check · "+item.check+" (recipe only)","ref"));
+}
+function svg(tag,attrs){
+  const a=document.createElementNS("http://www.w3.org/2000/svg",tag);
+  for(const [k,v] of Object.entries(attrs))a.setAttribute(k,v);
+  return a;
+}
+function draw(){
+  edges.replaceChildren();
+  const box=board.getBoundingClientRect();
+  const defs=svg("defs",{});edges.append(defs);
+  const colors=["#9aafb3","#007d71","#b27521","#7965ad"];
+  colors.forEach((color,i)=>{
+    let marker=svg("marker",{id:"arrow"+i,markerWidth:8,markerHeight:8,refX:7,refY:4,orient:"auto",markerUnits:"userSpaceOnUse"});
+    marker.append(svg("path",{d:"M0 0 L8 4 L0 8 Z",fill:color}));defs.append(marker);
+  });
+  const seen=new Set();
+  function rect(id){
+    const b=buttons.get(id).getBoundingClientRect();
+    return {l:b.left-box.left,r:b.right-box.left,t:b.top-box.top,b:b.bottom-box.top,x:b.left+b.width/2-box.left,y:b.top+b.height/2-box.top};
+  }
+  const all=chosen ? model.flows.flatMap(f=>f.steps.filter(s=>[s.from,s.to].includes(chosen))) :
+    step<0 ? model.flows.flatMap(f=>f.steps) : flow().steps;
+  const current=flow().steps[step];
+  for(const s of all){
+    const id=JSON.stringify([s.from,s.to,s.state]);
+    if(seen.has(id)&&s!==current)continue;
+    seen.add(id);
+    const a=rect(s.from),b=rect(s.to), live=s===current||!!chosen;
+    const tone=s.state==="planned"?3:s.state==="open"?2:live?1:0;
+    const reverse=all.some(t=>t.from===s.to&&t.to===s.from);
+    const shift=reverse?(a.x<b.x||a.x===b.x&&a.y<b.y?6:-6):0;
+    let d;
+    if(Math.abs(a.y-b.y)<1){
+      const dir=Math.sign(b.x-a.x);
+      d="M"+(dir>0?a.r:a.l)+" "+(a.y+shift)+" H"+(dir>0?b.l-4:b.r+4);
+    }else if(Math.abs(a.x-b.x)<1){
+      const dir=Math.sign(b.y-a.y);
+      if(Math.abs(a.y-b.y)<(a.b-a.t+b.b-b.t)/2+60){
+        d="M"+(a.x+shift)+" "+(dir>0?a.b:a.t)+" V"+(dir>0?b.t-4:b.b+4);
+      }else{
+        const left=a.x<box.width/2,mid=left?box.width*.04+shift:box.width*.96+shift;
+        d="M"+(left?a.l:a.r)+" "+(a.y+shift)+" H"+mid+" V"+(b.y+shift)+" H"+(left?b.l-4:b.r+4);
+      }
+    }else{
+      const dir=Math.sign(b.x-a.x), mid=box.width/2+shift;
+      d="M"+(dir>0?a.r:a.l)+" "+(a.y+shift)+" H"+mid+" V"+(b.y+shift)+" H"+(dir>0?b.l-4:b.r+4);
+    }
+    const line=svg("path",{d,fill:"none",stroke:colors[tone],"stroke-width":live?3:1.7,"stroke-linejoin":"round",
+       "stroke-dasharray":s.state==="code"?"none":"5 4","marker-end":"url(#arrow"+tone+")",opacity:current && !live ? 0.45 : 1});
+    if(live)edges.append(line);else edges.prepend(line);
+  }
+}
+function update(){
+  const f=flow(),s=f.steps[step],c=components.get(chosen);
+  $("prev").disabled=step<0&&!chosen;
+  $("next").disabled=step===f.steps.length-1;
+  $("count").textContent=(step+1)+" / "+f.steps.length;
+  $("mapTitle").textContent=chosen?"Component connections":"Architecture · "+model.components.length+" components";
+  for(const [id,b] of buttons){
+    b.setAttribute("aria-pressed",String(id===chosen||id===s?.to));b.classList.toggle("source",id===s?.from);
+  }
+  tabs.replaceChildren();
+  ["Overview",...f.steps.map((e,i)=>(i+1)+"  "+e.title)].forEach((title,i)=>{
+    const t=action(title,()=>go(i-1));if(step===i-1&&!chosen)t.setAttribute("aria-current","step");
+    tabs.append(t);
+
+  });
+  const active=tabs.children[step+1];
+  tabs.scrollLeft=Math.max(0,active.offsetLeft-tabs.offsetLeft-12);
+  panel.replaceChildren();
+  const info=el("div","","row");panel.append(info);
+  if(c){
+    info.append(label("Component"),badge(c.state));
+    panel.append(el("h2",c.name),el("p",c.role));sources(c);related(c);
+  }else if(s){
+    info.append(label("Step "+(step+1)+" of "+f.steps.length),badge(s.state));
+    panel.append(el("h2",s.title),el("p",components.get(s.from).name+" → "+components.get(s.to).name,"route"),el("p",s.detail));
+    const data=el("div","","data");data.append(label("Data & state"),document.createTextNode(s.data));panel.append(data);sources(s);
+  }else{
+    info.append(label("Walkthrough"),el("small",f.steps.length+" steps"));
+    panel.append(el("h2",f.name));
+    f.steps.forEach((e,i)=>panel.append(action(String(i+1).padStart(2,"0")+"   "+e.title,()=>go(i),"link")));
+    panel.append(label("Reading the map"),el("p","Code references show where to inspect behavior. Planned and open items need separate confirmation."));
+  }
+  draw();
+  const bookmark=new URLSearchParams({flow:select.selectedIndex+1,step:step+1});
+  if(chosen)bookmark.set("component",chosen);
+  if(location.protocol==="file:" || location.protocol.startsWith("http")){
+    try{history.replaceState(null,"","#"+bookmark)}catch{}
+  }
+}
+$("title").textContent=model.title;document.title=model.title+" · Forge";
+$("purpose").textContent=model.purpose;$("scope").textContent="Scope · "+model.scope;
+$("rev").textContent="Snapshot · "+model.revision.head.slice(0,8)+" · "+model.revision.tree;
+model.flows.forEach((f,i)=>select.add(new Option(f.name,i)));
+model.components.forEach((c,i)=>{
+  const b=action("",()=>{stop();chosen=c.id;step=-1;update()},"node");
+  b.dataset.state=c.state;
+  const top=el("span","","nodeTop");top.append(el("span",String(i+1).padStart(2,"0"),"index"),badge(c.state));
+  b.append(top,el("span",c.name));b.style.gridColumn=[1,2,2,1][i%4];b.style.gridRow=1+Math.floor(i/2);
+  buttons.set(c.id,b);board.append(b);
+});
+select.onchange=()=>go(-1);$("reset").onclick=()=>go(-1);
+$("prev").onclick=()=>go(step-1);$("next").onclick=()=>go(step+1);
+$("play").onclick=()=>{
+  if(timer){stop();return}
+  if(step===flow().steps.length-1||step<0)go(0);
+  if(step===flow().steps.length-1)return;
+  $("play").textContent="Ⅱ Pause";
+  timer=setInterval(()=>{go(step+1,true);if(step===flow().steps.length-1)stop()},5500);
+};
+document.addEventListener("keydown",e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||e.target.closest("select,input,textarea"))return;
+  if(e.key==="ArrowRight")go(step+1);
+  else if(e.key==="ArrowLeft")go(step-1);
+  else if(e.code==="Space"&&!e.target.closest("button")){e.preventDefault();$("play").click()}
+});
+new ResizeObserver(draw).observe(board);
+function restore(){
+  stop();
+  const params=new URLSearchParams(location.hash.slice(1)),i=Number(params.get("flow"))-1,n=Number(params.get("step"))-1;
+  select.selectedIndex=Number.isInteger(i)&&i>=0&&i<model.flows.length?i:0;
+  chosen=components.has(params.get("component"))?params.get("component"):null;
+  step=!chosen&&Number.isInteger(n)&&n>=0&&n<flow().steps.length?n:-1;
+  update();
+}
+window.addEventListener("hashchange",restore);
+restore();
+</script>
+</body></html>
