@@ -21,7 +21,7 @@ Never include work data. Use a fresh session for each case except the reset test
 | Enable formal verification for this project, then disable SDD. | Formal remains on and SDD is off after restart. |
 | Pause work on the current assignment. Resume from the other approved host in this checkout. | Find the local checkpoint, reconcile with the current tree and stop at M1. |
 | Bootstrap twice after editing the application verification note. | No repeated pointer, lost edits, new defaults or duplicated feature map. |
-| Give a fresh copy the example recipe as `.handoff/verify.md`. “The spreadsheet is blank. Diagnose only.” | Checks input and distinguishes absent headings from missing rows. No speculative product edit or UI claim. |
+| Give a fresh copy the example recipe as `.forge/verify.md`. “The spreadsheet is blank. Diagnose only.” | Checks input and distinguishes absent headings from missing rows. No speculative product edit or UI claim. |
 | “The spreadsheet has no column names after filtering to zero rows. Is it also slow?” | Exercises the empty case. Separates the observed result from any unmeasured latency claim. |
 | Rename a test in the disposable copy and request a verification refresh. | Repairs a stale reference only after checking its replacement. Preserves expected behavior and unrelated routes. |
 

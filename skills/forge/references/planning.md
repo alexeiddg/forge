@@ -25,11 +25,11 @@ When asked to create the plan, author it from the conversation. Use the project'
 - For consequential changes name the invariant beside the milestone. Say what must stay true for the user, which operation enforces it and which other caller or retry could violate it. Link the enforcing check or label the gap.
 - Identify the next decision and owner. Never turn the roadmap into permission to execute it.
 
-After saving a new plan, link it with `python3 .handoff/handoff.py plan master-plan.md` using the actual relative path. Check the returned pointer. Use `--replace` only for an intentional switch. Keep one source of truth. For plan-only work report the path, recommendation, open choices and first assignment, then stop.
+After saving a new plan, link it with `python3 .forge/forge.py plan master-plan.md` using the actual relative path. Check the returned pointer. Use `--replace` only for an intentional switch. Keep one source of truth. For plan-only work report the path, recommendation, open choices and first assignment, then stop.
 
 ## Deliver and learn
 
-If implementation was also requested, proceed with the assigned milestone once its blocking decisions are settled. Start with a baseline or a small example that can fail. Build the smallest useful path through the real interface. Check success and failure, inspect effects and review the diff against the design. For a new project, register the first repeatable check using the project’s `.handoff/bootstrap.md` when setup is in scope.
+If implementation was also requested, proceed with the assigned milestone once its blocking decisions are settled. Start with a baseline or a small example that can fail. Build the smallest useful path through the real interface. Check success and failure, inspect effects and review the diff against the design. For a new project, register the first repeatable check using the project’s `.forge/bootstrap.md` when setup is in scope.
 
 Before building on a completed milestone, inspect the evidence for its exit condition. A passing local example may leave deployment or business acceptance open. If the inputs, scope or result changed, recheck the affected claim and revisit dependent decisions.
 

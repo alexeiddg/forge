@@ -1,13 +1,15 @@
-# Plan Handoff · v4.4
+# Forge · v5.0
 
-Work with Claude Code or Codex from the first requirements conversation through a verified change. Start with a problem, an existing master plan or one isolated task. The engineer decides the product tradeoffs and how far to go. SDD and formal verification are independent opt-ins.
+**An engineer-led development harness for Claude Code and Codex.**
+
+Forge helps you clarify requirements, design the architecture, plan milestones, implement changes and verify their effects. Start with a problem, an existing master plan or one isolated task. The engineer decides the product tradeoffs and how far to go. SDD and formal verification are independent opt-ins.
 
 ## First five minutes
 
 Clone the kit beside your application. This keeps the deliberately broken CSV exercise out of application test discovery. The installer uses Python and Git. It adds one skill per selected host and no runtime packages.
 
 ```sh
-git clone https://github.com/alexeiddg/plan-handoff.git
+git clone https://github.com/alexeiddg/forge.git
 cd your-application
 ```
 
@@ -15,26 +17,26 @@ Open the **application folder** in your authorized host. It can be empty. Pick o
 
 **New idea**
 
-> Read ../plan-handoff/README.md and set up this host only. We need to prevent duplicate rewards when clients retry. Let's work through the requirements and architecture together. Ask one important question at a time. Once we agree, write the master plan. Wait for me to assign implementation.
+> Read ../forge/README.md and set up this host only. We need to prevent duplicate rewards when clients retry. Let's work through the requirements and architecture together. Ask one important question at a time. Once we agree, write the master plan. Wait for me to assign implementation.
 
 **Existing project**
 
-> Read ../plan-handoff/README.md and bootstrap verification for this project in this host only. Use our existing master plan. Find one meaningful journey, register and exercise the smallest existing check for it twice from clean state, and report gaps. Preserve our instructions. Keep both optional modes off.
+> Read ../forge/README.md and bootstrap verification for this project in this host only. Use our existing master plan. Find one meaningful journey, register and exercise the smallest existing check for it twice from clean state, and report gaps. Preserve our instructions. Keep both optional modes off.
 
 For setup, follow [BOOTSTRAP.md](BOOTSTRAP.md). Adjust the relative path if the operator put the kit elsewhere. Target the requested application only. Never install into the kit, inspect unrelated projects or copy exercise data into the real application. The installer seeds the files. In a new project the first runnable check can wait for M1.
 
 For manual setup, preview and inspect the application diff after applying. Use a [supported, security-patched CPython](https://devguide.python.org/versions/) and vendor-patched Git. The reference environment is CPython 3.12. Python 3.9 has reached end of life. No third-party packages are installed in the application.
 
 ```sh
-python3 ../plan-handoff/bootstrap.py --project . --host claude
-python3 ../plan-handoff/bootstrap.py --project . --host claude --apply
+python3 ../forge/bootstrap.py --project . --host claude
+python3 ../forge/bootstrap.py --project . --host claude --apply
 ```
 
-Select `codex` instead for Codex. Use `both` only where both are approved. Add `--plan docs/plan.md` for a known project-relative file. Finish [the verification steps](BOOTSTRAP.md). Only one skill is registered per host. If discovery needs a fresh session try `/plan-task` in [Claude Code](https://code.claude.com/docs/en/skills) or `$plan-task` in [Codex](https://learn.chatgpt.com/docs/build-skills). Local trust and managed policies still apply.
+Select `codex` instead for Codex. Use `both` only where both are approved. Add `--plan docs/plan.md` for a known project-relative file. Finish [the verification steps](BOOTSTRAP.md). Only one skill is registered per host. If discovery needs a fresh session try `/forge` in [Claude Code](https://code.claude.com/docs/en/skills) or `$forge` in [Codex](https://learn.chatgpt.com/docs/build-skills). Local trust and managed policies still apply.
 
 ## From requirements to working code
 
-The host agent leads the [planning conversation](skills/plan-task/references/planning.md) and writes the plan. It can pick up from any point. For example, a report of double credit after a retry could lead to this exchange.
+The host agent leads the [planning conversation](skills/forge/references/planning.md) and writes the plan. It can pick up from any point. For example, a report of double credit after a retry could lead to this exchange.
 
 | You say | The agent should do |
 | --- | --- |
@@ -46,7 +48,7 @@ The host agent leads the [planning conversation](skills/plan-task/references/pla
 
 Already settled the design? Say “Write the plan and implement only M1.” A chat-only draft stays in the conversation. A short isolated task can skip planning entirely.
 
-The agent uses your existing plan or writes one project file, normally `master-plan.md`. Later sessions read the shared pointer in `.handoff/project.json`. To connect an existing plan after setup, run `python3 .handoff/handoff.py plan docs/plan.md` from the application. This command links a nonempty local file. It never generates prose, overwrites the plan or starts a milestone. Add `--replace` only to switch plans deliberately. Local checkpoints in `.handoff/local` keep temporary progress separate.
+The agent uses your existing plan or writes one project file, normally `master-plan.md`. Later sessions read the shared pointer in `.forge/project.json`. To connect an existing plan after setup, run `python3 .forge/forge.py plan docs/plan.md` from the application. This command links a nonempty local file. It never generates prose, overwrites the plan or starts a milestone. Add `--replace` only to switch plans deliberately. Local checkpoints in `.forge/local` keep temporary progress separate.
 
 ## Architecture and investigation
 
@@ -54,9 +56,9 @@ One installed skill selects short references as needed. A routine local edit can
 
 | Prompt | What to expect |
 | --- | --- |
-| “Design this change with me. Who should own completion when a device goes offline?” | [Design](skills/plan-task/references/design.md) traces the user decision, compares viable owners, recommends one and identifies what would change the choice. |
-| “What else could break if we change this transaction? Review only.” | [Impact](skills/plan-task/references/impact.md) follows a second caller and an indirect dependency to the decisive assumption and an observable check. |
-| “Retries still lose awards after two fixes. Diagnose before editing.” | [Investigation](skills/plan-task/references/investigate.md) tests the shared assumption and identifies the first incorrect state. |
+| “Design this change with me. Who should own completion when a device goes offline?” | [Design](skills/forge/references/design.md) traces the user decision, compares viable owners, recommends one and identifies what would change the choice. |
+| “What else could break if we change this transaction? Review only.” | [Impact](skills/forge/references/impact.md) follows a second caller and an indirect dependency to the decisive assumption and an observable check. |
+| “Retries still lose awards after two fixes. Diagnose before editing.” | [Investigation](skills/forge/references/investigate.md) tests the shared assumption and identifies the first incorrect state. |
 
 ## What survives a handoff
 
@@ -71,7 +73,7 @@ Before dependent work, verify that the evidence still applies. The agent maintai
 
 | On resume | Meaning |
 | --- | --- |
-| `changed` / `unknown` | Path or contents changed, or an older checkpoint lacks a fingerprint. Review the current milestone before using the note. |
+| `changed` | The linked path or contents changed. Review the current milestone before using the note. |
 | `unchanged` / `unlinked` | Same plan bytes and path, or no plan at either point. Confirm scope and check other inputs. |
 | `no-checkpoint` | A fresh clone can use the shared plan. Without a plan or checkpoint the command returns 2. |
 | `unavailable` | The linked file cannot be used. Resume returns 2 and save preserves the previous note. Review the path before proceeding. |
@@ -87,12 +89,12 @@ Before dependent work, verify that the evidence still applies. The agent maintai
 From the application root, after registering `journey`, use the following commands.
 
 ```sh
-python3 .handoff/handoff.py status
-python3 .handoff/handoff.py doctor
-python3 .handoff/handoff.py run journey
-python3 .handoff/handoff.py run journey --execute --record
-python3 .handoff/handoff.py save --task M1 --result 'Retry reproduced on baseline' --next 'Check persistence boundary'
-python3 .handoff/handoff.py resume
+python3 .forge/forge.py status
+python3 .forge/forge.py doctor
+python3 .forge/forge.py run journey
+python3 .forge/forge.py run journey --execute --record
+python3 .forge/forge.py save --task M1 --result 'Retry reproduced on baseline' --next 'Check persistence boundary'
+python3 .forge/forge.py resume
 ```
 
 Use `--stream NAME` on save and resume for parallel assignments. `mode sdd on` and `mode formal on` change one project default at a time. Substitute `off` to disable. `run proof --formal --execute` opts into a registered formal check for this invocation only. Always respect existing required project gates.
@@ -101,22 +103,22 @@ Use `--stream NAME` on save and resume for parallel assignments. `mode sdd on` a
 
 | File | Owner and lifetime |
 | --- | --- |
-| `.handoff/project.json` | Application's plan pointer and switches. Schema 2 is retained across releases. |
-| `.handoff/verify.md` | Searchable feature map, prerequisites and limitations. Link the team runbook where available. |
-| `.handoff/checks.json` | Created by `register`. Reviewed command arguments, working directory, category, expectation and timeout. [Example](examples/retries/checks.json). |
-| `.handoff/local/` | Git-ignored checkout-only checkpoints and optional metadata per check. No automatic transcript capture. Repeated writes replace the selected record. Share sanitized milestone outcomes through approved project channels. |
-| `.handoff/handoff.py` and on-demand guides | Managed copies. No background service, automatic hooks or account requirement. |
-| `.agents/skills/plan-task` or `.claude/skills/plan-task` | Same small skill and five on-demand references. Settings and checks remain shared. |
+| `.forge/project.json` | Application's plan pointer and switches. |
+| `.forge/verify.md` | Searchable feature map, prerequisites and limitations. Link the team runbook where available. |
+| `.forge/checks.json` | Created by `register`. Reviewed command arguments, working directory, category, expectation and timeout. [Example](examples/retries/checks.json). |
+| `.forge/local/` | Git-ignored checkout-only checkpoints and optional metadata per check. No automatic transcript capture. Repeated writes replace the selected record. Share sanitized milestone outcomes through approved project channels. |
+| `.forge/forge.py` and on-demand guides | Managed copies. No background service, automatic hooks or account requirement. |
+| `.agents/skills/forge` or `.claude/skills/forge` | Same small skill and five on-demand references. Settings and checks remain shared. |
 
 Review commands, manifests, changed dependencies and host policy before execution. The runner passes an argument array directly to a process with the current environment. It does **not** sandbox that process. Use an approved sandbox or isolated CI runner for untrusted work. No secrets in command arguments or notes. Output streams to the caller. Only metadata is saved by `--record`. Use dedicated environments for services and clean up separately started resources. Timeout kills the local process group on POSIX and the immediate child on other systems.
 
-For application CI, name required checks explicitly and include `--execute`. For example, `python3 .handoff/handoff.py run journey schedules --execute`. A preview or `doctor` never executes a test. Missing names, invalid data, unavailable executables and timeouts return 2. A nonzero child exit returns 1 unless a blocker also occurred. Successful commands return 0. The runner cannot interpret arbitrary output. The project command must fail on skipped required cases, missing evidence and unmet assertions. Inspect counts and effects. The `expect` field documents the agreed result. It is never evaluated as code. No command outcome grants approval.
+For application CI, name required checks explicitly and include `--execute`. For example, `python3 .forge/forge.py run journey schedules --execute`. A preview or `doctor` never executes a test. Missing names, invalid data, unavailable executables and timeouts return 2. A nonzero child exit returns 1 unless a blocker also occurred. Successful commands return 0. The runner cannot interpret arbitrary output. The project command must fail on skipped required cases, missing evidence and unmet assertions. Inspect counts and effects. The `expect` field documents the agreed result. It is never evaluated as code. No command outcome grants approval.
 
 ## Try it without an application
 
 From this kit, `python3 -B acceptance.py` installs both layouts into a temporary copy of [the retries example](examples/retries), runs an actual CLI against SQLite, compares generated operations to a model, checks an import policy and tests two deliberate faults in separate copies. The original journey must catch duplicate credit. An interrupted transaction followed by a retry from another caller must catch missing credit. No external account or network required.
 
-For the optional integer model run `python3 -B acceptance.py --formal` with Z3 available. The first model checks retry idempotence. The second checks whether an event key and its credited amount remain consistent after any sequence of modeled successes and interruptions. The split-write counterexample explains why a retry can return the same wrong total indefinitely. See [the experiment and assumptions](examples/retries/verify.md). SQL implementation, real crashes, concurrency and integer overflow remain outside the theorem. See [evidence selection](skills/plan-task/references/evidence.md) and [formal scope](optional/formal/SKILL.md).
+For the optional integer model run `python3 -B acceptance.py --formal` with Z3 available. The first model checks retry idempotence. The second checks whether an event key and its credited amount remain consistent after any sequence of modeled successes and interruptions. The split-write counterexample explains why a retry can return the same wrong total indefinitely. See [the experiment and assumptions](examples/retries/verify.md). SQL implementation, real crashes, concurrency and integer overflow remain outside the theorem. See [evidence selection](skills/forge/references/evidence.md) and [formal scope](optional/formal/SKILL.md).
 
 ## Maintain and evaluate
 
@@ -132,10 +134,10 @@ The installer tests protect existing instructions, plan choice and opt-ins. Runn
 
 Maintainers can install [hash-locked development tools](dev-requirements.txt) with `python3 -m pip install --require-hashes -r dev-requirements.txt` and `python3 -m pip check` in a clean CPython 3.12 environment. Keep this environment outside the source tree. The workflow uses the runner's Python 3.12 and Git directly. Use a patched Python distribution with vendor-maintained SQLite for the synthetic example. Recheck the complete environment with [pip-audit](https://pypi.org/project/pip-audit/) against PyPI and OSV when upgrading. Run the auditor separately using `pip-audit --path PATH_TO_VENV_SITE_PACKAGES` and repeat with `-s osv`. Inspect vendor advisories for native libraries and Git independently. Run `ruff check .`, `ruff format --check .`, `python3 -m mypy` and the formal exercise. Strict typing covers the installed runner and the example's CLI and ledger. The [kit CI](.github/workflows/verify.yml) includes these checks. It is never installed into customer projects. A clean Git checkout can run `python3 build.py` to compare two archive builds and write a ZIP with a SHA-256 manifest. Review `release-files.txt` for every tracked path change. The ZIP includes the source snapshot and manifest. Clone the repository for Git history.
 
-**Upgrade or remove.** Repeat setup with the same release to add another authorized host or repair missing files. For a stock v3, v4.0.1, v4.1.0, v4.2.0 or v4.3.0 installation, include `--upgrade` on preview and apply with all previously installed hosts. Only recognized managed files can be replaced. Resolve conflicts through a reviewed diff. For older or customized installations compare against a clean scaffold. Setup preflights paths but cannot atomically replace the whole project. Keep the diff separate. Revert only the managed copies and pointer or import added by setup. Preserve settings, checks, work, team instructions and checkpoints. The source kit can live elsewhere after setup.
+**Repeat setup or remove Forge.** Run setup again with the same kit to add another authorized host or restore missing files. The installer stops on conflicting managed files. Review the project diff. To remove Forge, revert only the setup changes, including the instruction pointer or import. Preserve team files, plans and verification work. The source kit can live elsewhere after setup.
 
 ## Upstream credit
 
-The design, impact and investigation references adapt Lauren Tan’s pstack workflows at commit `c6a1d76`. See [architect](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/architect/SKILL.md), [blast-radius](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/blast-radius/SKILL.md), [fix root causes](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/principle-fix-root-causes/SKILL.md) and [attack the premise](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/principle-attack-the-premise/SKILL.md). The [MIT notice](skills/plan-task/PSTACK-LICENSE.txt) travels with each copy. Original tooling and synthetic fixtures. No upstream bot, cloud integration or automatic release behavior.
+The design, impact and investigation references adapt Lauren Tan’s pstack workflows at commit `c6a1d76`. See [architect](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/architect/SKILL.md), [blast-radius](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/blast-radius/SKILL.md), [fix root causes](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/principle-fix-root-causes/SKILL.md) and [attack the premise](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/principle-attack-the-premise/SKILL.md). The [MIT notice](skills/forge/PSTACK-LICENSE.txt) travels with each copy. Original tooling and synthetic fixtures. No upstream bot, cloud integration or automatic release behavior.
 
 The planning guide also draws on [multi-phase planning](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/poteto-mode/playbooks/multi-phase-plan.md), [feature delivery](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/poteto-mode/playbooks/feature.md) and [verifiable units](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/principle-sequence-verifiable-units/SKILL.md). This adaptation adds requirements discovery and keeps implementation assignments, delegation and publication under engineer control.

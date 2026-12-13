@@ -37,7 +37,7 @@ def archive():
     result = io.BytesIO()
     with ZipFile(result, "w") as out:
         for name, data in sorted(files.items()):
-            entry = ZipInfo("plan-handoff/" + name)
+            entry = ZipInfo("forge/" + name)
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             out.writestr(entry, data)
@@ -50,7 +50,7 @@ if __name__ == "__main__":
     data = archive()
     if data != archive():
         raise SystemExit("Non-repeatable archive")
-    output = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist/plan-handoff.zip"
+    output = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist/forge.zip"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes(data)
     print(hashlib.sha256(data).hexdigest(), output)
