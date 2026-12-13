@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import subprocess
@@ -229,31 +230,124 @@ class Runner(unittest.TestCase):
         self.assertNotIn("# m2", self.call("resume"))
         self.call("resume", "--stream", "../secret", rc=2)
 
-    def test_resume_shows_changed_head(self):
-        def git(*args):
-            return subprocess.check_output(
-                [
-                    "git",
-                    "-c",
-                    "user.name=Test",
-                    "-c",
-                    "user.email=test@localhost",
-                    "-c",
-                    "commit.gpgSign=false",
-                    *args,
-                ],
-                cwd=self.root,
-                text=True,
-            ).strip()
+    def git(self, *args):
+        return subprocess.check_output(
+            [
+                "git",
+                "-c",
+                "user.name=Test",
+                "-c",
+                "user.email=test@localhost",
+                "-c",
+                "commit.gpgSign=false",
+                *args,
+            ],
+            cwd=self.root,
+            text=True,
+        ).strip()
 
-        git("init", "-q")
-        git("commit", "--allow-empty", "-qm", "one")
-        first = git("rev-parse", "HEAD")
+    def test_resume_shows_changed_head(self):
+        self.git("init", "-q")
+        self.git("commit", "--allow-empty", "-qm", "one")
+        first = self.git("rev-parse", "HEAD")
         self.call("save", "--task", "m1", "--result", "reviewed", "--next", "inspect")
-        git("commit", "--allow-empty", "-qm", "two")
+        self.git("commit", "--allow-empty", "-qm", "two")
         result = self.call("resume")
         self.assertIn(first, result)
-        self.assertIn(git("rev-parse", "HEAD"), result)
+        self.assertIn(self.git("rev-parse", "HEAD"), result)
+
+    def checkpoint(self, stream="latest"):
+        self.call(
+            "save", "--stream", stream, "--task", "M1", "--result", "checked", "--next", "review"
+        )
+
+    def test_resume_compares_dirty_plan_and_recorded_evidence(self):
+        self.git("init", "-q")
+        self.git("commit", "--allow-empty", "-qm", "base")
+        path = self.root / "PLAN.md"
+        path.write_text("First invariant")
+        self.call("plan", path.name)
+        self.checkpoint()
+        initial = json.loads(self.call("resume").splitlines()[-1])
+        self.assertEqual(initial["plan_state"], "unchanged")
+        self.assertEqual(initial["current"]["tree"], "dirty")
+        self.assertEqual(initial["plan"]["sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
+        self.call("run", "sample", "--execute", "--record")
+        evidence = json.loads((self.store / "local/checks/sample.json").read_text())
+        self.assertEqual(evidence["plan"], initial["plan"])
+        path.write_text("Other invariant")
+        self.checkpoint("other")
+        stale = self.call("resume")
+        changed = json.loads(stale.splitlines()[-1])
+        self.assertEqual(initial["current"], changed["current"])
+        self.assertEqual(changed["plan_state"], "changed")
+        self.assertNotEqual(evidence["plan"], changed["plan"])
+        self.assertTrue(stale.startswith("Plan changed"))
+        self.assertNotIn("invariant", stale)
+        self.assertEqual(
+            json.loads(self.call("resume", "--stream", "other").splitlines()[-1])["plan_state"],
+            "unchanged",
+        )
+
+    def test_fresh_clone_recovers_only_shared_plan(self):
+        self.git("init", "-q")
+        (self.root / "PLAN.md").write_text("M1. Invariant and evidence pending.")
+        self.call("plan", "PLAN.md")
+        self.checkpoint()
+        self.git("add", ".")
+        self.git("commit", "-qm", "shared milestone")
+        with tempfile.TemporaryDirectory() as tmp:
+            self.git("clone", "--quiet", "--no-local", ".", tmp)
+            output = subprocess.check_output(
+                [sys.executable, "-B", ".handoff/handoff.py", "resume"], cwd=tmp, text=True
+            )
+            report = json.loads(output)
+            self.assertEqual(report["plan_state"], "no-checkpoint")
+            self.assertFalse(report["checkpoint"])
+            self.assertEqual(report["plan"]["path"], "PLAN.md")
+            self.assertFalse((Path(tmp) / ".handoff/local").exists())
+            self.assertNotIn("checked", output)
+
+    def test_unlinked_and_legacy(self):
+        self.assertFalse(json.loads(self.call("resume", rc=2))["checkpoint"])
+        self.checkpoint()
+        self.assertEqual(json.loads(self.call("resume").splitlines()[-1])["plan_state"], "unlinked")
+        path = self.store / "local/latest.md"
+        old = '# M1\n\nCheckout {"tree":"dirty"}\n\nResult — old note\n'
+        path.write_text(old)
+        report = self.call("resume")
+        self.assertIn("old note", report)
+        self.assertEqual(json.loads(report.splitlines()[-1])["plan_state"], "unknown")
+        self.assertEqual(path.read_text(), old)
+
+    def test_same_bytes_different_plan_and_missing_plan(self):
+        for name in ("a.md", "b.md"):
+            (self.root / name).write_text("Identical")
+        self.call("plan", "a.md")
+        self.checkpoint()
+        self.call("plan", "b.md", "--replace")
+        self.assertEqual(json.loads(self.call("resume").splitlines()[-1])["plan_state"], "changed")
+        saved = self.store / "local/latest.md"
+        original = saved.read_bytes()
+        path = self.root / "b.md"
+        path.unlink()
+        self.assertEqual(json.loads(self.call("resume", rc=2))["plan_state"], "unavailable")
+        self.call("save", "--task", "x", "--result", "y", "--next", "z", rc=2)
+        self.assertEqual(saved.read_bytes(), original)
+        path.write_text("  ")
+        self.assertEqual(json.loads(self.call("resume", rc=2))["plan_state"], "unavailable")
+
+    @unittest.skipUnless(os.name == "posix", "requires symlinks")
+    def test_redirected_plan_cannot_be_fingerprinted(self):
+        path = self.root / "PLAN.md"
+        path.write_text("Original")
+        self.call("plan", path.name)
+        self.checkpoint()
+        path.unlink()
+        path.symlink_to(self.checks)
+        report = json.loads(self.call("resume", rc=2))
+        self.assertEqual(report["plan_state"], "unavailable")
+        self.assertNotIn("sha256", report["plan"])
 
     @unittest.skipUnless(os.name == "posix", "requires symlinks")
     def test_link_out(self):

@@ -26,11 +26,13 @@ Explicit task choices override defaults where allowed. Open .handoff/sdd.md for 
 behavior agreements and .handoff/formal.md for selected properties. Keep other guides closed.
 
 On resume use `python3 .handoff/handoff.py resume` with --stream NAME for a named checkpoint.
-Compare goal, branch, revision, relevant changes and evidence. Recheck stale assumptions.
-If missing, recover from plan and diff. Never assume the next task is assigned.
+Check plan_state, branch, revision and diff. For changed or unknown plans, reconcile the
+current milestone with saved assumptions before using them. Without a checkpoint recover
+from the shared plan. Resolve an unavailable plan before relying on it. Confirm scope.
 
-For a planned change, check prerequisites and the intended user outcome. Implement the smallest
-assigned behavior and verify it at the affected interface. Revisit the plan if evidence changes it.
+Before dependent work, verify the prior outcome from its evidence. Flag gaps and continue
+independent work. Preserve the milestone's business rule at its owning boundary. Test the
+assigned behavior and a failure there. Revisit decisions contradicted by results.
 
 Match the user symptom and input in .handoff/verify.md. For a verification gap or consequential
 claim consult [evidence](references/evidence.md). Preview `python3 .handoff/handoff.py run NAME`.
@@ -39,6 +41,8 @@ Inspect results and skips. Report the decision, evidence, limits and remaining w
 No automatic PR, merge, release or expansion to another milestone.
 
 At a meaningful authorized pause use `python3 .handoff/handoff.py save --task TASK --result RESULT --next NEXT`
-with optional --stream NAME. Carry the outcome, owner and key assumption, relevant dirty paths
-and next decision. Link existing records. No credentials, approvals, raw logs or transcripts.
+with optional --stream NAME. When plan edits are authorized, first update the shared milestone
+with the invariant, owner, observed result, check or evidence link, limits and next decision.
+Otherwise report the proposed update. Keep dirty paths and temporary progress local.
+No credentials, approvals, raw logs or transcripts.
 If saving is disallowed or unavailable, hand off in chat.

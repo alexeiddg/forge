@@ -1,4 +1,4 @@
-# Plan Handoff · v4.3
+# Plan Handoff · v4.4
 
 Work with Claude Code or Codex from the first requirements conversation through a verified change. Start with a problem, an existing master plan or one isolated task. The engineer decides the product tradeoffs and how far to go. SDD and formal verification are independent opt-ins.
 
@@ -58,7 +58,23 @@ One installed skill selects short references as needed. A routine local edit can
 | “What else could break if we change this transaction? Review only.” | [Impact](skills/plan-task/references/impact.md) follows a second caller and an indirect dependency to the decisive assumption and an observable check. |
 | “Retries still lose awards after two fixes. Diagnose before editing.” | [Investigation](skills/plan-task/references/investigate.md) tests the shared assumption and identifies the first incorrect state. |
 
-A meaningful handoff keeps the goal, shared owner, decisive assumption and remaining choice near the existing milestone. There is no new document sequence or automatic delegation.
+## What survives a handoff
+
+Keep two short facts in the [shared milestone](examples/retries/PLAN.md) when relevant. Use the project's format. A simple task can skip the plan.
+
+- **Invariant.** Which operation must protect which user outcome, even on a retry or through another caller?
+- **Evidence.** What did the check demonstrate, on which revision or fixture, and what remains open? Link a reproducible check or durable result. Name the owner of the next decision.
+
+Before dependent work, verify that the evidence still applies. The agent maintains these facts when plan edits are authorized. The runner leaves the plan untouched. Share it and its pointer through your usual Git workflow.
+
+`save` records the linked path and SHA-256 of the plan bytes in the local checkpoint. `run --execute --record` includes the plan fingerprint at check start in the local result. A digest covers one file. Review the code diff, referenced evidence and changed assumptions separately.
+
+| On resume | Meaning |
+| --- | --- |
+| `changed` / `unknown` | Path or contents changed, or an older checkpoint lacks a fingerprint. Review the current milestone before using the note. |
+| `unchanged` / `unlinked` | Same plan bytes and path, or no plan at either point. Confirm scope and check other inputs. |
+| `no-checkpoint` | A fresh clone can use the shared plan. Without a plan or checkpoint the command returns 2. |
+| `unavailable` | The linked file cannot be used. Resume returns 2 and save preserves the previous note. Review the path before proceeding. |
 
 ## Day-to-day use
 
@@ -116,7 +132,7 @@ The installer tests protect existing instructions, plan choice and opt-ins. Runn
 
 Maintainers can install [hash-locked development tools](dev-requirements.txt) with `python3 -m pip install --require-hashes -r dev-requirements.txt` and `python3 -m pip check` in a clean CPython 3.12 environment. Keep this environment outside the source tree. The workflow uses the runner's Python 3.12 and Git directly. Use a patched Python distribution with vendor-maintained SQLite for the synthetic example. Recheck the complete environment with [pip-audit](https://pypi.org/project/pip-audit/) against PyPI and OSV when upgrading. Run the auditor separately using `pip-audit --path PATH_TO_VENV_SITE_PACKAGES` and repeat with `-s osv`. Inspect vendor advisories for native libraries and Git independently. Run `ruff check .`, `ruff format --check .`, `python3 -m mypy` and the formal exercise. Strict typing covers the installed runner and the example's CLI and ledger. The [kit CI](.github/workflows/verify.yml) includes these checks. It is never installed into customer projects. A clean Git checkout can run `python3 build.py` to compare two archive builds and write a ZIP with a SHA-256 manifest. Review `release-files.txt` for every tracked path change. The ZIP includes the source snapshot and manifest. Clone the repository for Git history.
 
-**Upgrade or remove.** Repeat setup with the same release to add another authorized host or repair missing files. For a stock v3, v4.0.1, v4.1.0 or v4.2.0 installation, include `--upgrade` on preview and apply with all previously installed hosts. Only recognized managed files can be replaced. Resolve conflicts through a reviewed diff. For older or customized installations compare against a clean scaffold. Setup preflights paths but cannot atomically replace the whole project. Keep the diff separate. Revert only the managed copies and pointer or import added by setup. Preserve settings, checks, work, team instructions and checkpoints. The source kit can live elsewhere after setup.
+**Upgrade or remove.** Repeat setup with the same release to add another authorized host or repair missing files. For a stock v3, v4.0.1, v4.1.0, v4.2.0 or v4.3.0 installation, include `--upgrade` on preview and apply with all previously installed hosts. Only recognized managed files can be replaced. Resolve conflicts through a reviewed diff. For older or customized installations compare against a clean scaffold. Setup preflights paths but cannot atomically replace the whole project. Keep the diff separate. Revert only the managed copies and pointer or import added by setup. Preserve settings, checks, work, team instructions and checkpoints. The source kit can live elsewhere after setup.
 
 ## Upstream credit
 
