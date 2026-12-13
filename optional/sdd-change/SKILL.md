@@ -1,6 +1,6 @@
 ---
 name: sdd-change
-description: Reference for a selected project or task SDD workflow. Loaded through plan-task.
+description: Reference for a selected project or task SDD workflow. Loaded through forge.
 ---
 
 Reuse the plan, existing contract and its owner. Scope SDD to the affected behavior.

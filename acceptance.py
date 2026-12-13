@@ -70,8 +70,8 @@ def split_commit(source):
 def exercise(root, formal):
     example = SOURCE / "examples/retries"
     shutil.copytree(example, root)
-    store = root / ".handoff"
-    tool = store / "handoff.py"
+    store = root / ".forge"
+    tool = store / "forge.py"
     install = (SOURCE / "bootstrap.py", "--project", ".", "--host", "both")
     invoke(root, *install)
     require(not store.exists(), "Preview wrote files")

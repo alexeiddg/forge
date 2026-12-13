@@ -1,6 +1,6 @@
 ---
 name: formal
-description: Reference for one selected formal verification property. Loaded through plan-task.
+description: Reference for one selected formal verification property. Loaded through forge.
 ---
 
 Identify a consequential invariant or liveness claim. Define the violation, assumptions, bounds,

@@ -1,4 +1,4 @@
-"""Project-local check runner, workflow switches and resumable task notes. Use supported CPython."""
+"""Forge project checks, workflow settings and resumable task notes."""
 
 import argparse
 import hashlib
@@ -40,7 +40,7 @@ def safe(name: str) -> Path:
 
 
 def local(name: str) -> Path:
-    path = safe(".handoff/" + name)
+    path = safe(".forge/" + name)
     require(not path.exists() or path.is_file(), f"Expected regular file: {name}")
     return path
 
@@ -69,7 +69,7 @@ def load(name: str) -> dict[str, Any]:
 def profile() -> dict[str, Any]:
     data = load("project.json")
     require(
-        data.get("version") == 2
+        data.get("version") == 1
         and "plan" in data
         and (data["plan"] is None or isinstance(data["plan"], str))
         and all(type(data.get(key)) is bool for key in MODES),
@@ -195,8 +195,8 @@ def read_plan(name: str) -> tuple[str, bytes]:
     path = safe(name)
     require(path.is_file(), "Write the plan first. Expected a regular file in the project.")
     require(
-        path.relative_to(ROOT).parts[0].lower() not in (".git", ".handoff"),
-        "Keep the plan outside Git metadata and the handoff store.",
+        path.relative_to(ROOT).parts[0].lower() not in (".git", ".forge"),
+        "Keep the plan outside Git metadata and the Forge store.",
     )
     content = path.read_bytes()
     require(content.decode("utf-8").strip(), "The plan is empty.")
@@ -239,18 +239,15 @@ def resume(slot: str, data: dict[str, Any]) -> int:
         return 0 if plan else 2
 
     note = checkpoint.read_text(encoding="utf8")
-    # Older Markdown checkpoints have only the Git revision on this line.
     header = note.split("\n", 3)
     require(len(header) > 2 and header[2].startswith("Checkout "), "Invalid checkpoint header")
     saved = json.loads(header[2].removeprefix("Checkout "))
-    require(isinstance(saved, dict), "Invalid checkpoint header")
-    if "plan" not in saved:
-        state = "unknown"
-    elif saved["plan"] != plan:
+    require(isinstance(saved, dict) and "plan" in saved, "Invalid checkpoint header")
+    if saved["plan"] != plan:
         state = "changed"
     else:
         state = "unchanged" if plan else "unlinked"
-    if state in ("changed", "unknown"):
+    if state == "changed":
         print(f"Plan {state}. Recheck the milestone and evidence before using this checkpoint.")
     print(note)
     emit(
@@ -352,8 +349,8 @@ def main() -> int:
                 action.add_argument("--" + field, required=True)
     args = p.parse_args()
     require(
-        STORE.name == ".handoff" and not Path(__file__).absolute().parent.is_symlink(),
-        "Run the installed .handoff/handoff.py from the application.",
+        STORE.name == ".forge" and not Path(__file__).absolute().parent.is_symlink(),
+        "Run the installed .forge/forge.py from the application.",
     )
     data = profile()
     if args.op == "register":

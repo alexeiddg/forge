@@ -1,4 +1,4 @@
-name: Verify plan handoff
+name: Verify Forge
 "on": [push, pull_request]
 permissions:
   contents: read

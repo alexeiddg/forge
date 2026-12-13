@@ -15,7 +15,7 @@ class Runner(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        self.store = self.root / ".handoff"
+        self.store = self.root / ".forge"
         self.checks = self.store / "checks.json"
         self.call("setup", "--apply")
         self.row = dict(
@@ -34,7 +34,7 @@ class Runner(unittest.TestCase):
         cmd = (
             [str(SOURCE / "bootstrap.py"), "--host", "both", "--project", "."]
             if op == "setup"
-            else [".handoff/handoff.py", op]
+            else [".forge/forge.py", op]
         )
         p = subprocess.run(
             [sys.executable, "-B", *cmd, *args],
@@ -55,7 +55,7 @@ class Runner(unittest.TestCase):
         previous = self.checks.read_bytes()
         link = path.relative_to(self.root).as_posix()
         config = json.loads(self.call("plan", link))
-        self.assertEqual(config, dict(version=2, plan=link, sdd=True, formal=False))
+        self.assertEqual(config, dict(version=1, plan=link, sdd=True, formal=False))
         self.call("plan", "./" + link)
         self.call("setup", "--apply")
         self.assertEqual(json.loads(self.call("status"))["project"], config)
@@ -87,7 +87,7 @@ class Runner(unittest.TestCase):
             ".",
             "missing.md",
             "empty.md",
-            ".handoff/project.json",
+            ".forge/project.json",
         ):
             self.call("plan", path, "--replace", rc=2)
             self.assertEqual(config.read_bytes(), original)
@@ -299,26 +299,24 @@ class Runner(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             self.git("clone", "--quiet", "--no-local", ".", tmp)
             output = subprocess.check_output(
-                [sys.executable, "-B", ".handoff/handoff.py", "resume"], cwd=tmp, text=True
+                [sys.executable, "-B", ".forge/forge.py", "resume"], cwd=tmp, text=True
             )
             report = json.loads(output)
             self.assertEqual(report["plan_state"], "no-checkpoint")
             self.assertFalse(report["checkpoint"])
             self.assertEqual(report["plan"]["path"], "PLAN.md")
-            self.assertFalse((Path(tmp) / ".handoff/local").exists())
+            self.assertFalse((Path(tmp) / ".forge/local").exists())
             self.assertNotIn("checked", output)
 
-    def test_unlinked_and_legacy(self):
+    def test_unlinked_and_incomplete_checkpoint(self):
         self.assertFalse(json.loads(self.call("resume", rc=2))["checkpoint"])
         self.checkpoint()
         self.assertEqual(json.loads(self.call("resume").splitlines()[-1])["plan_state"], "unlinked")
         path = self.store / "local/latest.md"
-        old = '# M1\n\nCheckout {"tree":"dirty"}\n\nResult — old note\n'
-        path.write_text(old)
-        report = self.call("resume")
-        self.assertIn("old note", report)
-        self.assertEqual(json.loads(report.splitlines()[-1])["plan_state"], "unknown")
-        self.assertEqual(path.read_text(), old)
+        incomplete = '# M1\n\nCheckout {"tree":"dirty"}\n\nResult — unverified\n'
+        path.write_text(incomplete)
+        self.assertIn("Invalid checkpoint header", self.call("resume", rc=2))
+        self.assertEqual(path.read_text(), incomplete)
 
     def test_same_bytes_different_plan_and_missing_plan(self):
         for name in ("a.md", "b.md"):
@@ -354,11 +352,11 @@ class Runner(unittest.TestCase):
         (self.store / "local").symlink_to(self.root)
         self.call("save", "--task", "foo", "--result", "bar", "--next", "later", rc=2)
         self.assertFalse((self.root / "latest.md").exists())
-        self.register(sample=dict(self.row, cwd=".handoff/local"))
+        self.register(sample=dict(self.row, cwd=".forge/local"))
         self.call("run", "sample", "--execute", rc=2)
 
-    def test_upgrade_preserves_edits(self):
+    def test_reinstall_preserves_edits(self):
         file = self.store / "bootstrap.md"
         file.write_text("local edits")
-        self.call("setup", "--upgrade", "--apply", rc=2)
+        self.call("setup", "--apply", rc=2)
         self.assertEqual(file.read_text(), "local edits")
