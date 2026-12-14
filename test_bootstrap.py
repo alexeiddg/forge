@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from bootstrap import SOURCE, START
+from bootstrap import SKILLS, SOURCE, START
 
 
 class ProjectTest(unittest.TestCase):
@@ -51,19 +51,18 @@ class ProjectTest(unittest.TestCase):
         )
         self.assertEqual((self.root / "CLAUDE.md").read_text(), "@AGENTS.md\n")
         self.assertEqual((self.root / "AGENTS.md").read_text().count(START), 1)
-        skills = list(self.root.glob(".*/skills/*/SKILL.md"))
-        self.assertEqual(len(skills), 2)
-        self.assertEqual(skills[0].read_bytes(), skills[1].read_bytes())
-        self.assertEqual({s.parent.name for s in skills}, {"forge"})
+        for host in (".agents", ".claude"):
+            skills = (self.root / host / "skills").glob("*/SKILL.md")
+            self.assertEqual({s.parent.name for s in skills}, set(SKILLS))
         before = self.files()
         self.run_setup()
         self.assertEqual(before, self.files())
 
     def test_host_references_resolve_and_match_source(self):
         self.run_setup()
-        source = SOURCE / "skills/forge"
+        source = SOURCE / "skills"
         for host in (".agents", ".claude"):
-            target = self.root / host / "skills/forge"
+            target = self.root / host / "skills"
             expected = {f.relative_to(source) for f in source.rglob("*") if f.is_file()}
             self.assertEqual(
                 {f.relative_to(target) for f in target.rglob("*") if f.is_file()}, expected
@@ -74,11 +73,30 @@ class ProjectTest(unittest.TestCase):
 
     def test_preserve_local_guide_when_adding_host(self):
         self.run_setup("codex")
-        guide = self.root / ".agents/skills/forge/references/impact.md"
+        guide = self.root / ".agents/skills/forge-impact/SKILL.md"
         guide.write_text("Team consumer constraints")
         before = self.files()
         self.run_setup("both", fail=True)
         self.assertEqual(before, self.files())
+
+    def test_host_isolation_and_all_shared_principles(self):
+        self.run_setup("codex")
+        self.assertFalse((self.root / ".claude").exists())
+        self.assertFalse((self.root / "evals").exists())
+        for file in (SOURCE / "principles").glob("*.md"):
+            target = self.cfg.parent / "principles" / file.name
+            self.assertEqual(target.read_bytes(), file.read_bytes())
+        self.assertTrue((self.cfg.parent / "sdd.md").is_file())
+        self.assertTrue((self.cfg.parent / "formal.md").is_file())
+        self.assertFalse(any(self.root.glob(".*/skills/*/references/*sdd*")))
+
+    def test_late_conflict_is_read_only_across_hosts(self):
+        skill = self.root / ".claude/skills/forge-verify/references/driver.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_text("Team verification")
+        before = self.files()
+        self.run_setup("both", fail=True)
+        self.assertEqual(self.files(), before)
 
     def test_shared_feature_map_survives_reinstall(self):
         shutil.copytree(SOURCE / "evals/export", self.root, dirs_exist_ok=True)

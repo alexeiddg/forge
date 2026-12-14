@@ -1,4 +1,4 @@
-# Forge · v5.1
+# Forge · v5.2
 
 **An engineer-led development harness for Claude Code and Codex.**
 
@@ -6,7 +6,7 @@ Forge helps you clarify requirements, design the architecture, plan milestones, 
 
 ## First five minutes
 
-Clone the kit beside your application. This keeps the deliberately broken CSV exercise out of application test discovery. The installer uses Python and Git. It adds one skill per selected host and no runtime packages.
+Clone the kit beside your application. This keeps the deliberately broken CSV exercise out of application test discovery. The installer uses Python and Git. It adds nine small skills per selected host. The runtime uses the Python standard library.
 
 ```sh
 git clone https://github.com/alexeiddg/forge.git
@@ -32,11 +32,29 @@ python3 ../forge/bootstrap.py --project . --host claude
 python3 ../forge/bootstrap.py --project . --host claude --apply
 ```
 
-Select `codex` instead for Codex. Use `both` only where both are approved. Add `--plan docs/plan.md` for a known project-relative file. Finish [the verification steps](BOOTSTRAP.md). Only one skill is registered per host. If discovery needs a fresh session try `/forge` in [Claude Code](https://code.claude.com/docs/en/skills) or `$forge` in [Codex](https://learn.chatgpt.com/docs/build-skills). Local trust and managed policies still apply.
+Select `codex` instead for Codex. Use `both` only where both are approved. Add `--plan docs/plan.md` for a known project-relative file. Finish [the verification steps](BOOTSTRAP.md). If discovery needs a fresh session try `/forge` in [Claude Code](https://code.claude.com/docs/en/skills) or `$forge` in [Codex](https://learn.chatgpt.com/docs/build-skills). Local trust and managed policies still apply.
+
+## Choose one skill
+
+Start in natural language or name a skill, for example `/forge-impact` in Claude Code or `$forge-impact` in Codex. The coordinator is optional. A short local change should stay short. Skill descriptions are visible at discovery time. The host decides what to load. No fixed token savings or activation rate is assumed.
+
+| Skill | A useful first request |
+| --- | --- |
+| [forge](skills/forge/SKILL.md) | Resume the milestone. Which result is still supported by the current tree? |
+| [forge-plan](skills/forge-plan/SKILL.md) | Help me clarify a vague idea. Find the decision that changes the first experiment. |
+| [forge-architect](skills/forge-architect/SKILL.md) | Which operation owns this rule? Can it stay in one process? |
+| [forge-impact](skills/forge-impact/SKILL.md) | Check another client and show what changes on a retry. Review only. |
+| [forge-investigate](skills/forge-investigate/SKILL.md) | Find where this action stalls. Separate input, execution and measurement problems. |
+| [forge-implement](skills/forge-implement/SKILL.md) | Deliver just M1 through the real interface and show the failure case. |
+| [forge-refactor](skills/forge-refactor/SKILL.md) | Retire this internal API. Characterize behavior and migrate callers first. |
+| [forge-verify](skills/forge-verify/SKILL.md) | Build or refresh one repeatable driver for the actual user journey. |
+| [forge-map](skills/forge-map/SKILL.md) | Walk me through one request, its owners and a failure in an offline diagram. |
+
+Four short [principles](principles) cover domain types, boundary validation, retries and preventing repeat mistakes. Load the relevant file when a decision depends on it. Both hosts share one project configuration and one verification recipe. The SDD and formal guides are outside host discovery. Enable either per assignment or per project.
 
 ## From requirements to working code
 
-The host agent leads the [planning conversation](skills/forge/references/planning.md) and writes the plan. It can pick up from any point. For example, a report of double credit after a retry could lead to this exchange.
+The host agent leads the [planning conversation](skills/forge-plan/SKILL.md) and writes the plan. It can pick up from any point. For example, a report of double credit after a retry could lead to this exchange.
 
 | You say | The agent should do |
 | --- | --- |
@@ -54,7 +72,7 @@ The agent uses your existing plan or writes one project file, normally `master-p
 
 > Map this project as implemented. Start with the user outcome and show the main components and who owns each write. Build an interactive walkthrough of the normal case and a retry. Cite the code, separate proposals from implementation and flag any gaps. Leave application code alone.
 
-Forge uses the [map guide](skills/forge/references/map.md) only when relevant. A question can stay in chat. For a requested walkthrough the agent reads the repository and authors a small local definition. The runner resolves the references and renders an offline HTML snapshot. Select a component, step through a flow, or bookmark its URL. The page does not run the application.
+Forge uses the [map guide](skills/forge-map/SKILL.md) only when relevant. A question can stay in chat. For a requested walkthrough the agent reads the repository and authors a small local definition. The runner resolves the references and renders an offline HTML snapshot. Select a component, step through a flow, or bookmark its URL. The page does not run the application.
 
 From an installed application, try these commands. Replace `rewards` with your map name. The last two require a definition in `.forge/local/maps/rewards.json` like [the worked example](examples/retries/map.json).
 
@@ -72,9 +90,9 @@ One installed skill selects short references as needed. A routine local edit can
 
 | Prompt | What to expect |
 | --- | --- |
-| “Design this change with me. Who should own completion when a device goes offline?” | [Design](skills/forge/references/design.md) traces the user decision, compares viable owners, recommends one and identifies what would change the choice. |
-| “What else could break if we change this transaction? Review only.” | [Impact](skills/forge/references/impact.md) follows a second caller and an indirect dependency to the decisive assumption and an observable check. |
-| “Retries still lose awards after two fixes. Diagnose before editing.” | [Investigation](skills/forge/references/investigate.md) tests the shared assumption and identifies the first incorrect state. |
+| “Design this change with me. Who should own completion when a device goes offline?” | [Design](skills/forge-architect/SKILL.md) traces the user decision, compares viable owners, recommends one and identifies what would change the choice. |
+| “What else could break if we change this transaction? Review only.” | [Impact](skills/forge-impact/SKILL.md) follows a second caller and an indirect dependency to the decisive assumption and an observable check. |
+| “Retries still lose awards after two fixes. Diagnose before editing.” | [Investigation](skills/forge-investigate/SKILL.md) tests the shared assumption and identifies the first incorrect state. |
 
 ## What survives a handoff
 
@@ -125,7 +143,7 @@ Use `--stream NAME` on save and resume for parallel assignments. `mode sdd on` a
 | `.forge/local/maps/` | Optional map definitions and generated walkthroughs. Keep sensitive data out. |
 | `.forge/local/` | Git-ignored checkout-only checkpoints and optional metadata per check. No automatic transcript capture. Repeated writes replace the selected record. Share sanitized milestone outcomes through approved project channels. |
 | `.forge/forge.py` and on-demand guides | Managed copies. No background service, automatic hooks or account requirement. |
-| `.agents/skills/forge` or `.claude/skills/forge` | Same small skill and six on-demand references. Settings and checks remain shared. |
+| `.agents/skills/` or `.claude/skills/` | Forge coordinator and eight focused skills. Shared technical guidance lives in `.forge/principles/`. Settings and checks remain shared. |
 
 Review commands, manifests, changed dependencies and host policy before execution. The runner passes an argument array directly to a process with the current environment. It does **not** sandbox that process. Use an approved sandbox or isolated CI runner for untrusted work. No secrets in command arguments or notes. Output streams to the caller. Only metadata is saved by `--record`. Use dedicated environments for services and clean up separately started resources. Timeout kills the local process group on POSIX and the immediate child on other systems.
 
@@ -135,7 +153,7 @@ For application CI, name required checks explicitly and include `--execute`. For
 
 From this kit, `python3 -B acceptance.py` installs both layouts into a temporary copy of [the retries example](examples/retries), runs an actual CLI against SQLite, compares generated operations to a model, checks an import policy and tests two deliberate faults in separate copies. The original journey must catch duplicate credit. An interrupted transaction followed by a retry from another caller must catch missing credit. No external account or network required.
 
-For the optional integer model run `python3 -B acceptance.py --formal` with Z3 available. The first model checks retry idempotence. The second checks whether an event key and its credited amount remain consistent after any sequence of modeled successes and interruptions. The split-write counterexample explains why a retry can return the same wrong total indefinitely. See [the experiment and assumptions](examples/retries/verify.md). SQL implementation, real crashes, concurrency and integer overflow remain outside the theorem. See [evidence selection](skills/forge/references/evidence.md) and [formal scope](optional/formal/SKILL.md).
+For the optional integer model run `python3 -B acceptance.py --formal` with Z3 available. The first model checks retry idempotence. The second checks whether an event key and its credited amount remain consistent after any sequence of modeled successes and interruptions. The split-write counterexample explains why a retry can return the same wrong total indefinitely. See [the experiment and assumptions](examples/retries/verify.md). SQL implementation, real crashes, concurrency and integer overflow remain outside the theorem. See [evidence selection](skills/forge-verify/SKILL.md) and [formal scope](optional/formal/SKILL.md).
 
 ## Maintain and evaluate
 
@@ -151,10 +169,12 @@ The installer tests protect existing instructions, plan choice and opt-ins. Runn
 
 Maintainers can install [hash-locked development tools](dev-requirements.txt) with `python3 -m pip install --require-hashes -r dev-requirements.txt` and `python3 -m pip check` in a clean CPython 3.12 environment. Keep this environment outside the source tree. The workflow uses the runner's Python 3.12 and Git directly. Use a patched Python distribution with vendor-maintained SQLite for the synthetic example. Recheck the complete environment with [pip-audit](https://pypi.org/project/pip-audit/) against PyPI and OSV when upgrading. Run the auditor separately using `pip-audit --path PATH_TO_VENV_SITE_PACKAGES` and repeat with `-s osv`. Inspect vendor advisories for native libraries and Git independently. Run `ruff check .`, `ruff format --check .`, `python3 -m mypy` and the formal exercise. Strict typing covers the installed runner and the example's CLI and ledger. The [kit CI](.github/workflows/verify.yml) includes these checks. It is never installed into customer projects. A clean Git checkout can run `python3 build.py` to compare two archive builds and write a ZIP with a SHA-256 manifest. Review `release-files.txt` for every tracked path change. The ZIP includes the source snapshot and manifest. Clone the repository for Git history.
 
-**Repeat setup or remove Forge.** Run setup again with the same kit to add another authorized host or restore missing files. The installer stops on conflicting managed files. Review the project diff. To remove Forge, revert only the setup changes, including the instruction pointer or import. Preserve team files, plans and verification work. The source kit can live elsewhere after setup.
+**Repeat setup or remove Forge.** Run setup again with the same kit to add another authorized host or restore missing files. The installer stops on conflicting managed files. For a prior single-skill installation, compare against its original release in a disposable copy. Preserve edits and remove only the old installer-owned skills, runner, templates and instruction block after review. Keep project.json, checks.json, verify.md, plans, custom drivers and local evidence. Preview the new installer before applying it. Review the project diff. To remove Forge, revert only the setup changes, including the instruction pointer or import. Preserve team files, plans and verification work. The source kit can live elsewhere after setup.
 
 ## Upstream credit
 
-The design, impact and investigation references adapt Lauren Tan’s pstack workflows at commit `c6a1d76`. See [architect](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/architect/SKILL.md), [blast-radius](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/blast-radius/SKILL.md), [fix root causes](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/principle-fix-root-causes/SKILL.md) and [attack the premise](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/principle-attack-the-premise/SKILL.md). The [MIT notice](skills/forge/PSTACK-LICENSE.txt) travels with each copy. Original tooling and synthetic fixtures. No upstream bot, cloud integration or automatic release behavior.
+The design, impact and investigation skills adapt Lauren Tan’s pstack workflows at commit `c6a1d76`. See [architect](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/architect/SKILL.md), [blast-radius](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/blast-radius/SKILL.md), [fix root causes](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/principle-fix-root-causes/SKILL.md) and [attack the premise](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/principle-attack-the-premise/SKILL.md). The [MIT notice](skills/forge/PSTACK-LICENSE.txt) travels with each copy. Original tooling and synthetic fixtures. No upstream bot, cloud integration or automatic release behavior.
 
 The planning guide also draws on [multi-phase planning](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/poteto-mode/playbooks/multi-phase-plan.md), [feature delivery](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/poteto-mode/playbooks/feature.md) and [verifiable units](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/principle-sequence-verifiable-units/SKILL.md). This adaptation adds requirements discovery and keeps implementation assignments, delegation and publication under engineer control.
+
+The specialized skills also adapt [verification creation](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/create-verification-skill/SKILL.md), [maintenance](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/maintain-verification-skill/SKILL.md), [domain and boundary principles](https://github.com/cursor/plugins/tree/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills) and [refactoring and performance playbooks](https://github.com/cursor/plugins/tree/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/poteto-mode/playbooks). These workflows use project tools and the selected host.

@@ -1,5 +1,7 @@
 """Forge project checks, workflow settings and resumable task notes."""
 
+from __future__ import annotations
+
 import argparse
 import hashlib
 import json
