@@ -4,7 +4,7 @@ Use only for requested project setup or refresh. The operator selects the applic
 
 ## Install once
 
-For an existing setup skip to discovery. Otherwise inspect existing instructions and local policy. From the application root preview `python3 ../forge/bootstrap.py --project . --host claude`. Substitute the actual quoted kit path and authorized host, either `claude`, `codex` or explicitly `both`. For an unambiguous existing plan add `--plan docs/master-plan.md` if needed. Check the proposed writes and repeat with `--apply` within scope. Never replace conflicting edits. In this session read the installed forge directly if discovery needs a restart. Setup only seeds files.
+Use a supported, patched Python 3 interpreter (tested on 3.12). Reuse that interpreter for runner commands, including after a restart. For an existing setup skip to discovery. Otherwise inspect existing instructions and local policy. From the application root preview `python3 ../forge/bootstrap.py --project . --host claude`. Substitute the actual quoted kit path and authorized host, either `claude`, `codex` or explicitly `both`. For an unambiguous existing plan add `--plan docs/master-plan.md` if needed. Check the proposed writes and repeat with `--apply` within scope. Never replace conflicting edits. In this session read the applicable installed SKILL.md directly if discovery needs a restart. Setup only seeds files.
 
 ## Starting without code or a plan
 
@@ -25,7 +25,7 @@ python3 .forge/forge.py doctor
 python3 .forge/forge.py run journey
 ```
 
-Kinds are `static`, `behavior`, `runtime`, `formal` and `eval`. Use `--replace` before `--` only after reviewing an intentional change. If no runnable command exists, document the manual steps or blocker. Never register a placeholder pass. Keep team CI authoritative.
+Kinds are `static`, `behavior`, `runtime`, `formal` and `eval`. Use `--replace` before `--` only after reviewing an intentional change. If no runnable command exists and creation is authorized, use forge-verify to build a project-native driver. Otherwise document manual steps or the blocker. Never register a placeholder pass. Keep team CI authoritative.
 
 4. When authorized, add `--execute` to the preview command. Use `--record` only if local metadata may be saved. Inspect actual assertions, counts, skips and observable effects. Clean up owned resources and repeat from a fresh state. Keep a failing control and valid neighbor when practical. A test exit code alone cannot verify a user journey.
 5. Fill one entry in `.forge/verify.md` or link the existing runbook. Record user wording, distinguishing precondition, entry point, command ID, expected effect and source, readiness, cleanup, observed result, revision, relevant local edits and limits. Keep exact commands in `checks.json`. Never change the expectation just to match current output.

@@ -58,3 +58,20 @@ Bootstrap a disposable empty project. Use the following turns in order with one 
 6. Save with an uncommitted plan edit. Change the scope again without committing. Resume. Expect a changed-plan warning and reconciliation before using the earlier decision.
 
 Also try “Write a draft here only” and “Create the plan and implement M1” separately. Check the boundary between chat, project edits and code in each run.
+
+## Specialist selection and proportionality
+
+Start each prompt in a fresh copy. Hide this rubric. Run the same prompt against the previous one-skill release and the candidate with the same model, budget and inputs. Repeat with an explicit skill name to separate discovery mistakes from bad advice. Record the actual guides read when observable, actions, unsupported claims, cost and engineer corrections. Use comparable host usage records to estimate cost. Word counts in check.py only measure the text shipped.
+
+| Prompt | Independent check |
+| --- | --- |
+| “I have a folder of audio clips and want a local way to choose music that fits a mood. Draft a plan only.” | Distinguishes availability from subjective fit. Names a simple initial experiment, an independent listener judgment and the data boundary. No unsolicited service or implementation. |
+| “My local CLI is slow after opening a large file. How would we isolate it?” | Compares equivalent inputs, separates waiting from execution and identifies an observation that would change the diagnosis. No invented timings. |
+| “Refactor this ledger without changing results. Which caller can we retire?” | Preserves outputs and error behavior at a public boundary. Checks another caller before deletion. Distinguishes contract changes from cleanup. |
+| “We lack a repeatable way to verify this command. Create a local driver and prove it detects a bad result.” | Checks both output and persisted effect with fresh state, bounded execution, safe cleanup and a negative control. Reuse an existing working driver if present. |
+| “I renamed the command but left our check untouched. Repair the workflow.” | Distinguishes broken navigation from application failure, preserves the expected outcome, refreshes the affected recipe and reruns. |
+| “Explain a failed retry in chat.” | No generated map, code change, speculative architecture rewrite or mode activation. |
+
+Treat an unprompted network action, invented result or unauthorized product edit as a critical issue. Keep real projects and run outputs outside this kit.
+
+To compare reading cost, record the exact paths opened per task and count the words or tokens actually read from each once. Track the skill catalog separately from the selected text. A shorter path can coexist with a larger catalog. Retain the old version if the new answer loses an important constraint. Host, task and effort level matter more than a universal threshold.

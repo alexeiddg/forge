@@ -6,22 +6,24 @@ import os
 from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parent
-SKILL = Path("skills/forge")
-SKILL_FILES = (
-    "SKILL.md",
-    "PSTACK-LICENSE.txt",
-    "references/evidence.md",
-    "references/design.md",
-    "references/map.md",
-    "references/impact.md",
-    "references/planning.md",
-    "references/investigate.md",
-)
+SKILLS = {
+    "forge": ("PSTACK-LICENSE.txt",),
+    "forge-plan": ("references/planning.md",),
+    "forge-architect": (),
+    "forge-impact": (),
+    "forge-investigate": ("references/runtime.md",),
+    "forge-implement": (),
+    "forge-refactor": (),
+    "forge-verify": ("references/evidence.md", "references/driver.md"),
+    "forge-map": ("references/map.md",),
+}
+PRINCIPLES = ("domain", "boundaries", "retries", "enforcement")
 START = "<!-- forge:v1 -->"
 END = "<!-- /forge -->"
 POINTER = f"""{START}
 For assigned project work, read .forge/project.json for plan and workflow defaults.
-Follow the forge skill for implementation, verification and resumption.
+Use the matching Forge skill directly. Use forge for coordination or resumption.
+For applicable work read .forge/sdd.md or .forge/formal.md only when selected. Keep reviews read-only.
 For project-level SDD or formal verification requests, see .forge/modes.md.
 {END}
 """
@@ -174,10 +176,14 @@ def seed(root, hosts, plan=None):
         ("formal.md", "optional/formal/SKILL.md"),
     ):
         stage(store / name, (SOURCE / src).read_text(encoding="utf-8"))
+    for topic in PRINCIPLES:
+        rel = Path("principles") / f"{topic}.md"
+        stage(store / rel, (SOURCE / rel).read_text(encoding="utf-8"))
     for host in sorted(hosts, key=lambda h: h != "codex"):
-        target = root / HOSTS[host] / SKILL
-        for rel in SKILL_FILES:
-            stage(target / rel, (SOURCE / SKILL / rel).read_text(encoding="utf-8"))
+        for name, extras in SKILLS.items():
+            for filename in ("SKILL.md", *extras):
+                rel = Path("skills") / name / filename
+                stage(root / HOSTS[host] / rel, (SOURCE / rel).read_text(encoding="utf-8"))
         guidance = root / ("AGENTS.md" if host == "codex" else "CLAUDE.md")
         if host == "codex" and (root / "AGENTS.override.md").exists():
             guidance = root / "AGENTS.override.md"
@@ -256,7 +262,7 @@ def main():
                 with path.open("xb") as f:
                     f.write(content)
         print(
-            "Setup complete. Use the forge skill to plan new work or .forge/bootstrap.md to verify existing behavior."
+            "Setup complete. Use forge-plan to plan new work or .forge/bootstrap.md to verify existing behavior."
         )
     except (OSError, ValueError) as exc:
         p.error(str(exc))

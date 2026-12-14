@@ -1,6 +1,6 @@
 # How Forge keeps architecture walkthroughs tied to code
 
-**Decision.** The engineer should be able to follow a user action from entry to observable result, inspect who can change the outcome, and return later knowing which parts need another look. Keep one skill. Load [the map guide](../skills/forge/references/map.md) for orientation and explanation. Let the same project checks serve implementation and review.
+**Decision.** The engineer should be able to follow a user action from entry to observable result, inspect who can change the outcome, and return later knowing which parts need another look. Load [the map guide](../skills/forge-map/SKILL.md) for orientation and explanation. Let the same project checks serve implementation and review.
 
 ## What the research changes
 

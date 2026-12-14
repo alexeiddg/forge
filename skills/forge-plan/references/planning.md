@@ -1,16 +1,10 @@
-# From an idea to the first working change
+# From an idea to a working change
 
-Start where the engineer is. Asking for a discussion, a plan or implementation grants different scope. A clear small task needs no master plan.
-
-## Discover the outcome together
-
-Read the supplied requirements, relevant project evidence and existing decisions first. Restate who has which problem, why it matters and what a better result would look like. Walk through a concrete success and a failure with the engineer. Distinguish requirements from a proposed solution, assumptions and exclusions. Don't invent targets.
-
-In a conversation, ask the highest-impact unanswered question first. Explain what the answer changes and offer a recommendation with its cost. Wait for the answer before settling that choice. Reuse answers across turns. For a requested one-pass draft, label open choices and isolate dependent work. Investigate technical unknowns directly when allowed. A cheap experiment may settle more than another document.
+In a conversation, wait for the answer before settling a consequential choice. Reuse answers across turns. Keep chat-only drafts in the conversation.
 
 ## Sketch the system
 
-Use [design](design.md) for real alternatives. Draw a compact flow from actor through interfaces and state owners to observable result, including the failure path. Identify the key data shape, invariant, shared writers and external dependencies. In a new project mark proposed boundaries as proposals. For migrations compare old and new behavior on the same inputs and name any intentional differences.
+Use the sibling forge-architect skill for a consequential choice between alternatives. Draw a compact flow from actor through interfaces and state owners to observable result, including the failure path. Identify the key data shape, invariant, shared writers and external dependencies. In a new project mark proposed boundaries as proposals. For migrations compare old and new behavior on the same inputs and name any intentional differences.
 
 Explain the tradeoff in product terms. Invite correction before committing to consequential choices in a design conversation. Carry the reason and what would change it forward. If only discussion was requested, stay in chat.
 

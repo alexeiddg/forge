@@ -7,6 +7,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from bootstrap import PRINCIPLES, SKILLS
+
 ROOT = Path(__file__).resolve().parent
 FIXTURE = ROOT / "evals/export"
 
@@ -24,7 +26,10 @@ def check_skill(folder):
     for ref in re.findall(r"\]\(([^)]+)\)", text):
         path = (skill / ref).resolve()
         require(skill in path.parents and path.is_file(), f"Bad reference {ref}")
+    for topic in re.findall(r"\.forge/principles/([a-z-]+)\.md", text):
+        require(topic in PRINCIPLES, f"Unknown principle {topic}")
     print(f"Validated {folder}")
+    return len(header[2].split()), len(text.split())
 
 
 def check_fixture():
@@ -103,10 +108,18 @@ def check_fixture():
 
 if __name__ == "__main__":
     require(
-        {p.name for p in (ROOT / "skills").iterdir()} == {"forge"},
+        {p.name for p in (ROOT / "skills").iterdir()} == set(SKILLS),
         "Default skills changed. Keep optional workflows separate.",
     )
-    check_skill("skills/forge")
+    sizes = [check_skill(f"skills/{name}") for name in SKILLS]
+    print("Discovery description words:", sum(pair[0] for pair in sizes))
+    print("Longest entry in words:", max(pair[1] for pair in sizes))
+    for name, extras in SKILLS.items():
+        folder = ROOT / "skills" / name
+        files = {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()}
+        require(files == {"SKILL.md", *extras}, f"Installer mismatch in {name}")
+    for topic in PRINCIPLES:
+        require((ROOT / f"principles/{topic}.md").is_file(), f"Missing {topic}")
     check_skill("optional/sdd-change")
     check_skill("optional/formal")
     check_fixture()
