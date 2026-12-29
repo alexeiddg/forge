@@ -25,6 +25,7 @@ examples/retries/gate.json
 examples/retries/gate_driver.py
 examples/retries/map.json
 examples/retries/points.py
+examples/retries/prototype.html
 examples/retries/test_points.py
 examples/retries/verify.md
 forge.py

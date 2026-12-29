@@ -179,6 +179,8 @@ The gate requires fresh case results and stable declared inputs. It trusts the r
 
 ## Try it without an application
 
+Open [the offline rehearsal](examples/retries/prototype.html) locally. Lose a reply, submit an edited receipt, retry the original, then collect a second reward. Compare the simulated 7 → 7 → 10 balance with the actual CLI check. The prototype stays in the example folder.
+
 From this kit, `python3 -B acceptance.py` installs both layouts into a temporary copy of [the retries example](examples/retries), runs an actual CLI against SQLite, compares generated operations to a model, checks an import policy and tests two deliberate faults in separate copies. The original journey must catch duplicate credit. An interrupted transaction followed by a retry from another caller must catch missing credit. No external account or network required.
 
 For the optional integer model run `python3 -B acceptance.py --formal` with Z3 available. The first model checks retry idempotence. The second checks whether an event key and its credited amount remain consistent after any sequence of modeled successes and interruptions. The split-write counterexample explains why a retry can return the same wrong total indefinitely. See [the experiment and assumptions](examples/retries/verify.md). SQL implementation, real crashes, concurrency and integer overflow remain outside the theorem. See [evidence selection](skills/forge-verify/SKILL.md) and [formal scope](optional/formal/SKILL.md).

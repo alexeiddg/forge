@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Lost receipt · Forge rehearsal</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f3ed;color:#132e29;font:16px/1.5 system-ui,sans-serif}
+main{width:min(930px,92%);margin:4vh auto}
+header,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #bbc8bd;padding:12px 0}
+small,dt,.tag{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
+.tag{background:#ffe6af;color:#70420a;border-radius:5px;padding:6px 10px}
+h1{font:normal clamp(34px,5vw,54px)/1.1 Georgia,serif;letter-spacing:-.04em;margin:36px 0 12px}
+p{margin:0 0 20px;max-width:68ch}
+section{display:grid;grid-template-columns:1.12fr 1fr;gap:16px;margin:28px 0 18px}
+article,aside{border-radius:16px;padding:clamp(20px,3vw,34px)}
+article{background:#fff;border:1px solid #d6dbd4;display:flex;flex-direction:column}
+aside{background:#143932;color:#f4f7ed}
+aside small,aside dt{color:#b8d8ca}
+h2{font-size:24px;letter-spacing:-.03em;line-height:1.22;margin:24px 0 10px}
+button{font:600 15px system-ui;cursor:pointer;padding:13px 17px;border:1px solid #97aca3;border-radius:9px;background:transparent;color:inherit}
+button:hover{background:#edf5f2}
+button:focus-visible{outline:3px solid #b65b11;outline-offset:3px}
+#primary{background:#166549;color:white;border-color:transparent}
+#primary:hover{background:#114d39}
+.actions{display:grid;gap:10px;margin-top:auto}
+dl{margin:20px 0;padding-bottom:18px;border-bottom:1px solid #45665d}
+dd{margin:0;font:normal 56px/1.25 Georgia,serif;color:#caf5a4}
+ol{padding-left:22px;font-size:15px;min-height:74px}
+li{margin:6px 0;padding-left:4px}
+li::marker{color:#b6dcae}
+footer{font-size:14px;color:#425b51}
+[hidden]{display:none}
+@media(max-width:680px){section{grid-template-columns:1fr}main{margin-top:8px}h1{margin-top:24px}}
+</style>
+<main>
+<header><small>Forge &nbsp; / &nbsp; Rewards</small><span class="tag">Prototype · synthetic data</span></header>
+<h1>Did my points go through?</h1>
+<p>Try a checkout that loses its reply. Watch what the customer knows and what the ledger remembers.</p>
+<section>
+<article>
+<div class="row"><small>Customer screen</small><small id="receipt"></small></div>
+<div aria-live="polite" aria-atomic="true">
+<h2 id="title"></h2><p id="message"></p>
+</div>
+<div class="actions">
+<button id="primary"></button><button id="alternative"></button>
+</div>
+</article>
+<aside aria-label="Simulated ledger">
+<small>Behind the scenes · simulated</small>
+<dl><dt>Points credited</dt><dd id="total">0</dd></dl>
+<small>Activity</small><ol id="log"></ol>
+</aside>
+</section>
+<footer><span>Design question — can you tell a retry from a new purchase?</span><button id="reset">Reset demo</button></footer>
+</main>
+<script>
+const el = id => document.getElementById(id)
+const screens = {
+  start: ["Collect 7 points", "The purchase is complete. Send the receipt to collect its reward.", "Send and lose reply", "Send normally"],
+  lost: ["No reply received", "We can’t confirm your balance. Retry the same receipt to check your points.", "Retry receipt alpha", "Try an edited receipt · 8 pts"],
+  conflict: ["Receipt amount changed", "This receipt was already used for a different amount. Return to the original 7 points.", "Retry original receipt", "Back"],
+  credited: ["7 points confirmed", "Your balance is 7. Sending this receipt again will keep the same balance.", "Collect 3 points · new receipt beta", "Retry receipt alpha"],
+  done: ["10 points confirmed", "You received 7 points for alpha and 3 for beta. Each purchase counted once.", "Start again", ""]
+}
+const ledger = new Map()
+let state
+function render(next, event) {
+  state = next
+  const [title, message, primary, alternative] = screens[state]
+  el("receipt").textContent = state === "done" ? "Receipt beta" : "Receipt alpha"
+  el("title").textContent = title
+  el("message").textContent = message
+  el("primary").textContent = primary
+  el("alternative").textContent = alternative
+  el("alternative").hidden = !alternative
+  el("total").textContent = [...ledger.values()].reduce((a,b) => a + b, 0)
+  if (event) {
+    const li = document.createElement("li")
+    li.textContent = event
+    el("log").append(li)
+    if (el("log").children.length > 5) el("log").firstElementChild.remove()
+  }
+}
+function reset() {
+  ledger.clear()
+  el("log").replaceChildren()
+  render("start", "Empty ledger. No receipts yet.")
+}
+function send(id, points, lost = false) {
+  const previous = ledger.get(id)
+  if (previous && previous !== points) return render("conflict", "Rejected alpha for 8. No credit added.")
+  ledger.set(id, points)
+  if (lost) return render("lost", "Saved alpha for 7. Reply lost.")
+  render(id === "beta" ? "done" : "credited", previous ? "Matched alpha. No credit added." : "Saved " + id + " for " + points + ".")
+}
+el("primary").onclick = () => {
+  if (state === "done") return reset()
+  if (state === "credited") return send("beta", 3)
+  send("alpha", 7, state === "start")
+}
+el("alternative").onclick = () => {
+  if (state === "lost") return send("alpha", 8)
+  if (state === "conflict") return render("lost")
+  send("alpha", 7)
+}
+el("reset").onclick = reset
+reset()
+</script>
+</main>
+</html>
