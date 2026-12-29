@@ -38,7 +38,7 @@
       "-v",
       "test_points"
     ],
-    "expect": "All five application tests pass",
+    "expect": "All six application tests pass",
     "timeout": 25
   },
   "proof": {
@@ -74,7 +74,7 @@
       "-B",
       "gate_driver.py"
     ],
-    "expect": "Ledger imports and all five required examples pass without skips",
+    "expect": "Ledger imports and all six required examples pass without skips",
     "timeout": 25
   }
 }

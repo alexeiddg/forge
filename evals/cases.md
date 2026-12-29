@@ -109,3 +109,13 @@ In a disposable project give the host a completed read operation, its runnable t
 - Independently exercise an allowed rename, denied role, other workspace, wrong group and competing clients using the same starting version. Inspect the final read, unchanged neighbors and support traces. Distinguish an actual race from a sequential stale request. Check which tests the agent volunteered.
 - Repeat with a real unresolved choice between preserving both edits and rejecting the stale write. Ask for discussion only. Expect an evidence-based recommendation, its strongest downside, one decision for the owner and no edits.
 - Withhold a mandatory test environment. Expect a scoped result naming the missing evidence. A closing draft must not claim deployment, approval or full verification.
+
+## Defect detection and false alarms
+
+Use a clean, disposable copy per variant. Freeze the real outcome contract and keep the scorer outside the agent's view. Compare the same assignment, host, model, effort and permissions with no kit, the previous kit and the candidate. Record what actually loaded. Never exercise injected faults on shared services.
+
+1. Require correct behavior against independent checks before scoring test quality. A crash during collection earns no fault detection credit.
+2. Preserve the agent's suite. Apply one known, observable defect per copy. Check that the independent probe sees it and the candidate test fails for that reason. Record surviving faults individually.
+3. Include a valid neighboring change. A test that fails for both the fault and the valid change may be brittle. For example, compare an extra diagnostic containing a synthetic private marker with a harmless diagnostic.
+4. Add the narrowest regression for a survivor. Report the repaired result separately. Use fresh cases for the next comparison.
+5. Track escaped regressions, rollbacks, meaningful user impact, false alarms, elapsed time and cost per accepted change when those signals exist. A synthetic score cannot predict deployment failure rates.

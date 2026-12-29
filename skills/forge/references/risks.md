@@ -6,7 +6,7 @@ Choose only affected rows, plus mandatory project controls. Use approved isolate
 | --- | --- |
 | Identity or shared resources | Trace trusted identity to the resource and action, including deferred work. Pair an allowed request with the wrong role, another tenant and a different unauthorized resource within the same tenant where applicable. Inspect returned data, durable writes and downstream effects on denial. |
 | Concurrent edits or retries | Exercise both orderings with independent clients at the same starting version. Check the losing caller's result and final state. Distinguish staged stale writes from truly overlapping calls. Interrupt a write and retry where relevant. Check escalation or recovery for stuck work. |
-| Support and diagnostics | Reproduce failure with synthetic data. Can support correlate it and recover safely under existing permissions? Inspect success and failure output for sensitive content. |
+| Support and diagnostics | Use a synthetic marker across relevant success and failure outputs, including secondary diagnostics. Check both absence of sensitive values and presence of useful recovery signals. |
 | Load, fan-out or shared capacity | Compare equivalent workloads against a baseline and agreed limits. Include overlapping callers and an unaffected neighbor. Measure errors, latency and constrained resources. Separate a local estimate from target-environment evidence. |
 | Shared contract or migration | Check an existing caller, persisted data, mixed versions and rollback as applicable. Look beyond successful dispatch to the final consumer. |
 

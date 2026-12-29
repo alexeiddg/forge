@@ -18,6 +18,9 @@
     ],
     "Replays diverge from reference": [
       "test_points.Journey.test_generated_schedules"
+    ],
+    "Receipt disclosed in CLI output": [
+      "test_points.Journey.test_diagnostic_visibility"
     ]
   },
   "inputs": [

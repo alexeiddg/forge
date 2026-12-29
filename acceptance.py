@@ -97,7 +97,22 @@ def exercise(root, formal):
     for name in ("suite", "journey", "schedules"):
         report = json.loads((store / f"local/checks/{name}.json").read_text())
         require(report["result"] == "command-passed", report)
-    print("Both layouts, boundary check, five tests and 1,500 generated operations passed")
+    print("Both layouts, boundary check, six tests and 1,500 generated operations passed")
+    cli = root / "cli.py"
+    clean = cli.read_text()
+    anchor = "    args = p.parse_args()"
+    require(clean.count(anchor) == 1, "Review CLI diagnostic fixture")
+    for expression, rc in [('"request received"', 0), ("args.event", 1)]:
+        diagnostic = f"    print({expression}, file=__import__('sys').stderr)"
+        cli.write_text(clean.replace(anchor, anchor + "\n" + diagnostic))
+        output = invoke(root, tool, "gate", "--execute", rc=rc)
+        if rc:
+            require(
+                "FAIL: test_diagnostic_visibility" in output and "unexpectedly found" in output,
+                output,
+            )
+    cli.write_text(clean)
+    print("Gate distinguished harmless diagnostics from receipt disclosure")
     if formal:
         print(invoke(root, tool, "run", "proof", "--formal", "--execute"))
         require(not json.loads((store / "project.json").read_text())["formal"], "Mode leaked")

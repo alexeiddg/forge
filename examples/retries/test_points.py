@@ -31,6 +31,23 @@ class Journey(unittest.TestCase):
             result += call("beta", "3")
             self.assertEqual(result, Path("expected.txt").read_text())
 
+    def test_diagnostic_visibility(self):
+        marker = "synthetic-receipt-619"
+        with tempfile.TemporaryDirectory() as folder:
+            for amount, code in (("7", 0), ("8", 2)):
+                result = subprocess.run(
+                    [sys.executable, "-B", "cli.py", str(Path(folder) / "db"), marker, amount],
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
+                )
+                self.assertEqual(result.returncode, code)
+                self.assertNotIn(marker, result.stdout + result.stderr)
+                if code:
+                    self.assertIn("same event with different points", result.stderr)
+                else:
+                    self.assertEqual(json.loads(result.stdout), {"total": 7})
+
     def test_interrupted_award(self):
         with tempfile.TemporaryDirectory() as folder:
             file = str(Path(folder) / "db")
