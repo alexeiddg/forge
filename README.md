@@ -183,7 +183,9 @@ python3 .forge/forge.py gate --execute  # same invocation locally and in CI
 python3 .forge/forge.py gate --status   # last local result and input comparison
 ```
 
-The gate requires fresh case results and stable declared inputs. It trusts the reviewed driver. A green status only covers those inputs and claims. Use independent review for changes to the policy or tests, and rerun on the release candidate.
+Use a native JUnit reporter or a project-owned JSON driver. Map costly failures to required checks. A missing case blocks success even when thousands of other tests pass. Scope inputs with explicit files and patterns such as `src/**/*.py` to catch new callers. Changes to named decision files block reuse. Other linked plan edits flag intent for review separately. The gate trusts the reviewed reporter. Use `--execute` in CI, never a preview or local status.
+
+A green result covers the stated observations. Test a representative regression against a disposable copy. Check affected consumers outside the inputs and identify the production signal and recovery path for any residual release risk. The project owns rollout and approvals. Changes to check policy or drivers deserve independent review.
 
 ## Try it without an application
 

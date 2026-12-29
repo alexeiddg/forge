@@ -493,7 +493,8 @@ class Runner(unittest.TestCase):
         self.call("gate", "--status", rc=1)
         self.call("gate", "--execute")
         plan.write_text("# Version two")
-        self.call("gate", "--status", rc=1)
+        state = json.loads(self.call("gate", "--status"))
+        self.assertTrue(state["execution_current"] and state["review_intent"])
         self.install_gate()
         self.call("gate", "--execute", rc=2)
         self.install_gate(passing)
@@ -574,3 +575,88 @@ class Runner(unittest.TestCase):
         self.assertEqual(json.loads(self.call("context", "UX-3"))["section"], "| `UX-3` | Title |")
         plan.write_text("## T5 A\n- T5 Another\n")
         self.call("context", "T5", rc=2)
+
+    def update_policy(self, **fields):
+        spec = self.store / "gate.json"
+        spec.write_text(json.dumps({**json.loads(spec.read_text()), **fields}))
+
+    def test_policy_reports_missing_risk_among_many_green_tests(self):
+        self.install_gate(
+            """import json
+report.write_text(json.dumps({f'case{i}':'passed' for i in range(10000)}))""",
+            required={"Replay": ["case5"], "Lost write": ["case6", "interruption"]},
+        )
+        result = json.loads(self.call("gate", "--execute", rc=1).splitlines()[-1])
+        self.assertEqual(result["unverified_risks"], ["Lost write"])
+        self.assertEqual(result["unmatched"], ["interruption"])
+        self.update_policy(required={"lost write": []})
+        self.call("gate", "--execute", rc=2)
+
+    def test_changed_scope_and_decision_state_are_independent(self):
+        src = self.root / "src"
+        src.mkdir()
+        (src / "owner.py").write_text("x = 1")
+        self.install_gate(
+            """report.write_text('{"retry":"passed"}')""", inputs=["driver.py", "src/**/*.py"]
+        )
+        policy = self.root / "POLICY.md"
+        policy.write_text("Retry once.")
+        self.update_policy(decisions=[policy.name])
+        self.call("gate", "--execute")
+        self.call("gate", "--status")
+        policy.write_text("Changed product decision.")
+        state = json.loads(self.call("gate", "--status", rc=1))
+        self.assertTrue(state["execution_current"])
+        self.assertFalse(state["decisions_match"])
+        policy.write_text("Retry once.")
+        (src / "more").mkdir()
+        caller = src / "more" / "reader.py"
+        caller.write_text("import owner")
+        state = json.loads(self.call("gate", "--status", rc=1))
+        self.assertTrue(state["decisions_match"])
+        self.assertFalse(state["execution_current"])
+        self.call("gate", "--execute")
+        caller.unlink()
+        self.call("gate", "--status", rc=1)
+        self.update_policy(inputs=["../*.py"])
+        self.call("gate", rc=2)
+        self.update_policy(inputs=["src/**/*.missing"])
+        self.call("gate", rc=2)
+        self.update_policy(inputs=["src/**/*.py"])
+        if os.name == "posix":
+            caller.symlink_to(policy)
+            self.call("gate", rc=2)
+
+    def test_fresh_junit_output_and_nonpassing_cases(self):
+        self.install_gate(
+            """import sys
+assert sys.argv[1]==str(report)
+report.write_text(Path('observed.xml').read_text())""",
+            required={"Lost edit": ["Save.retry"]},
+        )
+        self.register(sample={**self.row, "argv": [sys.executable, "-B", "driver.py", "{report}"]})
+        self.update_policy(format="junit")
+        self.call("run", "sample", "--execute", rc=2)
+        fixture = self.root / "observed.xml"
+        case = '<testcase classname="Save" name="retry"/>'
+        fixture.write_text(f'<testsuites><testsuite tests="1">{case}</testsuite></testsuites>')
+        self.call("gate", "--execute")
+        self.call("gate", "--status")
+        for body, rc in [
+            ("", 1),
+            (case + case, 2),
+            ('<testcase name="other"/>', 1),
+            ('<testcase classname="Save" name="retry" status="notrun"/>', 1),
+            ('<testcase classname="Save" name="retry"><skipped/></testcase>', 2),
+            (case + '<testcase name="neighbor"><failure/></testcase>', 2),
+            (f'<testsuite tests="2">{case}</testsuite>', 2),
+            (f'<testsuite errors="1">{case}</testsuite>', 2),
+            (f"<properties>{case}</properties>", 2),
+        ]:
+            with self.subTest(body=body):
+                fixture.write_text(f"<testsuite>{body}</testsuite>")
+                self.call("gate", "--execute", rc=rc)
+                self.call("gate", "--status", rc=1)
+        for xml in ("<testsuite>", "<!DOCTYPE testsuite><testsuite/>"):
+            fixture.write_text(xml)
+            self.call("gate", "--execute", rc=2)

@@ -1,12 +1,27 @@
 {
   "check": "required",
-  "required": [
-    "ledger-imports",
-    "test_points.Journey.test_retry",
-    "test_points.Journey.test_interrupted_award",
-    "test_points.Journey.test_invariant_alarm",
-    "test_points.Journey.test_input_contract",
-    "test_points.Journey.test_generated_schedules"
-  ],
-  "inputs": ["gate_driver.py", "test_points.py", "cli.py", "points.py", "expected.txt"]
+  "required": {
+    "Ledger depends on callers": [
+      "ledger-imports"
+    ],
+    "Retry credits twice": [
+      "test_points.Journey.test_retry"
+    ],
+    "Interruption loses credit": [
+      "test_points.Journey.test_interrupted_award"
+    ],
+    "Corruption goes unnoticed": [
+      "test_points.Journey.test_invariant_alarm"
+    ],
+    "Invalid award accepted": [
+      "test_points.Journey.test_input_contract"
+    ],
+    "Replays diverge from reference": [
+      "test_points.Journey.test_generated_schedules"
+    ]
+  },
+  "inputs": [
+    "*.py",
+    "expected.txt"
+  ]
 }

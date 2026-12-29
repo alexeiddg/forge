@@ -34,16 +34,36 @@ Report recipe **draft**, **exercised** or **blocked** separately from product **
 
 ## Require named evidence when skips could look green
 
-Prefer an existing reliable project gate. If one is missing and setup is authorized, start from a critical failure. Add a project-owned driver that calls the real suite or check. Register it once, for example as `required`. Use `gate` for this driver. A plain `run` checks only process exit.
-
-Create `.forge/gate.json` alongside `checks.json`. Use one check ID, stable required case IDs and explicit project-relative input files. Include the driver, tests, product code, fixtures and any relevant configuration or lockfile.
+Keep reliable team checks. If named cases can disappear and setup is authorized, register one project command and create `.forge/gate.json`. Choose failures that matter and stable IDs from the runner. Reuse the existing suite, contract tests or architecture checks. Put product-specific expectations in the application.
 
 ```json
-{"check":"required","required":["retry","ledger-imports"],"inputs":["driver.py","test.py","ledger.py"]}
+{
+  "check": "returns",
+  "format": "junit",
+  "required": {
+    "Retry writes twice": ["Returns.retry"],
+    "Reader changes data": ["Returns.denial", "Returns.unchanged"]
+  },
+  "inputs": ["src/**/*.py", "tests/**/*.py", "pyproject.toml"],
+  "decisions": ["docs/returns-policy.md"]
+}
 ```
 
-The driver gets an unused temporary file path in `FORGE_REPORT`. Write a JSON object there from actual test or checker results, for example `{"retry":"passed","ledger-imports":"passed"}`. Never generate successes from the required list. Use unique non-sensitive IDs. Fail the command on setup, assertion or cleanup errors. Every reported case must pass and every required case must be present. Keep optional cases separate. A missing, malformed, duplicate-key or oversized report (over 1 MiB) blocks the gate. Test with a deliberate failure and a skipped case in a disposable copy.
+Use actual file paths and case IDs. A flat list of required IDs remains supported. A risk mapping requires all listed cases for each failure. Keep optional or environment-dependent tests in a separate run. Treat case IDs as public metadata. A new caller, permission or failure mode can require a new case even if the existing suite passes.
 
-Preview with `python3 .forge/forge.py gate`. After review use `python3 .forge/forge.py gate --execute` both locally and in approved CI. It replaces `.forge/local/gate.json` even on a failed attempt. Use separate worktrees for concurrent runs. Exit 0 means the declared cases passed, 1 means failure or insufficient evidence, 2 means blocked. A preview executes nothing.
+**Report formats**
 
-`gate --status` checks the last result against the declared files, runner, registry, project settings, gate definition and linked plan. Missing inputs block it. Matching bytes do not cover undeclared callers, environment changes or external services. Re-run in CI. Protect changes to drivers, required checks and their expectations through independent review. No gate establishes release approval.
+- For an existing JUnit reporter, set `"format":"junit"`. Pass `{report}` in the registered argument array, for example `--test-reporter-destination={report}` with Node's `--test-reporter=junit`. Quote these arguments at registration. The gate substitutes a fresh temporary path. Use `gate` for this recipe. IDs are `classname.name` or just `name` if the class is absent. Supported reports are plain UTF-8 testsuite or testsuites elements with unique testcases. Check the actual runner dialect first. Failures, skips, unknown outcomes and inconsistent counts block success.
+- Default JSON drivers write a fresh object like `{"retry":"passed","denial":"passed"}` at the `FORGE_REPORT` environment path. Derive statuses from observed results independently of the required IDs. Fail on setup, assertion or cleanup errors. Duplicate keys and malformed reports are rejected.
+
+A nonzero exit, missing case, any nonpassing reported case or missing report prevents a pass. The report limit is 16 MiB. Use a trusted command and isolated fixtures. A well-formed result cannot prove assertion quality. For a material risk, show that the chosen test detects a specific known fault for the right reason and accepts a valid neighbor. Use a disposable copy or an existing mutation tool. Never inject faults into real services.
+
+**Scope and freshness**
+
+Use explicit files for essential inputs. Include drivers, manifests and relevant fixtures. Filename wildcards such as `*.py` cover a directory. `src/**/*.py` includes all levels below a specified source directory. An empty match or redirected path blocks the check. Use narrow roots without build products or caches. This detects new matching callers, not semantic dependencies outside those paths.
+
+Preview `python3 .forge/forge.py gate`. When authorized run `python3 .forge/forge.py gate --execute` locally or in isolated CI. Each attempt replaces `.forge/local/gate.json`. Use separate worktrees for concurrent runs. Exit 0 means declared cases passed, 1 means failure or insufficient evidence, 2 means blocked. Preview never runs a test.
+
+`gate --status` compares cached execution with current inputs, runner, registry and configuration. Changes to optional `decisions` files make status nonzero while preserving the prior execution result. An edit to a linked plan alone raises `review_intent` without expiring the test run. Check the changed assumptions. Include the plan in `decisions` if any change must block reuse. A missing linked plan blocks reuse. Checkpoint freshness remains separate.
+
+Status is a local aid. Always execute in required CI on the release candidate and protect checks, policies and their callers through independent review. Release health, external services and undeclared inputs remain outside this evidence.

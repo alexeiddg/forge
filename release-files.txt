@@ -16,6 +16,7 @@ evals/finder/PLAN.md
 evals/finder/trials.csv
 evals/grade.py
 evals/verify.md
+evidence.py
 examples/retries/PLAN.md
 examples/retries/checks.json
 examples/retries/cli.py

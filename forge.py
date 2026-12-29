@@ -145,7 +145,7 @@ class Check:
     def run(self, report: Path | None = None) -> tuple[Outcome, int]:
         try:
             with subprocess.Popen(
-                self.argv,
+                [a.replace("{report}", str(report)) for a in self.argv] if report else self.argv,
                 cwd=safe(self.cwd),
                 stdin=subprocess.DEVNULL,
                 env={**os.environ, "FORGE_REPORT": str(report)} if report else None,
@@ -337,6 +337,10 @@ def run_checks(args: argparse.Namespace, data: dict[str, Any]) -> int:
     for name in args.names:
         require(name in checks, f"Unregistered check {name}")
         require(
+            not any("{report}" in arg for arg in checks[name].argv),
+            "This command needs a fresh report path. Use gate instead.",
+        )
+        require(
             checks[name].kind != "formal" or data["formal"] or args.formal,
             "Formal mode is off. Use --formal for an explicitly selected task.",
         )
@@ -377,79 +381,103 @@ def run_checks(args: argparse.Namespace, data: dict[str, Any]) -> int:
     return worst
 
 
-def names(value: Any, label: str) -> list[str]:
-    if not (
-        isinstance(value, list)
-        and value
-        and all(isinstance(v, str) and v.strip() for v in value)
-        and len(set(value)) == len(value)
-    ):
-        raise ValueError(f"Expected nonempty unique {label}")
-    return value
-
-
-def fingerprint(inputs: list[str]) -> str:
-    paths = [".forge/" + name for name in ("forge.py", "gate.json", "checks.json", "project.json")]
-    plan = profile()["plan"]
-    if plan is not None:
-        paths.append(read_plan(plan)[0])
-    digest = hashlib.sha256()
-    for name in paths + inputs:
-        path = safe(name)
-        require(path.is_file(), f"Expected a regular input file: {name}")
-        with path.open("rb") as stream:
-            content = hashlib.sha256()
-            while chunk := stream.read(65536):
-                content.update(chunk)
-            digest.update(name.encode() + b"\0" + content.digest())
-    return digest.hexdigest()
-
-
 def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
+    sys.dont_write_bytecode = True
+    import evidence
+
     slot = "local/gate.json"
     if args.execute:
         # An interrupted or blocked retry must not leave yesterday's success visible.
         write(slot, '{"result":"incomplete"}\n')
     spec = load("gate.json")
-    require(set(spec) == {"check", "required", "inputs"}, "Expected check, required and inputs")
-    required = names(spec["required"], "required case IDs")
-    inputs = names(spec["inputs"], "input paths")
+    fields = {"check", "required", "inputs"}
+    require(fields <= set(spec) <= fields | {"format", "decisions"}, "Invalid gate fields")
+    fmt = spec.get("format", "json")
+    require(fmt in ("json", "junit"), "Expected json or junit")
+    risks = evidence.cases(spec["required"])
+    required = sorted({case for group in risks.values() for case in group})
+    inputs = evidence.names(spec["inputs"], "input paths")
+    decisions = evidence.names(spec["decisions"], "decision paths") if "decisions" in spec else []
     checks = registry()
     name = spec["check"]
     require(isinstance(name, str) and name in checks, "Unknown gate check")
     check = checks[name]
     require(check.kind != "formal" or data["formal"], "Formal mode is off")
-    before = fingerprint(inputs)
+    managed = [
+        ".forge/" + n
+        for n in ("forge.py", "evidence.py", "gate.json", "checks.json", "project.json")
+    ]
+    before = evidence.fingerprint(inputs + managed, safe)
+    intent = evidence.fingerprint(decisions, safe)
+    plan = plan_stamp(data)
     if args.status:
         last = load(slot) if local(slot).exists() else {"result": "unrun"}
         current = last.get("sha256") == before
-        emit(dict(last=last, inputs_match=current))
-        return (
-            0 if current and last.get("result") == "passed" and last.get("cases") == required else 1
+        aligned = last.get("decisions") == intent
+        state = "changed" if last.get("plan") != plan else "unchanged"
+        if plan is not None and "sha256" not in plan:
+            state = "unavailable"
+        passed = current and last.get("result") == "passed" and last.get("cases") == required
+        emit(
+            dict(
+                last=last,
+                inputs_match=current,
+                decisions_match=aligned,
+                plan_state=state,
+                execution_current=passed,
+                review_intent=not aligned or state != "unchanged",
+            )
         )
-    emit(dict(command=check.preview(), required=required, inputs=inputs))
+        return 0 if passed and aligned and state != "unavailable" else 1
+    require(plan is None or "sha256" in plan, "Linked plan unavailable")
+    emit(
+        dict(
+            command=check.preview(),
+            required=spec["required"],
+            inputs=inputs,
+            decisions=decisions,
+            format=fmt,
+        )
+    )
     if not args.execute:
         print("Preview only. --execute runs the driver and replaces local gate metadata.")
         return 0
     with tempfile.TemporaryDirectory() as tmp:
-        report = Path(tmp) / "cases.json"
+        report = Path(tmp) / ("cases.xml" if fmt == "junit" else "cases.json")
         outcome, rc = check.run(report)
         record: dict[str, Any] = dict(
-            result=outcome.value, exit=rc, sha256=before, time=int(time.time())
+            result=outcome.value,
+            exit=rc,
+            sha256=before,
+            decisions=intent,
+            plan=plan,
+            time=int(time.time()),
         )
         if outcome == Outcome.OK:
-            require(report.is_file() and not report.is_symlink(), "Missing fresh case report")
-            require(report.stat().st_size <= 1024 * 1024, "Case report exceeds 1 MiB")
-            results = json.loads(report.read_text(encoding="utf8"), object_pairs_hook=unique)
-            require(isinstance(results, dict), "Expected a case ID to status object")
+            results = evidence.report(report, fmt, unique)
             missing = [case for case in required if results.get(case) != "passed"]
             failed = [case for case in results if results[case] != "passed"]
             if missing or failed:
-                record.update(result="insufficient", unmatched=missing, nonpassing=failed)
+                gaps = [
+                    risk
+                    for risk, ids in risks.items()
+                    if any(results.get(k) != "passed" for k in ids)
+                ]
+                record.update(
+                    result="insufficient",
+                    unmatched=missing,
+                    nonpassing=failed[:20],
+                    nonpassing_count=len(failed),
+                    unverified_risks=gaps,
+                )
             else:
-                record.update(result="passed", cases=required)
-        if fingerprint(inputs) != before:
+                record.update(result="passed", cases=required, observed_count=len(results))
+        if evidence.fingerprint(inputs + managed, safe) != before:
             record["result"] = "inputs-changed"
+        elif evidence.fingerprint(decisions, safe) != intent:
+            record["result"] = "decisions-changed"
+        if plan_stamp(profile()) != plan:
+            record["review_intent"] = True
         write(slot, json.dumps(record) + "\n")
         emit(record)
         if outcome in (Outcome.TIMEOUT, Outcome.BLOCKED):
