@@ -456,3 +456,79 @@ class Runner(unittest.TestCase):
         src.rename(self.root / "other.py")
         src.symlink_to(self.root / "other.py")
         self.call("map", "retries", "--render", rc=2)
+
+    def install_gate(self, body="", required=None, inputs=None, kind="behavior"):
+        driver = self.root / "driver.py"
+        driver.write_text(
+            "import os\nfrom pathlib import Path\nreport = Path(os.environ['FORGE_REPORT'])\n"
+            + body
+        )
+        self.register(
+            sample={**self.row, "kind": kind, "argv": [sys.executable, "-B", "driver.py"]}
+        )
+        spec = dict(
+            check="sample",
+            required=["retry"] if required is None else required,
+            inputs=["driver.py"] if inputs is None else inputs,
+        )
+        (self.store / "gate.json").write_text(json.dumps(spec))
+
+    def test_gate_fresh_case_report_and_changed_inputs(self):
+        passing = """report.write_text('{"retry":"passed"}')"""
+        self.install_gate(passing)
+        self.call("gate", "--status", rc=1)
+        self.call("gate")
+        self.assertFalse((self.store / "local/gate.json").exists())
+        self.call("gate", "--execute")
+        self.call("gate", "--status")
+        path = self.root / "driver.py"
+        original = path.read_bytes()
+        path.write_bytes(original + b"\n")
+        self.call("gate", "--status", rc=1)
+        path.write_bytes(original)
+        self.call("gate", "--status")
+        plan = self.root / "master-plan.md"
+        plan.write_text("# Version one")
+        self.call("plan", plan.name)
+        self.call("gate", "--status", rc=1)
+        self.call("gate", "--execute")
+        plan.write_text("# Version two")
+        self.call("gate", "--status", rc=1)
+        self.install_gate()
+        self.call("gate", "--execute", rc=2)
+        self.install_gate(passing)
+        plan.write_text("# Version one")
+        self.call("gate", "--status", rc=1)
+
+    def test_gate_fails_closed(self):
+        for report, rc in [
+            ("{}", 1),
+            ('{"retry":"skipped"}', 1),
+            ('{"retry":true}', 1),
+            ('{"retry":"passed","second":"failed"}', 1),
+            ('{"retry":"skipped","retry":"passed"}', 2),
+            ("[]", 2),
+            ("not json", 2),
+        ]:
+            with self.subTest(report=report):
+                self.install_gate(f"report.write_text({report!r})")
+                self.call("gate", "--execute", rc=rc)
+                self.call("gate", "--status", rc=1)
+        passing = """report.write_text('{"retry":"passed"}')\n"""
+        self.install_gate(passing + "raise SystemExit(1)")
+        self.call("gate", "--execute", rc=1)
+        self.install_gate(passing + "Path('driver.py').write_text('pass')")
+        self.assertIn("inputs-changed", self.call("gate", "--execute", rc=1))
+
+    def test_invalid_gate_definitions(self):
+        for params in [
+            dict(required=[]),
+            dict(required=["a", "a"]),
+            dict(inputs=[]),
+            dict(inputs=["../outside"]),
+            dict(inputs=["missing"]),
+            dict(kind="formal"),
+        ]:
+            with self.subTest(params=params):
+                self.install_gate(**params)
+                self.call("gate", "--execute", rc=2)

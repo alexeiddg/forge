@@ -30,17 +30,6 @@ def invoke(root, *args, rc=0):
     return output
 
 
-def boundaries(source):
-    allowed = {"dataclasses", "re", "sqlite3"}
-    dependencies = set()
-    for node in ast.walk(ast.parse(source)):
-        if isinstance(node, ast.ImportFrom):
-            dependencies.add("." * node.level + (node.module or ""))
-        elif isinstance(node, ast.Import):
-            dependencies.update(alias.name for alias in node.names)
-    return dependencies - allowed
-
-
 def mutate(source):
     tree = ast.parse(source)
     guards = [
@@ -80,7 +69,7 @@ def exercise(root, formal):
         json.loads((store / "project.json").read_text())["plan"] == "PLAN.md",
         "Plan discovery failed",
     )
-    for filename in ("verify.md", "checks.json"):
+    for filename in ("verify.md", "checks.json", "gate.json"):
         shutil.copyfile(example / filename, store / filename)
     invoke(root, tool, "doctor")
     invoke(
@@ -97,8 +86,13 @@ def exercise(root, formal):
     invoke(root, *install, "--apply")
     require("Baseline pending" in invoke(root, tool, "resume"), "Checkpoint missing")
     source = (root / "points.py").read_text()
-    require(not boundaries(source), "Keep CLI and host imports out of points.py")
-    require(boundaries("from cli import main\n") == {"cli"}, "Boundary control failed")
+    invoke(root, tool, "gate", "--execute")
+    invoke(root, tool, "gate", "--status")
+    (root / "points.py").write_text(source + "\nfrom cli import main\n")
+    invoke(root, tool, "gate", "--status", rc=1)
+    output = invoke(root, tool, "gate", "--execute", rc=1)
+    require("Review imports" in output, output)
+    (root / "points.py").write_text(source)
     invoke(root, tool, "run", "suite", "journey", "schedules", "--execute", "--record")
     for name in ("suite", "journey", "schedules"):
         report = json.loads((store / f"local/checks/{name}.json").read_text())
@@ -110,7 +104,22 @@ def exercise(root, formal):
     (root / "points.py").write_text(mutate(source))
     output = invoke(root, tool, "run", "journey", "--execute", rc=1)
     require("FAIL: test_retry" in output and "total diverged" in output, output)
-    print("The retry journey caught the injected duplicate award")
+    invoke(root, tool, "gate", "--execute", rc=1)
+    (root / "points.py").write_text(source)
+    tests = root / "test_points.py"
+    original = tests.read_text()
+    tests.write_text(
+        original.replace(
+            "    def test_retry(", '    @unittest.skip("control")\n    def test_retry('
+        )
+    )
+    output = invoke(root, tool, "run", "journey", "--execute")
+    require("skipped=1" in output and "command-passed" in output, output)
+    output = invoke(root, tool, "gate", "--execute", rc=1)
+    require("insufficient" in output and "test_points.Journey.test_retry" in output, output)
+    invoke(root, tool, "gate", "--status", rc=1)
+    tests.write_text(original)
+    print("Gate rejected the duplicate award, skipped retry and forbidden import")
     (root / "points.py").write_text(split_commit(source))
     output = invoke(root, tool, "run", "interruption", "--execute", rc=1)
     require("FAIL: test_interrupted_award" in output and "retry lost the award" in output, output)

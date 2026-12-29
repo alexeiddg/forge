@@ -65,5 +65,16 @@
     ],
     "expect": "After an aborted total update a CLI retry awards exactly seven points",
     "timeout": 25
+  },
+  "required": {
+    "kind": "behavior",
+    "cwd": ".",
+    "argv": [
+      "python3",
+      "-B",
+      "gate_driver.py"
+    ],
+    "expect": "Ledger imports and all five required examples pass without skips",
+    "timeout": 25
   }
 }

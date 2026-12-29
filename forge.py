@@ -142,12 +142,13 @@ class Check:
     def preview(self) -> dict[str, Any]:
         return dict(vars(self))
 
-    def run(self) -> tuple[Outcome, int]:
+    def run(self, report: Path | None = None) -> tuple[Outcome, int]:
         try:
             with subprocess.Popen(
                 self.argv,
                 cwd=safe(self.cwd),
                 stdin=subprocess.DEVNULL,
+                env={**os.environ, "FORGE_REPORT": str(report)} if report else None,
                 start_new_session=os.name == "posix",
             ) as proc:
                 try:
@@ -312,6 +313,86 @@ def run_checks(args: argparse.Namespace, data: dict[str, Any]) -> int:
     return worst
 
 
+def names(value: Any, label: str) -> list[str]:
+    if not (
+        isinstance(value, list)
+        and value
+        and all(isinstance(v, str) and v.strip() for v in value)
+        and len(set(value)) == len(value)
+    ):
+        raise ValueError(f"Expected nonempty unique {label}")
+    return value
+
+
+def fingerprint(inputs: list[str]) -> str:
+    paths = [".forge/" + name for name in ("forge.py", "gate.json", "checks.json", "project.json")]
+    plan = profile()["plan"]
+    if plan is not None:
+        paths.append(read_plan(plan)[0])
+    digest = hashlib.sha256()
+    for name in paths + inputs:
+        path = safe(name)
+        require(path.is_file(), f"Expected a regular input file: {name}")
+        with path.open("rb") as stream:
+            content = hashlib.sha256()
+            while chunk := stream.read(65536):
+                content.update(chunk)
+            digest.update(name.encode() + b"\0" + content.digest())
+    return digest.hexdigest()
+
+
+def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
+    slot = "local/gate.json"
+    if args.execute:
+        # An interrupted or blocked retry must not leave yesterday's success visible.
+        write(slot, '{"result":"incomplete"}\n')
+    spec = load("gate.json")
+    require(set(spec) == {"check", "required", "inputs"}, "Expected check, required and inputs")
+    required = names(spec["required"], "required case IDs")
+    inputs = names(spec["inputs"], "input paths")
+    checks = registry()
+    name = spec["check"]
+    require(isinstance(name, str) and name in checks, "Unknown gate check")
+    check = checks[name]
+    require(check.kind != "formal" or data["formal"], "Formal mode is off")
+    before = fingerprint(inputs)
+    if args.status:
+        last = load(slot) if local(slot).exists() else {"result": "unrun"}
+        current = last.get("sha256") == before
+        emit(dict(last=last, inputs_match=current))
+        return (
+            0 if current and last.get("result") == "passed" and last.get("cases") == required else 1
+        )
+    emit(dict(command=check.preview(), required=required, inputs=inputs))
+    if not args.execute:
+        print("Preview only. --execute runs the driver and replaces local gate metadata.")
+        return 0
+    with tempfile.TemporaryDirectory() as tmp:
+        report = Path(tmp) / "cases.json"
+        outcome, rc = check.run(report)
+        record: dict[str, Any] = dict(
+            result=outcome.value, exit=rc, sha256=before, time=int(time.time())
+        )
+        if outcome == Outcome.OK:
+            require(report.is_file() and not report.is_symlink(), "Missing fresh case report")
+            require(report.stat().st_size <= 1024 * 1024, "Case report exceeds 1 MiB")
+            results = json.loads(report.read_text(encoding="utf8"), object_pairs_hook=unique)
+            require(isinstance(results, dict), "Expected a case ID to status object")
+            missing = [case for case in required if results.get(case) != "passed"]
+            failed = [case for case in results if results[case] != "passed"]
+            if missing or failed:
+                record.update(result="insufficient", unmatched=missing, nonpassing=failed)
+            else:
+                record.update(result="passed", cases=required)
+        if fingerprint(inputs) != before:
+            record["result"] = "inputs-changed"
+        write(slot, json.dumps(record) + "\n")
+        emit(record)
+        if outcome in (Outcome.TIMEOUT, Outcome.BLOCKED):
+            return 2
+        return int(record["result"] != "passed")
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="op", required=True)
@@ -343,6 +424,14 @@ def main() -> int:
     run.add_argument("--execute", action="store_true")
     run.add_argument("--formal", action="store_true", help="Task-scoped opt-in")
     run.add_argument("--record", action="store_true", help="Keep latest metadata per check locally")
+    strict = sub.add_parser("gate", help="Preview required cases and declared inputs")
+    choice = strict.add_mutually_exclusive_group()
+    choice.add_argument(
+        "--execute", action="store_true", help="Run and replace local gate evidence"
+    )
+    choice.add_argument(
+        "--status", action="store_true", help="Compare last result with current inputs"
+    )
     view = sub.add_parser("map", help="Inventory project paths or check a named system map")
     view.add_argument("name", nargs="?")
     view.add_argument("--render", action="store_true", help="Write a reviewed local HTML snapshot")
@@ -358,6 +447,8 @@ def main() -> int:
         "Run the installed .forge/forge.py from the application.",
     )
     data = profile()
+    if args.op == "gate":
+        return gate(args, data)
     if args.op == "map":
         sys.dont_write_bytecode = True
         import system_map as maps

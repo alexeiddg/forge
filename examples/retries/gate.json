@@ -1,0 +1,12 @@
+{
+  "check": "required",
+  "required": [
+    "ledger-imports",
+    "test_points.Journey.test_retry",
+    "test_points.Journey.test_interrupted_award",
+    "test_points.Journey.test_invariant_alarm",
+    "test_points.Journey.test_input_contract",
+    "test_points.Journey.test_generated_schedules"
+  ],
+  "inputs": ["gate_driver.py", "test_points.py", "cli.py", "points.py", "expected.txt"]
+}

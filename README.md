@@ -159,7 +159,17 @@ Use `--stream NAME` on save and resume for parallel assignments. `mode sdd on` a
 
 Review commands, manifests, changed dependencies and host policy before execution. The runner passes an argument array directly to a process with the current environment. It does **not** sandbox that process. Use an approved sandbox or isolated CI runner for untrusted work. No secrets in command arguments or notes. Output streams to the caller. Only metadata is saved by `--record`. Use dedicated environments for services and clean up separately started resources. Timeout kills the local process group on POSIX and the immediate child on other systems.
 
-For application CI, name required checks explicitly and include `--execute`. For example, `python3 .forge/forge.py run journey schedules --execute`. A preview or `doctor` never executes a test. Missing names, invalid data, unavailable executables and timeouts return 2. A nonzero child exit returns 1 unless a blocker also occurred. Successful commands return 0. The runner cannot interpret arbitrary output. The project command must fail on skipped required cases, missing evidence and unmet assertions. Inspect counts and effects. The `expect` field documents the agreed result. It is never evaluated as code. No command outcome grants approval.
+## Verification that detects missing cases
+
+Ordinary `run` reports the process exit. A skipped test can still exit zero. When the project needs stronger evidence, use the [gate contract](BOOTSTRAP.md#require-named-evidence-when-skips-could-look-green). The [sample driver](examples/retries/gate_driver.py) observes actual test outcomes and enforces the ledger import boundary. The [project policy](examples/retries/gate.json) names required cases separately. Adapt these to your own project. Bootstrap installs neither example nor a CI workflow.
+
+```sh
+python3 .forge/forge.py gate            # preview only
+python3 .forge/forge.py gate --execute  # same invocation locally and in CI
+python3 .forge/forge.py gate --status   # last local result and input comparison
+```
+
+The gate requires fresh case results and stable declared inputs. It trusts the reviewed driver. A green status only covers those inputs and claims. Use independent review for changes to the policy or tests, and rerun on the release candidate.
 
 ## Try it without an application
 
