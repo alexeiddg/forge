@@ -2,6 +2,12 @@
 
 A customer should receive credit once even when checkout loses a response and a second client retries. Two different purchases of the same amount must both count. Assume a stable, unique ID per purchase. Revisit the key before integrating any producer that cannot guarantee this.
 
+## Success and design principle
+
+The customer should see the right balance after a lost response. Compare the final balance with the sum of independently known purchases in each replay, including failures. A fast return or a unique event row can still hide missing credit. Ledger checks cover local accounting. They cannot establish what a remote client displayed.
+
+Keep retry identity at the operation that commits the credit, even though retaining IDs costs space. Another checkout cannot rely on the first client's memory. If IDs become unique only within a store, revisit their scope before adding that producer.
+
 ## Decision
 
 Client → award command (event ID, 1–100 integer points) → ledger transaction → current total or conflict.

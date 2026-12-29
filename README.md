@@ -1,4 +1,4 @@
-# Forge · v5.2
+# Forge · v5.3 preview
 
 **An engineer-led development harness for Claude Code and Codex.**
 
@@ -6,7 +6,7 @@ Forge helps you clarify requirements, design the architecture, plan milestones, 
 
 ## First five minutes
 
-Clone the kit beside your application. This keeps the deliberately broken CSV exercise out of application test discovery. The installer uses Python and Git. It adds nine small skills per selected host. The runtime uses the Python standard library.
+Clone the kit beside your application. This keeps the deliberately broken CSV exercise out of application test discovery. The installer uses Python and Git. It adds twelve small skills per selected host. The runtime uses the Python standard library.
 
 ```sh
 git clone https://github.com/alexeiddg/forge.git
@@ -41,6 +41,9 @@ Start in natural language or name a skill, for example `/forge-impact` in Claude
 | Skill | A useful first request |
 | --- | --- |
 | [forge](skills/forge/SKILL.md) | Resume the milestone. Which result is still supported by the current tree? |
+| [forge-design-principles](skills/forge-design-principles/SKILL.md) | Which tradeoff should we make consistently, and when should we reconsider? |
+| [forge-project-goals](skills/forge-project-goals/SKILL.md) | How would we know a faster subsystem helped users? |
+| [forge-empirical-research](skills/forge-empirical-research/SKILL.md) | Is this idea worth pursuing? Compare it with the existing approach. |
 | [forge-plan](skills/forge-plan/SKILL.md) | Help me clarify a vague idea. Find the decision that changes the first experiment. |
 | [forge-architect](skills/forge-architect/SKILL.md) | Which operation owns this rule? Can it stay in one process? |
 | [forge-impact](skills/forge-impact/SKILL.md) | Check another client and show what changes on a retry. Review only. |
@@ -51,6 +54,16 @@ Start in natural language or name a skill, for example `/forge-impact` in Claude
 | [forge-map](skills/forge-map/SKILL.md) | Walk me through one request, its owners and a failure in an offline diagram. |
 
 Four short [principles](principles) cover domain types, boundary validation, retries and preventing repeat mistakes. Load the relevant file when a decision depends on it. Both hosts share one project configuration and one verification recipe. The SDD and formal guides are outside host discovery. Enable either per assignment or per project.
+
+## Make project decisions that survive a new session
+
+Use any of these skills independently. In Claude Code try `/forge-project-goals`. In Codex use `$forge-project-goals`. Natural language also works when the host selects the relevant skill.
+
+- “What should count as success for the customer, and how could the ledger look healthy while we still fail them? Draft measures in chat.”
+- “Which decision about retries should stay consistent across clients? Test the principle against another caller. Save the agreed choice in our plan.”
+- “Would dropping old event IDs help enough to justify the risk? Compare with current behavior in a disposable copy. No product edits.”
+
+The [reward example](examples/retries/PLAN.md) keeps the outcome, decision and supporting checks together. An existing product brief or decision record can remain authoritative. Link it from the plan when asked to persist. New proposals stay provisional until accepted. No additional project document, background research or approval workflow is required. A new session should recheck the supporting evidence before relying on it.
 
 ## From requirements to working code
 
@@ -86,7 +99,7 @@ The first command inventories paths in Git. The second creates the local snapsho
 
 ## Architecture and investigation
 
-One installed skill selects short references as needed. A routine local edit can skip all three. A design review can finish in chat without changing a file. Try these prompts.
+Choose the skill that fits the question. A routine local edit can skip all three. A design review can finish in chat without changing a file. Try these prompts.
 
 | Prompt | What to expect |
 | --- | --- |
@@ -143,7 +156,7 @@ Use `--stream NAME` on save and resume for parallel assignments. `mode sdd on` a
 | `.forge/local/maps/` | Optional map definitions and generated walkthroughs. Keep sensitive data out. |
 | `.forge/local/` | Git-ignored checkout-only checkpoints and optional metadata per check. No automatic transcript capture. Repeated writes replace the selected record. Share sanitized milestone outcomes through approved project channels. |
 | `.forge/forge.py` and on-demand guides | Managed copies. No background service, automatic hooks or account requirement. |
-| `.agents/skills/` or `.claude/skills/` | Forge coordinator and eight focused skills. Shared technical guidance lives in `.forge/principles/`. Settings and checks remain shared. |
+| `.agents/skills/` or `.claude/skills/` | Forge coordinator and eleven focused skills. Shared technical guidance lives in `.forge/principles/`. Settings and checks remain shared. |
 
 Review commands, manifests, changed dependencies and host policy before execution. The runner passes an argument array directly to a process with the current environment. It does **not** sandbox that process. Use an approved sandbox or isolated CI runner for untrusted work. No secrets in command arguments or notes. Output streams to the caller. Only metadata is saved by `--record`. Use dedicated environments for services and clean up separately started resources. Timeout kills the local process group on POSIX and the immediate child on other systems.
 
@@ -172,6 +185,8 @@ Maintainers can install [hash-locked development tools](dev-requirements.txt) wi
 **Repeat setup or remove Forge.** Run setup again with the same kit to add another authorized host or restore missing files. The installer stops on conflicting managed files. For a prior single-skill installation, compare against its original release in a disposable copy. Preserve edits and remove only the old installer-owned skills, runner, templates and instruction block after review. Keep project.json, checks.json, verify.md, plans, custom drivers and local evidence. Preview the new installer before applying it. Review the project diff. To remove Forge, revert only the setup changes, including the instruction pointer or import. Preserve team files, plans and verification work. The source kit can live elsewhere after setup.
 
 ## Upstream credit
+
+The three project decision skills are original Forge implementations of the ideas in [Lauren Tan's post](https://x.com/poteto/status/2137630422595231887). The [public pstack evaluation playbook](https://github.com/cursor/plugins/blob/572c11662fb2a377c3704d21a73bd0ab1034459f/pstack/skills/poteto-mode/playbooks/eval.md) informed the comparison controls.
 
 The design, impact and investigation skills adapt Lauren Tan’s pstack workflows at commit `c6a1d76`. See [architect](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/architect/SKILL.md), [blast-radius](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/blast-radius/SKILL.md), [fix root causes](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/principle-fix-root-causes/SKILL.md) and [attack the premise](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/principle-attack-the-premise/SKILL.md). The [MIT notice](skills/forge/PSTACK-LICENSE.txt) travels with each copy. Original tooling and synthetic fixtures. No upstream bot, cloud integration or automatic release behavior.
 

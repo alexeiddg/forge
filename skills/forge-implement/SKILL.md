@@ -5,7 +5,7 @@ description: Deliver an assigned behavior change through the real interface, inc
 
 # Deliver one observable change
 
-Recover the assigned outcome from the request or the linked milestone. Check existing instructions, pending changes and the closest working path. Resolve stale prerequisite evidence before depending on it. For enabled modes follow the selected `.forge/sdd.md` or `.forge/formal.md` guide. A straightforward edit needs no planning ritual.
+Recover the assigned outcome from the request or the linked milestone. Preserve the applicable project decisions and verify the outcome named in the assignment. Check existing instructions, pending changes and the closest working path. Resolve stale prerequisite evidence before depending on it. For enabled modes follow the selected `.forge/sdd.md` or `.forge/formal.md` guide. A straightforward edit needs no planning ritual.
 
 Pin the input and expected user effect independently of the patch. For a bug reproduce the original failure. For a new feature choose a distinguishing example and a boundary where it should refuse, recover or do nothing. Use an existing test or runbook when it captures the effect. Record which parts remain unobservable.
 

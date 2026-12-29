@@ -2,6 +2,8 @@
 
 In a conversation, wait for the answer before settling a consequential choice. Reuse answers across turns. Keep chat-only drafts in the conversation.
 
+For consequential decisions reuse the relevant accepted principle and success measure from the existing plan or linked record. If missing, use forge-project-goals for a disputed measure, forge-design-principles for recurring tradeoffs or forge-empirical-research for an uncertain benefit. Skip settled questions. Keep findings alongside the affected decision, with their limits.
+
 ## Sketch the system
 
 Use the sibling forge-architect skill for a consequential choice between alternatives. Draw a compact flow from actor through interfaces and state owners to observable result, including the failure path. Identify the key data shape, invariant, shared writers and external dependencies. In a new project mark proposed boundaries as proposals. For migrations compare old and new behavior on the same inputs and name any intentional differences.

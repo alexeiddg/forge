@@ -11,6 +11,9 @@ Use a sibling skill directly for the decision at hand. If necessary read its SKI
 
 | Need | Skill |
 | --- | --- |
+| Decide which recurring tradeoff to favor | forge-design-principles |
+| Define success for the product or subsystem | forge-project-goals |
+| Compare a proposed idea with today's behavior | forge-empirical-research |
 | Clarify or replan | forge-plan |
 | Choose ownership | forge-architect |
 | Trace existing behavior or visualize it | forge-map |

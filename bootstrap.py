@@ -8,6 +8,9 @@ from pathlib import Path
 SOURCE = Path(__file__).resolve().parent
 SKILLS = {
     "forge": ("PSTACK-LICENSE.txt",),
+    "forge-design-principles": ("references/choices.md",),
+    "forge-project-goals": (),
+    "forge-empirical-research": (),
     "forge-plan": ("references/planning.md",),
     "forge-architect": (),
     "forge-impact": (),
