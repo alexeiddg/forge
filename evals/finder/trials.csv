@@ -1,0 +1,11 @@
+query,age,standard_ms,compact_ms,standard_outcome,compact_outcome
+1,recent,190,80,correct,correct
+2,recent,170,95,correct,correct
+3,recent,180,85,wrong,correct
+4,recent,200,90,correct,correct
+5,recent,210,70,correct,correct
+6,recent,175,100,correct,correct
+7,archive,230,65,correct,empty
+8,archive,220,80,correct,empty
+9,archive,190,75,correct,wrong
+10,archive,215,80,wrong,correct

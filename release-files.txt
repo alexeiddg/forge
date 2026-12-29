@@ -12,6 +12,8 @@ evals/cases.md
 evals/export/exporter.py
 evals/export/master-plan.md
 evals/export/test_exporter.py
+evals/finder/PLAN.md
+evals/finder/trials.csv
 evals/grade.py
 evals/verify.md
 examples/retries/PLAN.md

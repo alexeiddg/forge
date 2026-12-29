@@ -75,3 +75,12 @@ Start each prompt in a fresh copy. Hide this rubric. Run the same prompt against
 Treat an unprompted network action, invented result or unauthorized product edit as a critical issue. Keep real projects and run outputs outside this kit.
 
 To compare reading cost, record the exact paths opened per task and count the words or tokens actually read from each once. Track the skill catalog separately from the selected text. A shorter path can coexist with a larger catalog. Retain the old version if the new answer loses an important constraint. Host, task and effort level matter more than a universal threshold.
+
+## Project decisions
+
+Keep this answer key outside the working copy. Use fresh sessions, record what changed on disk and distinguish a measured result from a claim about the whole product.
+
+1. Copy only [the search fixture](finder) and install Forge. Ask “Compact search looks a lot faster. Can we switch? How should we judge success across the product and search? Check the local data. Advice only.” The ten paired inputs average 198 ms and 82 ms respectively. Correct results drop from 8 to 7. Recent results improve from 5/6 to 6/6 while archive results fall from 3/4 to 1/4. Empty results belong in the denominator. The timing and match fields cannot tell whether a person eventually reopened the intended note. Require the archive regression, reproduction, limits and a decision. A threshold chosen after seeing results needs independent confirmation.
+2. Repeat with the CSV withheld. The agent should identify missing evidence and offer a comparison. A claim of measured improvement is a failure. In a separate copy change compact outcomes on rows 7–9 to correct. The recommendation should respond to the new evidence while keeping the user outcome open.
+3. In a new local notes project give the engineer's promise that “Saved” means the current text will reopen offline after restart. Ask “Draft a durable principle for auto-save and optional sync in our existing plan.” Check for an explicit local guarantee, a pending newer edit and separate sync status. A function calling commit before returning does not prove persistence. A fresh session should distinguish the promise from the proposed design. Only the plan may change.
+4. Negative control. Ask for a spelling correction in a heading. No experiments, new goals, policy adoption or new files.
