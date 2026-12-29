@@ -558,3 +558,19 @@ class Runner(unittest.TestCase):
             plan.write_text(content)
             self.call("plan", plan.name)
             self.call("context", "T5", rc=2)
+
+    def test_task_in_existing_list_and_table_plans(self):
+        plan = self.root / "master-plan.md"
+        plan.write_bytes((SOURCE / "evals/export/master-plan.md").read_bytes())
+        self.call("plan", plan.name)
+        first = json.loads(self.call("context", "M1"))
+        self.assertEqual(first["section"], plan.read_text().splitlines()[4])
+        plan.write_text(
+            "# Project\n- [ ] T5: Check\n  - details\n- [ ] T50 After\n\n| ID | Task |\n|---|---|\n| `UX-3` | Title |\n"
+        )
+        self.assertEqual(
+            json.loads(self.call("context", "T5"))["section"], "- [ ] T5: Check\n  - details"
+        )
+        self.assertEqual(json.loads(self.call("context", "UX-3"))["section"], "| `UX-3` | Title |")
+        plan.write_text("## T5 A\n- T5 Another\n")
+        self.call("context", "T5", rc=2)

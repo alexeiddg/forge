@@ -218,12 +218,16 @@ def plan_stamp(data: dict[str, Any]) -> dict[str, str] | None:
 
 
 def task_context(data: dict[str, Any], task: str) -> None:
-    """Extract one uniquely headed Markdown section. Never guess or cut off a task."""
+    """Read one uniquely labelled heading, list item or table row."""
     require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", task), "Expected a task ID")
     require(data["plan"], "Link a plan first")
     path, raw = read_plan(data["plan"])
     lines = raw.decode().splitlines()
     headings: list[tuple[int, int, str]] = []
+    items: list[tuple[int, int, str]] = []
+    task_prefix = re.compile(
+        r"(?:\[[ xX]\]\s+)?(?:\*\*|__|`)?" + re.escape(task) + r"(?:\*\*|__|`)?(?=[:.\s|]|$)"
+    )
     fence = ""
     for index, line in enumerate(lines):
         if fence:
@@ -233,11 +237,26 @@ def task_context(data: dict[str, Any], task: str) -> None:
             fence = marker[1]
         elif title := re.match(r" {0,3}(#{1,6})[ \t]+(\S.*)", line):
             headings.append((index, len(title[1]), title[2]))
+        elif item := re.match(r"^( *)(?:[-+*]|\d+[.)])[ \t]+(\S.*)", line):
+            items.append((index, len(item[1]), item[2]))
+        elif row := re.match(r"^ {0,3}\|\s*([^|]+)\|", line):
+            items.append((index, -1, row[1].strip()))
     require(not fence, "Check unclosed code fence in plan")
-    matches = [(i, level) for i, level, text in headings if text.split()[0] == task]
-    require(len(matches) == 1, "Expected exactly one heading beginning with the task ID")
-    start, depth = matches[0]
+    matches: list[tuple[int, int, int | None]] = [
+        (i, level, None) for i, level, text in headings if task_prefix.match(text)
+    ]
+    matches.extend((i, 7, indent) for i, indent, text in items if task_prefix.match(text))
+    require(len(matches) == 1, "Expected one unique task label. Inspect the plan directly.")
+    start, depth, indentation = matches[0]
     end = next((i for i, level, _ in headings if i > start and level <= depth), len(lines))
+    if indentation is not None:
+        if indentation < 0:
+            end = start + 1
+        else:
+            for i in range(start + 1, end):
+                if lines[i].strip() and len(lines[i]) - len(lines[i].lstrip()) <= indentation:
+                    end = i
+                    break
     parents: dict[int, str] = {}
     for i, level, label in headings:
         if i > start:
