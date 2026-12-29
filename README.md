@@ -106,6 +106,12 @@ Choose the skill that fits the question. A routine local edit can skip all three
 | “What else could break if we change this transaction? Review only.” | [Impact](skills/forge-research/references/impact.md) follows a second caller and an indirect dependency to the decisive assumption and an observable check. |
 | “Retries still lose awards after two fixes. Diagnose before editing.” | [Investigation](skills/forge-research/references/investigate.md) tests the shared assumption and identifies the first incorrect state. |
 
+## Read one assignment
+
+`python3 .forge/forge.py context T5` prints the unique section starting with a heading like `### T5 Retry a lost reply`, its parent headings, line number and the linked plan fingerprint. Try `context M1` in the rewards example. The ID is the exact first word, case-sensitive. Standard fenced code examples are ignored. Missing or duplicate IDs, unclosed fences and sections over 6,000 characters including parent headings stop extraction. Other plan formats still work with manual reading. Keep sibling tasks at the same level.
+
+This is a reading aid. Check shared constraints and prerequisite evidence separately. A task excerpt grants no implementation authority. For independent assignments use distinct local streams and separate worktrees.
+
 ## What survives a handoff
 
 Keep two short facts in the [shared milestone](examples/retries/PLAN.md) when relevant. Use the project's format. A simple task can skip the plan.

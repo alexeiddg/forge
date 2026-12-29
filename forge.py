@@ -217,6 +217,51 @@ def plan_stamp(data: dict[str, Any]) -> dict[str, str] | None:
         return dict(path=name)  # Never treat two unavailable plans as a match.
 
 
+def task_context(data: dict[str, Any], task: str) -> None:
+    """Extract one uniquely headed Markdown section. Never guess or cut off a task."""
+    require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", task), "Expected a task ID")
+    require(data["plan"], "Link a plan first")
+    path, raw = read_plan(data["plan"])
+    lines = raw.decode().splitlines()
+    headings: list[tuple[int, int, str]] = []
+    fence = ""
+    for index, line in enumerate(lines):
+        if fence:
+            if re.fullmatch(r" {0,3}" + fence[0] + "{" + str(len(fence)) + r",}\s*", line):
+                fence = ""
+        elif marker := re.match(r" {0,3}(`{3,}|~{3,})", line):
+            fence = marker[1]
+        elif title := re.match(r" {0,3}(#{1,6})[ \t]+(\S.*)", line):
+            headings.append((index, len(title[1]), title[2]))
+    require(not fence, "Check unclosed code fence in plan")
+    matches = [(i, level) for i, level, text in headings if text.split()[0] == task]
+    require(len(matches) == 1, "Expected exactly one heading beginning with the task ID")
+    start, depth = matches[0]
+    end = next((i for i, level, _ in headings if i > start and level <= depth), len(lines))
+    parents: dict[int, str] = {}
+    for i, level, label in headings:
+        if i > start:
+            break
+        parents = {k: v for k, v in parents.items() if k < level}
+        if i < start:
+            parents[level] = label
+    section = "\n".join(lines[start:end]).strip()
+    require(
+        len(section) + sum(map(len, parents.values())) <= 6000,
+        "Task exceeds 6000 characters. Choose a smaller heading or inspect the plan directly",
+    )
+    emit(
+        dict(
+            plan=path,
+            sha256=hashlib.sha256(raw).hexdigest(),
+            line=start + 1,
+            parents=list(parents.values()),
+            section=section,
+            reminder="Check shared decisions, dependencies and current code separately.",
+        )
+    )
+
+
 def resume(slot: str, data: dict[str, Any]) -> int:
     checkpoint = local(slot)
     plan = plan_stamp(data)
@@ -411,6 +456,8 @@ def main() -> int:
     add.add_argument("--timeout", type=int, default=120)
     add.add_argument("--replace", action="store_true")
     add.add_argument("argv", nargs="+")
+    context = sub.add_parser("context", help="Read one bounded task section from the linked plan")
+    context.add_argument("task")
     plan = sub.add_parser("plan", help="Link a master plan already written in the project")
     plan.add_argument("path", help="Project-relative path to the plan")
     plan.add_argument("--replace", action="store_true", help="Switch away from the current plan")
@@ -447,6 +494,9 @@ def main() -> int:
         "Run the installed .forge/forge.py from the application.",
     )
     data = profile()
+    if args.op == "context":
+        task_context(data, args.task)
+        return 0
     if args.op == "gate":
         return gate(args, data)
     if args.op == "map":

@@ -532,3 +532,29 @@ class Runner(unittest.TestCase):
             with self.subTest(params=params):
                 self.install_gate(**params)
                 self.call("gate", "--execute", rc=2)
+
+    def test_context_returns_only_assigned_section(self):
+        self.call("context", "T5", rc=2)
+        plan = self.root / "PLAN.md"
+        plan.write_text(
+            "# Shop\n## M1 Pay\n~~~md\n### T5 Ignore\n~~~\n### T50 Other\n### T5 Retry\nKeep ID.\n#### Failure\nRefuse.\n### T6 Later\nUnrelated"
+        )
+        self.call("plan", plan.name)
+        result = json.loads(self.call("context", "T5"))
+        self.assertEqual(result["section"], "### T5 Retry\nKeep ID.\n#### Failure\nRefuse.")
+        self.assertEqual(result["parents"], ["Shop", "M1 Pay"])
+        self.assertEqual(result["sha256"], hashlib.sha256(plan.read_bytes()).hexdigest())
+        self.assertEqual(result["line"], 7)
+        self.assertFalse((self.store / "local").exists())
+
+    def test_context_refuses_ambiguous_or_oversize_input(self):
+        plan = self.root / "PLAN.md"
+        for content in [
+            "## T50 Later",
+            "## T5 A\n## T5 B",
+            "## T5 Task\n```",
+            "## T5\n" + "x" * 6001,
+        ]:
+            plan.write_text(content)
+            self.call("plan", plan.name)
+            self.call("context", "T5", rc=2)
