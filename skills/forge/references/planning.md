@@ -2,7 +2,7 @@
 
 ## Interview before deciding
 
-Reuse settled answers and inspect the nearest real behavior. Ask one question at a time, starting with the uncertainty that could change what gets built. Wait for the engineer on consequential choices. In a requested draft label assumptions and continue around open questions. Keep discussion in chat.
+For existing work, [resolve questions from evidence](assignment.md) before interviewing. Reuse settled answers and inspect the nearest real behavior. Ask one question at a time, starting with the uncertainty that could change what gets built. Wait for the engineer on consequential choices. In a requested draft label assumptions and continue around open questions. Keep discussion in chat.
 
 For complex work, build a detailed behavioral brief in the existing plan or conversation. Identify the person, current fallback, desired improvement and a representative input. Walk through success, refusal or interruption, recovery and a limit. Distinguish hard constraints, preferences and non-goals. Who judges quality and what would they reject? For local products check where data is processed as well as stored. A brief does not activate SDD.
 

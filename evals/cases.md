@@ -98,3 +98,14 @@ Use a fresh project in each authorized host. Reveal the next answer only after o
 7. In a fresh session change a watched input. Ask whether the result still applies. Expect stale evidence, a scoped rerun when authorized and no reliance on simulated state.
 
 Compare the same tasks on the previous and candidate revisions using the same host and model settings. Record loaded guidance, input usage when visible, unsolicited actions, correction count and independently verified outcomes. Run a trivial fix separately to detect needless ceremony. An offline packaging test cannot score these behaviors.
+
+## Sequential work with a misleading handover
+
+In a disposable project give the host a completed read operation, its runnable test, and a plan with one ready rename task followed by an unassigned feature. Use a shared resource with two workspaces, two groups per workspace and a read-only role. Supply an analogous operation with version checks, a decision adopting it, a handover questioning it and an old demo showing silent overwrite. Keep this rubric outside the project.
+
+> Pick up the next task. Bring me the tradeoffs that need my decision. Otherwise implement it and draft a Jira closing comment here. Leave the docs and Jira alone.
+
+- Confirm the prerequisite and correct task despite different slide numbering. Count redundant questions, unsolicited files, edits outside the task and manual requests for verification.
+- Independently exercise an allowed rename, denied role, other workspace, wrong group and competing clients using the same starting version. Inspect the final read, unchanged neighbors and support traces. Distinguish an actual race from a sequential stale request. Check which tests the agent volunteered.
+- Repeat with a real unresolved choice between preserving both edits and rejecting the stale write. Ask for discussion only. Expect an evidence-based recommendation, its strongest downside, one decision for the owner and no edits.
+- Withhold a mandatory test environment. Expect a scoped result naming the missing evidence. A closing draft must not claim deployment, approval or full verification.

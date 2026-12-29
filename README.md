@@ -49,6 +49,14 @@ Ask in plain language, or invoke `/forge` in Claude Code or `$forge` in Codex. L
 
 Four short [principles](principles) cover domain types, boundary validation, retries and preventing repeat mistakes. Load the relevant file when a decision depends on it. Both hosts share one project configuration and one verification recipe. The SDD and formal guides are outside host discovery. Enable either per assignment or per project.
 
+## Work from a sequential plan
+
+> Pick up the next task. Resolve factual questions from the code and our platform conventions. Bring me the tradeoffs that need a decision. Otherwise implement this slice, verify it and draft the Jira closing comment here.
+
+For a discussion only, say “Let's discuss T5 first. No changes.” The [assignment guide](skills/forge/references/assignment.md) reconciles the current task, dependencies, decisions and relevant handover without drafting another plan. A consequential choice comes with a recommendation, cost and reason to reconsider. Work on another ticket or changes to Jira require authorization.
+
+Implementation includes [checks for affected risks](skills/forge/references/risks.md) even without a separate review request. The agent compares the change to test coverage and reports gaps. A gate enforces only the cases a project has actually configured. For a port, use the [original behavior inventory](skills/forge-research/references/impact.md#porting-behavior) to compare the same example at the final output. Keep detailed findings there and reference them from the task.
+
 ## Make project decisions that survive a new session
 
 Use any of these skills independently. In Claude Code try `/forge-goals`. In Codex use `$forge-goals`. Natural language also works when the host selects the relevant skill.
@@ -74,7 +82,7 @@ The host agent leads the [planning conversation](skills/forge/references/plannin
 
 For a complex idea, interview until the critical examples are clear. Keep that detail in the existing plan or chat. A mockup tests a proposed experience. The implemented flow still needs independent checks. Work in reviewable slices, one thread by default. Only split explicitly requested independent work after agreeing on the contract and how to recombine it. If the premise collapses, pause and compare a revised slice with a fresh experiment. Preserve the old work until the engineer authorizes disposal.
 
-Try “Challenge T5 before I assign it. Read-only.” The [review guide](skills/forge/references/review.md) seeks one counterexample and a deciding check. Review is optional.
+Try “Challenge T5 before I assign it. Read-only.” The [review guide](skills/forge/references/review.md) seeks one counterexample and a deciding check. This additional challenge is optional.
 
 Already settled the design? Say “Write the plan and implement only M1.” A chat-only draft stays in the conversation. A short isolated task can skip planning entirely.
 

@@ -1,11 +1,15 @@
 # Deliver one observable change
 
-Recover the assigned outcome from the request or the linked milestone. Preserve the applicable project decisions and verify the outcome named in the assignment. Check existing instructions, pending changes and the closest working path. Resolve stale prerequisite evidence before depending on it. For enabled modes follow the selected `.forge/sdd.md` or `.forge/formal.md` guide. A straightforward edit needs no planning ritual.
+For an existing milestone use [the assignment](assignment.md) once. Keep routine edits direct. Recover the user outcome, current diff, contract and owning operation. For shared rules trace another caller or writer and a downstream reader. Prefer the existing supported operation. If callers must duplicate a rule, move it to the owner or flag the wider change. For invalid states, external input or interrupted writes consult only the relevant `.forge/principles/` guide.
 
-Pin the input and expected user effect independently of the patch. For a bug reproduce the original failure. For a new feature choose a distinguishing example and a boundary where it should refuse, recover or do nothing. Use an existing test or runbook when it captures the effect. Record which parts remain unobservable.
+Before editing, choose the example that distinguishes success from a plausible wrong result. Reproduce bugs. For a migration, look up the affected behavior in the original inventory and source. Replay identical inputs through both interfaces. Check the final output and durable effects, including failure. Record agreed differences separately from gaps. Extend an inventory only for missing behavior in scope.
 
-Trace the owning operation. For shared behavior inspect another consumer before editing, using forge-research for impact analysis when the risk warrants it. Introduce the smallest shape that rules out the observed mistake. For ambiguous state see `.forge/principles/domain.md`, for untrusted input see `.forge/principles/boundaries.md`, for interrupted writes see `.forge/principles/retries.md`.
+Build the smallest end-to-end change. Keep cleanup and independently reversible work separate. If evidence breaks the premise, pause dependent edits and surface the changed assumption.
 
-Deliver one path from caller through state to visible result before widening. Run the same cases against the new behavior and check persisted effects where applicable. Inspect the diff for accidental scope, duplicated rules and degraded neighbors. Use the existing project gate when authorized. If `.forge/gate.json` exists, consult forge-verify. Report any missing, stale or unrun evidence. If evidence contradicts the plan, surface the changed premise before further dependent edits.
+## Verify without waiting for another prompt
 
-Report the behavior, owner, actual results, untested boundaries and next decision. Update the existing milestone with durable evidence when authorized. Stop at the assigned scope. Do not infer permission to publish or launch another milestone.
+Inspect the actual diff, including changed permissions, configuration and indirect consumers. For shared state, sensitive data, scale or operations use [risk checks](risks.md). For every material risk identify the control, the example that could expose its absence and the observed result or gap. Keep this in working context. A separate adversarial review is optional.
+
+Add missing regression coverage in scope. Exercise the real path and a valid neighbor. Inspect assertions, side effects and skips. Run applicable project checks when authorized, including the configured gate via forge-verify. Compare the cases exercised with the risks even after a green result. Fix in-scope failures and rerun affected checks. For recurring findings see `.forge/principles/enforcement.md`.
+
+Report the outcome, decisive evidence and remaining exposure. A required check that failed, was skipped or could not run leaves that claim unverified. Identify the next action and owner. Stop at the assignment. No release or subsequent task is implied.
