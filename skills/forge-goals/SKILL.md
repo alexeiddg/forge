@@ -1,6 +1,6 @@
 ---
-name: forge-project-goals
-description: Define project success, connect subsystem measures to user outcomes or challenge a misleading metric.
+name: forge-goals
+description: Define success and test whether subsystem metrics reflect user outcomes.
 ---
 
 # Decide what counts as success

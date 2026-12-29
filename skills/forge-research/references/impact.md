@@ -1,8 +1,3 @@
----
-name: forge-impact
-description: Review what could break across callers, persisted data or deployments before a proposed change or migration.
----
-
 # Look beyond the edited caller
 
 State the behavior that changes and the assumption that makes it safe. Trace backward to another writer or caller and forward to the reader that would experience a failure. Follow indirect contracts where relevant, such as serialized fields, persisted rows, queue consumers, dependency defaults or mixed versions during rollback.

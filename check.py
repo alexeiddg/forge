@@ -23,13 +23,19 @@ def check_skill(folder):
     text = (skill / "SKILL.md").read_text(encoding="utf-8")
     header = re.match(r"---\nname: ([a-z0-9-]+)\ndescription: ([^\n]+)\n---\n", text)
     require(header and header[1] == skill.name and header[2].strip(), f"Bad header in {skill}")
+    for doc in skill.rglob("*.md"):
+        check_links(skill, doc)
+    print(f"Validated {folder}")
+    return len(header[2].split()), len(text.split())
+
+
+def check_links(skill, doc):
+    text = doc.read_text(encoding="utf-8")
     for ref in re.findall(r"\]\(([^)]+)\)", text):
-        path = (skill / ref).resolve()
+        path = (doc.parent / ref).resolve()
         require(skill in path.parents and path.is_file(), f"Bad reference {ref}")
     for topic in re.findall(r"\.forge/principles/([a-z-]+)\.md", text):
         require(topic in PRINCIPLES, f"Unknown principle {topic}")
-    print(f"Validated {folder}")
-    return len(header[2].split()), len(text.split())
 
 
 def check_fixture():
@@ -112,7 +118,9 @@ if __name__ == "__main__":
         "Default skills changed. Keep optional workflows separate.",
     )
     sizes = [check_skill(f"skills/{name}") for name in SKILLS]
-    print("Discovery description words:", sum(pair[0] for pair in sizes))
+    discovery = sum(pair[0] for pair in sizes)
+    print("Discovery description words:", discovery)
+    require(len(sizes) <= 6 and discovery <= 80, "Review discovery cost before adding guidance")
     print("Longest entry in words:", max(pair[1] for pair in sizes))
     for name, extras in SKILLS.items():
         folder = ROOT / "skills" / name

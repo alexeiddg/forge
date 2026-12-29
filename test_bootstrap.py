@@ -73,7 +73,7 @@ class ProjectTest(unittest.TestCase):
 
     def test_preserve_local_guide_when_adding_host(self):
         self.run_setup("codex")
-        guide = self.root / ".agents/skills/forge-impact/SKILL.md"
+        guide = self.root / ".agents/skills/forge-research/SKILL.md"
         guide.write_text("Team consumer constraints")
         before = self.files()
         self.run_setup("both", fail=True)

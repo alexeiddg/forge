@@ -1,6 +1,6 @@
 ---
-name: forge-map
-description: Explain how an existing system works, trace a user journey or create an interactive architecture walkthrough.
+name: forge-understand
+description: Trace existing behavior or build an evidence-backed interactive architecture map.
 ---
 
 # Teach from the running path

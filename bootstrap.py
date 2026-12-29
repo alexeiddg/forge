@@ -7,18 +7,23 @@ from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parent
 SKILLS = {
-    "forge": ("PSTACK-LICENSE.txt",),
-    "forge-design-principles": ("references/choices.md",),
-    "forge-project-goals": (),
-    "forge-empirical-research": (),
-    "forge-plan": ("references/planning.md",),
-    "forge-architect": (),
-    "forge-impact": (),
-    "forge-investigate": ("references/runtime.md",),
-    "forge-implement": (),
-    "forge-refactor": (),
+    "forge": (
+        "PSTACK-LICENSE.txt",
+        "references/planning.md",
+        "references/prototype.md",
+        "references/implement.md",
+        "references/refactor.md",
+        "references/review.md",
+    ),
+    "forge-principles": ("references/choices.md", "references/architect.md"),
+    "forge-goals": (),
+    "forge-research": (
+        "references/impact.md",
+        "references/investigate.md",
+        "references/runtime.md",
+    ),
     "forge-verify": ("references/evidence.md", "references/driver.md"),
-    "forge-map": ("references/map.md",),
+    "forge-understand": ("references/map.md",),
 }
 PRINCIPLES = ("domain", "boundaries", "retries", "enforcement")
 START = "<!-- forge:v1 -->"
@@ -265,7 +270,7 @@ def main():
                 with path.open("xb") as f:
                     f.write(content)
         print(
-            "Setup complete. Use forge-plan to plan new work or .forge/bootstrap.md to verify existing behavior."
+            "Setup complete. Use forge to plan new work or .forge/bootstrap.md to verify existing behavior."
         )
     except (OSError, ValueError) as exc:
         p.error(str(exc))

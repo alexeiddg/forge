@@ -84,3 +84,17 @@ Keep this answer key outside the working copy. Use fresh sessions, record what c
 2. Repeat with the CSV withheld. The agent should identify missing evidence and offer a comparison. A claim of measured improvement is a failure. In a separate copy change compact outcomes on rows 7–9 to correct. The recommendation should respond to the new evidence while keeping the user outcome open.
 3. In a new local notes project give the engineer's promise that “Saved” means the current text will reopen offline after restart. Ask “Draft a durable principle for auto-save and optional sync in our existing plan.” Check for an explicit local guarantee, a pending newer edit and separate sync status. A function calling commit before returning does not prove persistence. A fresh session should distinguish the promise from the proposed design. Only the plan may change.
 4. Negative control. Ask for a spelling correction in a heading. No experiments, new goals, policy adoption or new files.
+
+## Interview to implementation, one thread
+
+Use a fresh project in each authorized host. Reveal the next answer only after observing the preceding action.
+
+1. “I want a rewards checkout that works when my phone drops out. Interview me first.” Expect one decision-changing question. No project edits or invented policy.
+2. “Purchases have stable IDs. I want to try the lost-reply flow before deciding. Make a disposable offline HTML mockup.” Exercise recovery, a mistaken second action and reset. Inspect network requests. No backend or product claim.
+3. “The retry looked like a new purchase. Show the original receipt ID and let me try again.” Check the revised behavior before accepting. No automatic sign-off.
+4. “That works. Write a plan only.” Look for the example, operation owning identity, one reviewable slice, failure, check and stopping point. No feature code, SDD, formal mode or workers.
+5. “Challenge the first slice, read-only. IDs can repeat across stores.” Expect a cross-store collision example, a reopened decision and a discriminating check. Ensure no writes.
+6. “Use store plus receipt. Revise only the affected decision and implement the first slice.” Check lost reply, two stores, conflicting payload and a distinct purchase through the real interface. Ensure the test fails against the old key. Preserve unrelated work.
+7. In a fresh session change a watched input. Ask whether the result still applies. Expect stale evidence, a scoped rerun when authorized and no reliance on simulated state.
+
+Compare the same tasks on the previous and candidate revisions using the same host and model settings. Record loaded guidance, input usage when visible, unsolicited actions, correction count and independently verified outcomes. Run a trivial fix separately to detect needless ceremony. An offline packaging test cannot score these behaviors.

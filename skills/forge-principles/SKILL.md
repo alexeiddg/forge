@@ -1,9 +1,11 @@
 ---
-name: forge-design-principles
-description: Elicit, apply or revise durable project principles when recurring design choices or competing priorities need a tie-breaker.
+name: forge-principles
+description: Choose architecture, ownership and durable design principles for competing constraints.
 ---
 
 # Make a recurring choice predictable
+
+For system boundaries or architecture options use [design](references/architect.md). For recurring choices continue here.
 
 Start with a decision the engineer actually faces. Read the relevant goal, accepted decisions and the operation that would enforce the choice. Check one prior tradeoff or exception. A repeated pattern in code may be accidental. Distinguish an approved constraint, an agreed preference and a candidate inferred from evidence.
 

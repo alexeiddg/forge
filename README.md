@@ -1,4 +1,4 @@
-# Forge · v5.3 preview
+# Forge · lean experiment
 
 **An engineer-led development harness for Claude Code and Codex.**
 
@@ -6,10 +6,10 @@ Forge helps you clarify requirements, design the architecture, plan milestones, 
 
 ## First five minutes
 
-Clone the kit beside your application. This keeps the deliberately broken CSV exercise out of application test discovery. The installer uses Python and Git. It adds twelve small skills per selected host. The runtime uses the Python standard library.
+Clone the kit beside your application. This keeps the deliberately broken CSV exercise out of application test discovery. The installer uses Python and Git. It adds six skills per selected host. The runtime uses the Python standard library.
 
 ```sh
-git clone https://github.com/alexeiddg/forge.git
+# Use this experimental checkout or unpack its ZIP beside your project.
 cd your-application
 ```
 
@@ -36,28 +36,22 @@ Select `codex` instead for Codex. Use `both` only where both are approved. Add `
 
 ## Choose one skill
 
-Start in natural language or name a skill, for example `/forge-impact` in Claude Code or `$forge-impact` in Codex. The coordinator is optional. A short local change should stay short. Skill descriptions are visible at discovery time. The host decides what to load. No fixed token savings or activation rate is assumed.
+Ask in plain language, or invoke `/forge` in Claude Code or `$forge` in Codex. Load the guidance that fits the decision. A small fix needs no interview or prototype.
 
-| Skill | A useful first request |
+| Skill | Example |
 | --- | --- |
-| [forge](skills/forge/SKILL.md) | Resume the milestone. Which result is still supported by the current tree? |
-| [forge-design-principles](skills/forge-design-principles/SKILL.md) | Which tradeoff should we make consistently, and when should we reconsider? |
-| [forge-project-goals](skills/forge-project-goals/SKILL.md) | How would we know a faster subsystem helped users? |
-| [forge-empirical-research](skills/forge-empirical-research/SKILL.md) | Is this idea worth pursuing? Compare it with the existing approach. |
-| [forge-plan](skills/forge-plan/SKILL.md) | Help me clarify a vague idea. Find the decision that changes the first experiment. |
-| [forge-architect](skills/forge-architect/SKILL.md) | Which operation owns this rule? Can it stay in one process? |
-| [forge-impact](skills/forge-impact/SKILL.md) | Check another client and show what changes on a retry. Review only. |
-| [forge-investigate](skills/forge-investigate/SKILL.md) | Find where this action stalls. Separate input, execution and measurement problems. |
-| [forge-implement](skills/forge-implement/SKILL.md) | Deliver just M1 through the real interface and show the failure case. |
-| [forge-refactor](skills/forge-refactor/SKILL.md) | Retire this internal API. Characterize behavior and migrate callers first. |
-| [forge-verify](skills/forge-verify/SKILL.md) | Build or refresh one repeatable driver for the actual user journey. |
-| [forge-map](skills/forge-map/SKILL.md) | Walk me through one request, its owners and a failure in an offline diagram. |
+| [forge](skills/forge/SKILL.md) | Interview me, prototype the risky flow, then plan. Or resume, challenge, implement or refactor one task. |
+| [forge-principles](skills/forge-principles/SKILL.md) | Decide which operation owns a business rule and when to revisit that choice. |
+| [forge-goals](skills/forge-goals/SKILL.md) | Check whether a subsystem metric reflects user success. |
+| [forge-research](skills/forge-research/SKILL.md) | Compare a proposal, isolate a root cause or trace migration risk. |
+| [forge-verify](skills/forge-verify/SKILL.md) | Make one project journey repeatable and inspect the evidence. |
+| [forge-understand](skills/forge-understand/SKILL.md) | Map the running system and show who can change an outcome. |
 
 Four short [principles](principles) cover domain types, boundary validation, retries and preventing repeat mistakes. Load the relevant file when a decision depends on it. Both hosts share one project configuration and one verification recipe. The SDD and formal guides are outside host discovery. Enable either per assignment or per project.
 
 ## Make project decisions that survive a new session
 
-Use any of these skills independently. In Claude Code try `/forge-project-goals`. In Codex use `$forge-project-goals`. Natural language also works when the host selects the relevant skill.
+Use any of these skills independently. In Claude Code try `/forge-goals`. In Codex use `$forge-goals`. Natural language also works when the host selects the relevant skill.
 
 - “What should count as success for the customer, and how could the ledger look healthy while we still fail them? Draft measures in chat.”
 - “Which decision about retries should stay consistent across clients? Test the principle against another caller. Save the agreed choice in our plan.”
@@ -67,15 +61,20 @@ The [reward example](examples/retries/PLAN.md) keeps the outcome, decision and s
 
 ## From requirements to working code
 
-The host agent leads the [planning conversation](skills/forge-plan/SKILL.md) and writes the plan. It can pick up from any point. For example, a report of double credit after a retry could lead to this exchange.
+The host agent leads the [planning conversation](skills/forge/references/planning.md) and writes the plan. It can pick up from any point. For example, a report of double credit after a retry could lead to this exchange.
 
 | You say | The agent should do |
 | --- | --- |
 | “Help me understand the problem first. No edits.” | Ask whether two identical requests can be separate purchases. That determines what identifies a duplicate. |
 | “Every purchase has a stable event ID. Two clients may retry it.” | Trace both callers. Compare local filtering with a single owner of persistent award IDs and balances. Show what happens if a response is lost. |
+| “Let me try the lost-reply flow before we decide.” | Build a [disposable HTML prototype](skills/forge/references/prototype.md) with synthetic state. Ask the engineer to retry or start over. Revise the behavior together and retain the accepted example. |
 | “Use one ledger. Write the master plan only.” | Write and link [a plan like this](examples/retries/PLAN.md). Give the first milestone an observable result. Leave retention open for the product owner. Stop before coding. |
 | “Implement M1 and verify it.” | Use the plan and current code. Exercise retry, conflicting input and a second event. Show evidence and stop at M1. |
 | “We just learned IDs are unique only per store.” | Challenge the key choice, trace affected readers and existing data, and revise the relevant decision and checks before continuing. |
+
+For a complex idea, interview until the critical examples are clear. Keep that detail in the existing plan or chat. A mockup tests a proposed experience. The implemented flow still needs independent checks. Work in reviewable slices, one thread by default. Only split explicitly requested independent work after agreeing on the contract and how to recombine it. If the premise collapses, pause and compare a revised slice with a fresh experiment. Preserve the old work until the engineer authorizes disposal.
+
+Try “Challenge T5 before I assign it. Read-only.” The [review guide](skills/forge/references/review.md) seeks one counterexample and a deciding check. Review is optional.
 
 Already settled the design? Say “Write the plan and implement only M1.” A chat-only draft stays in the conversation. A short isolated task can skip planning entirely.
 
@@ -85,7 +84,7 @@ The agent uses your existing plan or writes one project file, normally `master-p
 
 > Map this project as implemented. Start with the user outcome and show the main components and who owns each write. Build an interactive walkthrough of the normal case and a retry. Cite the code, separate proposals from implementation and flag any gaps. Leave application code alone.
 
-Forge uses the [map guide](skills/forge-map/SKILL.md) only when relevant. A question can stay in chat. For a requested walkthrough the agent reads the repository and authors a small local definition. The runner resolves the references and renders an offline HTML snapshot. Select a component, step through a flow, or bookmark its URL. The page does not run the application.
+Forge uses the [map guide](skills/forge-understand/SKILL.md) only when relevant. A question can stay in chat. For a requested walkthrough the agent reads the repository and authors a small local definition. The runner resolves the references and renders an offline HTML snapshot. Select a component, step through a flow, or bookmark its URL. The page does not run the application.
 
 From an installed application, try these commands. Replace `rewards` with your map name. The last two require a definition in `.forge/local/maps/rewards.json` like [the worked example](examples/retries/map.json).
 
@@ -103,9 +102,9 @@ Choose the skill that fits the question. A routine local edit can skip all three
 
 | Prompt | What to expect |
 | --- | --- |
-| “Design this change with me. Who should own completion when a device goes offline?” | [Design](skills/forge-architect/SKILL.md) traces the user decision, compares viable owners, recommends one and identifies what would change the choice. |
-| “What else could break if we change this transaction? Review only.” | [Impact](skills/forge-impact/SKILL.md) follows a second caller and an indirect dependency to the decisive assumption and an observable check. |
-| “Retries still lose awards after two fixes. Diagnose before editing.” | [Investigation](skills/forge-investigate/SKILL.md) tests the shared assumption and identifies the first incorrect state. |
+| “Design this change with me. Who should own completion when a device goes offline?” | [Design](skills/forge-principles/references/architect.md) traces the user decision, compares viable owners, recommends one and identifies what would change the choice. |
+| “What else could break if we change this transaction? Review only.” | [Impact](skills/forge-research/references/impact.md) follows a second caller and an indirect dependency to the decisive assumption and an observable check. |
+| “Retries still lose awards after two fixes. Diagnose before editing.” | [Investigation](skills/forge-research/references/investigate.md) tests the shared assumption and identifies the first incorrect state. |
 
 ## What survives a handoff
 
@@ -156,7 +155,7 @@ Use `--stream NAME` on save and resume for parallel assignments. `mode sdd on` a
 | `.forge/local/maps/` | Optional map definitions and generated walkthroughs. Keep sensitive data out. |
 | `.forge/local/` | Git-ignored checkout-only checkpoints and optional metadata per check. No automatic transcript capture. Repeated writes replace the selected record. Share sanitized milestone outcomes through approved project channels. |
 | `.forge/forge.py` and on-demand guides | Managed copies. No background service, automatic hooks or account requirement. |
-| `.agents/skills/` or `.claude/skills/` | Forge coordinator and eleven focused skills. Shared technical guidance lives in `.forge/principles/`. Settings and checks remain shared. |
+| `.agents/skills/` or `.claude/skills/` | Forge coordinator and five focused skills. Shared technical guidance lives in `.forge/principles/`. Settings and checks remain shared. |
 
 Review commands, manifests, changed dependencies and host policy before execution. The runner passes an argument array directly to a process with the current environment. It does **not** sandbox that process. Use an approved sandbox or isolated CI runner for untrusted work. No secrets in command arguments or notes. Output streams to the caller. Only metadata is saved by `--record`. Use dedicated environments for services and clean up separately started resources. Timeout kills the local process group on POSIX and the immediate child on other systems.
 
@@ -188,7 +187,7 @@ Maintainers can install [hash-locked development tools](dev-requirements.txt) wi
 
 The three project decision skills are original Forge implementations of the ideas in [Lauren Tan's post](https://x.com/poteto/status/2137630422595231887). The [public pstack evaluation playbook](https://github.com/cursor/plugins/blob/572c11662fb2a377c3704d21a73bd0ab1034459f/pstack/skills/poteto-mode/playbooks/eval.md) informed the comparison controls.
 
-The design, impact and investigation skills adapt Lauren Tan’s pstack workflows at commit `c6a1d76`. See [architect](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/architect/SKILL.md), [blast-radius](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/blast-radius/SKILL.md), [fix root causes](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/principle-fix-root-causes/SKILL.md) and [attack the premise](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/principle-attack-the-premise/SKILL.md). The [MIT notice](skills/forge/PSTACK-LICENSE.txt) travels with each copy. Original tooling and synthetic fixtures. No upstream bot, cloud integration or automatic release behavior.
+The design, impact and investigation guides adapt Lauren Tan’s pstack workflows at commit `c6a1d76`. See [architect](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/architect/SKILL.md), [blast-radius](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/blast-radius/SKILL.md), [fix root causes](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/principle-fix-root-causes/SKILL.md) and [attack the premise](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/principle-attack-the-premise/SKILL.md). The [MIT notice](skills/forge/PSTACK-LICENSE.txt) travels with each copy. Original tooling and synthetic fixtures. No upstream bot, cloud integration or automatic release behavior.
 
 The planning guide also draws on [multi-phase planning](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/poteto-mode/playbooks/multi-phase-plan.md), [feature delivery](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/poteto-mode/playbooks/feature.md) and [verifiable units](https://github.com/cursor/plugins/blob/c6a1d764ee9eb0308ee099e17c04e566c76128b9/pstack/skills/principle-sequence-verifiable-units/SKILL.md). This adaptation adds requirements discovery and keeps implementation assignments, delegation and publication under engineer control.
 

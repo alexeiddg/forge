@@ -1,8 +1,3 @@
----
-name: forge-architect
-description: Choose system boundaries, data shapes and ownership when designing a feature or changing a shared rule.
----
-
 # Decide where behavior belongs
 
 Trace one real journey from the user's decision through the public interface, state change and downstream effect. Cite the code that owns the rule today. If nobody owns it, show the competing paths.

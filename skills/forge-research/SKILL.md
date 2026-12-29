@@ -1,9 +1,11 @@
 ---
-name: forge-empirical-research
-description: Test whether a new idea or proposed tradeoff is worthwhile against a baseline before committing to it.
+name: forge-research
+description: Investigate failures, assess change impact or compare an idea against a baseline.
 ---
 
 # Decide what the evidence warrants
+
+For a failure use [diagnosis](references/investigate.md). For cross-caller or migration risk use [impact](references/impact.md). For a proposed improvement continue here.
 
 Recover the user outcome, relevant subsystem measure and accepted principles from the project. Check the owning code and available skills or drivers. Pick only the guidance that changes the experiment. A missing target can limit a recommendation without preventing exploration. Respect hard constraints. Compare a compliant alternative if the original idea violates one.
 

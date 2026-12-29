@@ -1,6 +1,6 @@
 ---
 name: forge-verify
-description: Build, run or refresh project-specific verification drivers, feature maps and reproducible checks.
+description: Create, run or repair project checks, verification drivers and evidence gates.
 ---
 
 # Make an observable claim repeatable
