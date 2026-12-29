@@ -31,10 +31,9 @@ PRINCIPLES = ("domain", "boundaries", "retries", "enforcement")
 START = "<!-- forge:v1 -->"
 END = "<!-- /forge -->"
 POINTER = f"""{START}
-For assigned project work, read .forge/project.json for plan and workflow defaults.
-Use the matching Forge skill directly. Use forge for coordination or resumption.
-For applicable work read .forge/sdd.md or .forge/formal.md only when selected. Keep reviews read-only.
-For project-level SDD or formal verification requests, see .forge/modes.md.
+Use relevant Forge skills for project work. For plans or workflow defaults see .forge/project.json.
+SDD and formal verification are separate opt-ins. See .forge/modes.md for changes.
+Keep reviews read-only.
 {END}
 """
 HOSTS = {"claude": ".claude", "codex": ".agents"}

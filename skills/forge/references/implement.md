@@ -1,15 +1,9 @@
-# Deliver one observable change
+# Deliver one reviewable change
 
-For an existing milestone use [the assignment](assignment.md) once. Keep routine edits direct. Recover the user outcome, current diff, contract and owning operation. For shared rules trace another caller or writer and a downstream reader. Prefer the existing supported operation. If callers must duplicate a rule, move it to the owner or flag the wider change. For invalid states, external input or interrupted writes consult only the relevant `.forge/principles/` guide.
+Use [assignment](assignment.md) for unresolved milestone context. Identify the user outcome and the operation that owns it. Prefer an existing primitive over duplicating a rule across callers. Check affected consumers when the contract changes. Keep incidental cleanup separate.
 
-Before editing, choose the example that distinguishes success from a plausible wrong result. Reproduce bugs. For a migration, look up the affected behavior in the original inventory and source. Replay identical inputs through both interfaces. Check the final output and durable effects, including failure. Record agreed differences separately from gaps. Extend an inventory only for missing behavior in scope.
+Choose evidence that distinguishes success from a plausible regression. For a port compare the same example at the original and new final outputs. Check relevant failure effects and explain intentional differences. Reuse the original inventory.
 
-Build the smallest end-to-end change. Keep cleanup and independently reversible work separate. If evidence breaks the premise, pause dependent edits and surface the changed assumption.
+For material risks use [risk checks](risks.md) selectively. Identify uncovered consequences even when the suite passes. Add focused missing coverage in scope. For a costly regression demonstrate that the test detects a representative fault when practical in an isolated fixture. Never weaken live controls.
 
-## Verify without waiting for another prompt
-
-Inspect the actual diff, including changed permissions, configuration and indirect consumers. For shared state, sensitive data, scale or operations use [risk checks](risks.md). For every material risk identify the control, the example that could expose its absence and the observed result or gap. Keep this in working context. A separate adversarial review is optional.
-
-Add missing regression coverage in scope. Exercise the real path and a valid neighbor. Inspect assertions, side effects and skips. Run applicable project checks when authorized, including the configured gate via forge-verify. Compare the cases exercised with the risks even after a green result. Fix in-scope failures and rerun affected checks. For recurring findings see `.forge/principles/enforcement.md`.
-
-Report the outcome, decisive evidence and remaining exposure. A required check that failed, was skipped or could not run leaves that claim unverified. Identify the next action and owner. Stop at the assignment. No release or subsequent task is implied.
+Run required project checks when authorized. Use forge-verify for gate setup or uncertain evidence. Fix in-scope failures and rerun affected checks. Stop blind retries when the same failure persists. Report observed results and unresolved risks. For recurring gaps see `.forge/principles/enforcement.md`. A passing check grants no release authority.

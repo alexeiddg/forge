@@ -2,7 +2,7 @@
 
 ## Interview before deciding
 
-For existing work, [resolve questions from evidence](assignment.md) before interviewing. Reuse settled answers and inspect the nearest real behavior. Ask one question at a time, starting with the uncertainty that could change what gets built. Wait for the engineer on consequential choices. In a requested draft label assumptions and continue around open questions. Keep discussion in chat.
+For existing work, [resolve questions from evidence](assignment.md) before interviewing. Reuse settled answers and inspect the nearest real behavior. Group related unresolved questions when useful. Prioritize what could change the outcome. Wait for the engineer on consequential choices. In a requested draft label assumptions and continue around open questions. Keep discussion in chat.
 
 For complex work, build a detailed behavioral brief in the existing plan or conversation. Identify the person, current fallback, desired improvement and a representative input. Walk through success, refusal or interruption, recovery and a limit. Distinguish hard constraints, preferences and non-goals. Who judges quality and what would they reject? For local products check where data is processed as well as stored. A brief does not activate SDD.
 
@@ -16,7 +16,7 @@ Trace actor → interface → owner of the invariant → visible effect. Compare
 
 When asked to write, use the existing plan or create `master-plan.md` and link it with `python3 .forge/forge.py plan master-plan.md`. Resolve conflicting pointers first. Keep agreed examples and constraints once at the top. Reference the accepted prototype version when available. Preserve the decisions needed by a fresh clone even if a local file disappears.
 
-Order milestones by dependency. Leave distant work coarse. Detail the next slice under a unique heading like `## T5 Retry a lost reply`.
+Order milestones by dependency. Leave distant work coarse. Detail the next slice in the existing format. Give new tasks stable IDs.
 
 - State one observable effect, its owner, invariant, dependencies and excluded work.
 - Name the affected callers and smallest reversible change through the real interface. Separate incidental cleanup. If two parts can be accepted or reverted independently, split them.

@@ -21,7 +21,7 @@ Open the **application folder** in your authorized host. It can be empty. Pick o
 
 **Existing project**
 
-> Read ../forge/README.md and bootstrap verification for this project in this host only. Use our existing master plan. Find one meaningful journey, register and exercise the smallest existing check for it twice from clean state, and report gaps. Preserve our instructions. Keep both optional modes off.
+> Read ../forge/README.md and bootstrap verification for this project in this host only. Use our existing master plan. Find one meaningful journey, reuse the smallest reliable check for it, and report gaps. Preserve our instructions. Keep both optional modes off.
 
 For setup, follow [BOOTSTRAP.md](BOOTSTRAP.md). Adjust the relative path if the operator put the kit elsewhere. Target the requested application only. Never install into the kit, inspect unrelated projects or copy exercise data into the real application. The installer seeds the files. In a new project the first runnable check can wait for M1.
 

@@ -6,7 +6,7 @@ Find the real entry point, startup requirements, fixtures, identity or profile, 
 
 If no driver exists and tooling changes are assigned, build the smallest project-native adapter in the existing test area. Give it a fixed input interface, isolated temporary data, bounded waits on observable readiness and a clear failure exit. Use the actual CLI, UI, API or library boundary. Read state back independently. Preserve only approved diagnostics. Release resources it created even on failure. Avoid automating destructive paths or sharing writable profiles across parallel runs.
 
-Exercise the scenario twice from equivalent fresh state. Check the detector against a known bad result in a disposable fixture. If success depends on human taste, compare anonymized outputs on the same input and record preference and rationale separately from deterministic eligibility. Never promote a proxy metric to user acceptance.
+Repeat from equivalent fresh state when isolation or reproducibility is uncertain. Check the detector against a known bad result in a disposable fixture. If success depends on human taste, compare anonymized outputs on the same input and record preference and rationale separately from deterministic eligibility. Never promote a proxy metric to user acceptance.
 
 Register the reviewed command and add one feature-map entry following `.forge/bootstrap.md`. Link to authoritative fixtures and scripts. Include how the user reaches the action and distinguishes it from nearby actions. Share one recipe across hosts.
 
