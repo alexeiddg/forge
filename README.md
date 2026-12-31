@@ -9,7 +9,7 @@ Forge helps you clarify requirements, design the architecture, plan milestones, 
 Clone the kit beside your application. This keeps the deliberately broken CSV exercise out of application test discovery. The installer uses Python and Git. It adds six skills per selected host. The runtime uses the Python standard library.
 
 ```sh
-# Use this experimental checkout or unpack its ZIP beside your project.
+git clone https://github.com/alexeiddg/forge.git
 cd your-application
 ```
 
@@ -127,6 +127,14 @@ Ask during setup, “Recover our non-negotiable quality requirements from decisi
 - `python3 .forge/forge.py quality` reads the project policy without running code from the application. Context, resume and worker assignments include a short summary.
 - For high-impact behavior the [gate](BOOTSTRAP.md#require-named-evidence-when-skips-could-look-green) can require distinct normal, adverse and dependency failure cases. Missing evidence blocks a pass. Ordinary risk lists still work.
 - During implementation, [fix and recheck confirmed defects](skills/forge/references/implement.md) with lasting regression coverage. For [parallel changes](docs/orchestration.md#verification-across-workers), the lead can pin new cases through repair and subsequent waves. A passing command cannot certify the whole application.
+
+## One task with independent review
+
+> Implement T5 with one writer and a fresh read-only reviewer. Use Forge's review loop. Require regression coverage for findings and allow one repair and fresh review. Stop on unresolved risks. No publishing.
+
+The [single-task guide](docs/orchestration.md#one-task-with-independent-review) uses the existing opt-in runner with two active participants at most. The host manages delegation. Every candidate needs a passing gate and explicit `PASS` verdicts on that revision. `REVISE` pins regression IDs for repair. `BLOCKED` stops the run. Keep simple changes sequential.
+
+**Upgrade:** Finish or abort older runs before upgrading. Free-text `accept --reviewer` is retired. Use [brief, review, then accept](docs/orchestration.md#independent-review). Refresh the installed runner, phase guide and Forge skill entry together. See [reviewer evaluations](evals/cases.md#evaluate-the-reviewer) for optional Claude Code calibration.
 
 ## Experimental parallel phases
 

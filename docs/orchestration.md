@@ -10,6 +10,18 @@ Read the plan, shared decisions and actual interfaces. Resolve facts from the co
 - **Assisted** keeps one writer on the current task. If explicitly authorized, use the host to give one read-only investigator a concrete, independent question about upcoming work. Use a stable base, a time limit and a short brief. Request a finding, source locations, uncertainty and what could invalidate it. No edits, plan updates or further delegation. Recheck the sources against the current revision before relying on the answer. This uses no edit runner. If delegation is unavailable, investigate sequentially.
 - **Parallel writes** fit independent edits that belong in one reviewable, reversible change. Each wave produces one combined candidate. Keep unrelated deliverables separate. For repeated migrations, try one example per implementation pattern before expanding. Handle exceptions separately.
 
+## One task with independent review
+
+Use this only for an authorized implementation with independent review. A plan challenge or a request to review existing code stays read-only. For a costly failure such as inconsistent permissions, lost updates or partial writes, check the project's review policy and suggest this loop if needed. Keep routine fixes direct.
+
+Use the existing phase runner with one task, the actual implementation and regression paths, and `cap: 2`. The lead can own the edits inside the assigned worktree or hand them to one writer. Finish editing before starting a fresh read-only reviewer. The host controls sessions, permissions and spend. No peer messaging or concurrent writers are needed.
+
+```json
+{"cap":2,"tasks":{"T5":{"write":["src/export.py","tests/test_export.py"]}}}
+```
+
+Follow the same preview, collect, verify, review and acceptance steps below. A missing gate or separate reviewer leaves independent verification open. Report the gap and use an authorized manual reviewer if available. Never approve your own work as independent.
+
 ## Preview first
 
 Check prerequisites outside the phase. If a hold blocks only part of the scope, show the unblocked subset separately and preserve all prerequisites. Never silently drop work.
@@ -42,8 +54,32 @@ Use `cases` for required observed test IDs beyond project defaults. These accumu
 2. Dispatch each packet to one worker in its exact `path`. Claude Code and Codex can use their native delegation tools when enabled. Verify the actual working directory and write permissions first. Avoid a second automatic worktree. If unavailable, give the packet to a separate authorized session in that directory. Never switch providers implicitly. Pass the excerpt, relevant constraints, acceptance examples, deadline and scoped checks only. With `peer:true` include the handoff below. No recursive delegation. Include active reviewers and analysts in the cap.
 3. Workers edit only owned paths. Leave changes unstaged. No Git mutations, dependency installs, shared services without ownership, plan edits or weakened checks. Report evidence, gaps and changed paths. Stop all workers and inspect their changes, including untracked files. Then `phase collect WAVE --stopped` creates one local candidate in a fresh review worktree. No application check runs at collection.
 4. Review the combined diff before executing code. Use `phase verify CANDIDATE --execute` to run the project's registered gate there. A failure blocks the entire wave. Run additional required checks on that revision. A green gate covers only registered and explicitly required cases.
-5. Give a fresh read-only reviewer the base, candidate, diff, relevant contracts and acceptance criteria. Withhold implementer reasoning. Ask for a concrete counterexample per task, shared failure modes, missing evidence and any placeholders. Verify a meaningful negative control when appropriate. On the final wave also compare the original SHA (the `origin` field) to the entire candidate. Stop the reviewer before continuing. Only after independent approval pipe findings such as `{"T01":"Boundary example checked","T02":"Test failed on old rounding"}` to `phase accept CANDIDATE --reviewer SESSION`. This attests to review. Forge checks IDs and revision, the host owns reviewer identity and the truth of findings.
+5. After a passing gate, use `phase brief CANDIDATE` for the [independent review](#independent-review). Record the response with `phase review CANDIDATE --reviewer SESSION`. Only the `approved` stage permits `phase accept CANDIDATE`. Check the response before accepting.
 6. Acceptance automatically provisions the next wave or returns `complete` and the final local SHA. Repeat from step 2. Report the candidate, observed outcomes, cost, time and remaining risks. The lead records progress once in the authorized destination. Integrating into a user's branch, publishing, tracker updates and deployment need their own authorization. Recheck changes to tested inputs.
+
+## Independent review
+
+Give the reviewer the brief, access to the named review checkout and applicable decisions. Withhold worker conversations and proposed justifications. Compare the exact base and candidate with Git. On the final wave also compare the original revision to the entire candidate. Inspect relevant code outside the diff. For each task try a concrete counterexample, check downstream and failure effects, look for weakened assertions, and name any missing evidence. Do not edit, publish, delegate further or approve deployment.
+
+Use a separate authorized session or fresh read-only subagent. In Claude Code, when supported, use [local review](https://code.claude.com/docs/en/code-review-local) on the explicit commit range `/code-review BASE..CANDIDATE` without edit or posting flags. In Codex use a separate reviewer with the same brief and range. Check actual revision coverage and context isolation. A host command that cannot read the range or access the requirements is insufficient. Never assume independence from the command name. Treat native findings as input to the review. A quiet tool is not an approval.
+
+For an explicitly requested evaluation of the reviewer itself, check whether Claude Code offers [`/eval-builder`](https://code.claude.com/docs/en/eval-builder) and whether history access, telemetry and usage are permitted. Compare known defects with healthy changes, including held-out cases. Keep this outside the delivery loop. Never alter host settings or publish evaluation data. If unavailable, use a manual comparison on approved fixtures.
+
+Return the candidate SHA and one row per current task. The lead pipes the reviewer's JSON unchanged to `phase review CANDIDATE --reviewer SESSION` from the lead checkout. Use a non-sensitive session label and the actual full SHA. Evidence is one printable line of at most 600 characters per task. The host attests to independence and truthful evidence. Forge enforces the declared verdicts and revision.
+
+```json
+{"candidate":"FULL_SHA","tasks":{"T5":{"verdict":"REVISE","evidence":"Denied export still schedules delivery when policy lookup times out.","cases":["Export.outage"]}}}
+```
+
+| Verdict | Effect |
+| --- | --- |
+| `PASS` | Include evidence of the observable outcome. Only unanimous passes unlock acceptance (exit 0). |
+| `REVISE` | Include the confirmed defect and a nonempty `cases` list of regression IDs. Repair is required (exit 1). |
+| `BLOCKED` | Describe what prevents a decision or safe check. Stops the whole wave even if another task needs repair (exit 2). Escalate and abort before restarting. |
+
+Only `REVISE` accepts `cases`. For a shared defect assign the regression to its owner. Inspect `phase status` after interruption. Invalid input is an error, never permission to proceed.
+
+On `revise`, stop all sessions and use `phase retry WAVE --stopped` once. The new packet includes the rejected candidate, the task's finding and required cases. Inspect and recover useful work from the rejected revision into the assigned scope. Reproduce the regression against that revision in isolation, fix it and check a valid neighbor. Collect, rerun the gate, and obtain a fresh review from a different session. An unchanged rejected tree, missing test evidence or second repair attempt cannot advance. Escalate any remaining gaps. A late peer finding invalidates approval. Reconcile it before requesting review again. Read `phase status --full` to recover rejected verdicts and case IDs after a restart.
 
 ## Verification across workers
 
@@ -81,6 +117,6 @@ Reconcile the conflict and preview a revised graph. Pipe it to `phase replan OLD
 
 From the lead checkout, use `phase status` for stage, task IDs, counts, blockers and next action. Use `phase status --packet T02` for one current assignment during editing. Check the wave ID and live sessions before resuming. Use `phase status --full` for scheduling diagnostics, current events, accepted revisions and available packets or evidence. Commands that return a run summary also accept `--full` to restore the earlier response format. Preview and order already include diagnostics.
 
-Reconcile active sessions and files before resuming. On rejection, timeout or interruption stop all sessions first. `phase retry WAVE --stopped` provisions fresh directories from the last accepted base once. Preserve useful edits for inspection. Stale bases, exhausted budgets or a second failure require escalation. `phase abort RUN --stopped` releases the run without deleting work. An interrupted setup may require aborting and previewing again.
+Reconcile active sessions and files before resuming. For a repairable defect, timeout or interruption stop all sessions first. `phase retry WAVE --stopped` provisions fresh directories from the last accepted base once. Preserve useful edits for inspection. Stale bases, exhausted budgets or a second failure require escalation. `phase abort RUN --stopped` releases the run without deleting work. An interrupted setup may require aborting and previewing again.
 
 Worktrees share Git metadata and machine resources. Use a trusted repository and host sandbox. Ownership checks restrict collected non-ignored edits, not filesystem access. Review ignored files, hooks, test drivers, secrets and generated outputs separately. Local state lives in `.forge/local/wave.json` and worktrees under `.forge/local/runs/`. Only one active run per shared Git directory. Separate clones require external coordination. Before cleanup preserve the final commit on an authorized branch and reconcile uncommitted worker edits. Inspect `git worktree list` and remove only confirmed disposable worktrees. Never force cleanup automatically.

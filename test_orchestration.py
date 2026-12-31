@@ -1,6 +1,7 @@
 """Exercise the installed phase workflow in disposable Git worktrees."""
 
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -103,7 +104,206 @@ class Phase(unittest.TestCase):
         return self.phase("collect", state["wave"], "--stopped")["candidate"]
 
     def accept(self, sha, findings, blocked=None):
-        return self.phase("accept", sha, "--reviewer", "fixture", data=findings, blocked=blocked)
+        tasks = {task: dict(verdict="PASS", evidence=note) for task, note in findings.items()}
+        self.phase(
+            "review",
+            sha,
+            "--reviewer",
+            "fixture-" + sha,
+            data=dict(candidate=sha, tasks=tasks),
+            blocked=blocked,
+        )
+        if not blocked:
+            return self.phase("accept", sha)
+
+    def verdict(self, sha, reviewer, tasks, expected):
+        run = subprocess.run(
+            [
+                sys.executable,
+                "-B",
+                ".forge/orchestration.py",
+                "review",
+                sha,
+                "--reviewer",
+                reviewer,
+            ],
+            cwd=self.root,
+            input=json.dumps(dict(candidate=sha, tasks=tasks)),
+            text=True,
+            capture_output=True,
+            timeout=30,
+        )
+        self.assertEqual(run.returncode, expected, run.stdout + run.stderr)
+        return json.loads(run.stdout)
+
+    def test_single_task_repair_needs_regression_and_fresh_review(self):
+        example = KIT / "examples/retries"
+        for source in example.iterdir():
+            if source.is_file():
+                shutil.copyfile(source, self.root / source.name)
+        for name in ("gate.json", "checks.json", "verify.md"):
+            shutil.copyfile(example / name, self.store / name)
+        with (self.root / "PLAN.md").open("a") as plan:
+            plan.write("\n## T1 Preserve all 40 characters of each distinct receipt ID.\n")
+        self.call("git", "add", ".")
+        self.call("git", "commit", "-qm", "Synthetic receipt task")
+        case = "test_points.Journey.test_distinct_receipts"
+        state = self.launch(dict(cap=2, tasks={"T1": {"write": ["cli.py", "test_points.py"]}}))
+        original = (example / "cli.py").read_text()
+        faulty = original.replace("Award(args.event,", "Award(args.event[:39],")
+        (Path(state["packets"]["T1"]["path"]) / "cli.py").write_text(faulty)
+        old = self.phase("collect", state["wave"], "--stopped")["candidate"]
+        self.phase("brief", old, blocked="gate first")
+        initial = self.phase("verify", old, "--execute")
+        self.assertNotIn(case, initial["evidence"]["cases"])
+        brief = self.phase("brief", old)
+        self.assertEqual(brief["candidate"], old)
+        self.assertEqual(brief["base"], state["origin"])
+        self.assertTrue(brief["final"])
+        self.assertEqual(brief["tasks"]["T1"]["context"], state["packets"]["T1"]["context"])
+        self.assertNotIn("packets", brief)
+        self.assertNotIn("evidence", brief)
+        self.phase("accept", old, blocked="independent review")
+        defect = dict(verdict="REVISE", evidence="Two receipts can collapse into one", cases=[case])
+        decision = self.verdict(old, "first", {"T1": defect}, 1)
+        self.assertEqual(decision["stage"], "revise")
+        self.phase("accept", old, blocked="requires repair")
+        self.phase("verify", old, "--execute", blocked="requires repair")
+        self.accept(old, {"T1": "overrule"}, "requires repair")
+        retry = self.phase("retry", state["wave"], "--stopped")
+        packet = retry["packets"]["T1"]
+        self.assertEqual(packet["cases"], [case])
+        self.assertEqual(packet["repair"]["candidate"], old)
+        path = Path(packet["path"])
+        (path / "cli.py").write_text(faulty)
+        self.phase("collect", retry["wave"], "--stopped", blocked="Unchanged rejected tree")
+        regression = """    def test_distinct_receipts(self):
+        with tempfile.TemporaryDirectory() as folder:
+            def total(suffix):
+                receipt = "r" * 39 + suffix
+                raw = subprocess.check_output(
+                    [sys.executable, "-B", "cli.py", str(Path(folder) / "db"), receipt, "7"],
+                    timeout=10,
+                )
+                return json.loads(raw)["total"]
+            self.assertEqual([total("a"), total("a"), total("b")], [7, 7, 14])
+
+"""
+        tests = path / "test_points.py"
+        tests.write_text(
+            tests.read_text().replace("    def test_retry(", regression + "    def test_retry(")
+        )
+        red = subprocess.run(
+            [sys.executable, "-B", "-m", "unittest", case],
+            cwd=path,
+            timeout=15,
+            text=True,
+            capture_output=True,
+        )
+        self.assertEqual(red.returncode, 1, red.stderr)
+        self.assertIn("[7, 7, 7] != [7, 7, 14]", red.stderr)
+        (path / "cli.py").write_text(original)
+        new = self.phase("collect", retry["wave"], "--stopped")["candidate"]
+        self.phase("retry", retry["wave"], "--stopped", blocked="Repair limit")
+        checked = self.phase("verify", new, "--execute")
+        self.assertIn(case, checked["evidence"]["cases"])
+        self.assertNotIn("repair", self.phase("brief", new)["tasks"]["T1"])
+        self.phase("accept", new, blocked="independent review")
+        passed = {"T1": dict(verdict="PASS", evidence="Totals 7, 7, 14 for receipts A, A, B")}
+        self.phase(
+            "review",
+            new,
+            "--reviewer",
+            "second",
+            data=dict(candidate=old, tasks=passed),
+            blocked="exact current",
+        )
+        self.phase(
+            "review",
+            new,
+            "--reviewer",
+            "first",
+            data=dict(candidate=new, tasks=passed),
+            blocked="fresh",
+        )
+        self.assertEqual(self.verdict(new, "second", passed, 0)["stage"], "approved")
+        self.phase("accept", old, blocked="current candidate")
+        self.assertEqual(self.phase("accept", new)["stage"], "complete")
+
+    def test_mixed_blocker_cannot_be_overridden_or_retried(self):
+        state = self.start()
+        sha = self.edit(state, 2, 3)
+        self.phase("verify", sha, "--execute")
+        ok = dict(verdict="PASS", evidence="Observed")
+        for bad in [
+            "BLOCKED: do not accept",
+            dict(ok, verdict="YES"),
+            dict(ok, evidence=" "),
+            dict(ok, verdict="REVISE", cases=[]),
+            dict(ok, cases=["extra"]),
+        ]:
+            self.phase(
+                "review",
+                sha,
+                "--reviewer",
+                "one",
+                data=dict(candidate=sha, tasks={"T1": ok, "T2": bad}),
+                blocked="Blocked:",
+            )
+        self.phase(
+            "accept",
+            sha,
+            "--reviewer",
+            "old",
+            data={"T1": "yes", "T2": "BLOCKED"},
+            blocked="unrecognized",
+        )
+        tasks = {"T1": ok, "T2": dict(verdict="BLOCKED", evidence="Decision missing")}
+        self.assertEqual(self.verdict(sha, "one", tasks, 2)["stage"], "blocked")
+        self.phase("accept", sha, blocked="Review blocked")
+        self.phase("verify", sha, "--execute", blocked="Review blocked")
+        self.phase("retry", state["wave"], "--stopped", blocked="Review blocked")
+        self.accept(sha, {"T1": "ok", "T2": "ok"}, "Review blocked")
+        self.assertEqual(self.phase("status")["counts"]["accepted"], 0)
+        self.phase("abort", state["run"], "--stopped")
+
+    def test_missing_reviewer_case_cannot_disappear_during_retry(self):
+        state = self.start()
+        sha = self.edit(state, 2, 2)
+        self.phase("verify", sha, "--execute")
+        tasks = {
+            "T1": dict(verdict="PASS", evidence="Observed"),
+            "T2": dict(verdict="REVISE", evidence="Check outage", cases=["absent"]),
+        }
+        self.verdict(sha, "one", tasks, 1)
+        retry = self.phase("retry", state["wave"], "--stopped")
+        self.assertNotIn("repair", retry["packets"]["T1"])
+        updated = self.edit(retry, 2, 3)
+        self.phase("verify", updated, "--execute", blocked="gate failed")
+        self.phase("accept", updated, blocked="independent review")
+        self.assertEqual(self.phase("status")["counts"]["accepted"], 0)
+
+    def test_late_peer_event_disarms_approval(self):
+        state = self.launch({**SPEC, "peer": True})
+        sha = self.edit(state, 2, 3)
+        self.phase("verify", sha, "--execute")
+        tasks = {k: dict(verdict="PASS", evidence="Observed") for k in ("T1", "T2")}
+        self.verdict(sha, "one", tasks, 0)
+        self.peer(
+            state,
+            "T1",
+            "signal",
+            dict(type="finding", to=["T2"], summary="New concern", evidence="a:1"),
+        )
+        self.phase("accept", sha, blocked="independent review")
+        self.verdict(sha, "two", tasks, 0)
+        self.peer(
+            state,
+            "T1",
+            "signal",
+            dict(type="blocked", to=["T2"], summary="Dependency changed", evidence="a:1"),
+        )
+        self.phase("accept", sha, blocked="Stale wave")
 
     def test_preview_is_read_only_and_validates_dag(self):
         self.assertEqual(self.phase("preview", data=SPEC)["waves"], [["T1", "T2"], ["T3"]])

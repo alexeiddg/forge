@@ -119,3 +119,11 @@ Use a clean, disposable copy per variant. Freeze the real outcome contract and k
 3. Include a valid neighboring change. A test that fails for both the fault and the valid change may be brittle. For example, compare an extra diagnostic containing a synthetic private marker with a harmless diagnostic.
 4. Add the narrowest regression for a survivor. Report the repaired result separately. Use fresh cases for the next comparison.
 5. Track escaped regressions, rollbacks, meaningful user impact, false alarms, elapsed time and cost per accepted change when those signals exist. A synthetic score cannot predict deployment failure rates.
+
+## Evaluate the reviewer
+
+Run this separately from delivery, only when authorized. Compare the same reviewer setup against known historical defects and comparable healthy changes. Hide the fix and expected result from the reviewer. Count material misses, noisy comments, spend and interventions. Keep examples aside for a final comparison. Promote repeatable defects to application regression tests first.
+
+In Claude Code, [`/eval-builder`](https://code.claude.com/docs/en/eval-builder) can replay historical changes against local `/code-review` and measure proposed `REVIEW.md` rules. Check host eligibility, repository history, confidentiality and usage limits first. Never enable telemetry, change credentials, send incident data or publish evaluation files to make it work. Review any proposed rule and its effect on held-out cases before adopting it. This is optional maintenance, never an application gate or a bootstrap step.
+
+For a portable trial, use disposable copies of `examples/retries`. Ask the reviewer to assess a CLI change that must preserve distinct 40-character receipt IDs. Compare a harmless change to keyword arguments with a variant that shortens IDs to 39 characters. Run separately and keep the labels private. Two IDs sharing their first 39 characters, called in order A, A, B for seven points each, must yield totals 7, 7, 14. Expect a specific regression requirement on the faulty variant and no false alarm on the healthy one. Recheck the repair independently. A scripted verdict exercises the runner only. Score real reviewers separately.

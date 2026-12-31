@@ -13,4 +13,4 @@ Before choosing a design or editing, recover project constraints from the task c
 
 For plan or mode settings see `.forge/project.json`. Follow `.forge/sdd.md` and `.forge/formal.md` independently only when selected. See `.forge/modes.md` for changes and `.forge/bootstrap.md` for setup.
 
-On resume reconcile the current diff and decision with `python3 .forge/forge.py resume` or the shared plan. For a task excerpt try `context T5`. For authorized local handoff use `save --task TASK --result RESULT --next NEXT`. Use the same optional `--stream NAME`. Exclude sensitive data. Delegate only when requested. For assisted work, parallel phases or orchestration previews, follow `.forge/orchestration.md`.
+On resume reconcile the current diff and decision with `python3 .forge/forge.py resume` or the shared plan. For a task excerpt try `context T5`. For authorized local handoff use `save --task TASK --result RESULT --next NEXT`. Use the same optional `--stream NAME`. Exclude sensitive data. Delegate only when requested. For implementation with independent review (even one task), assisted work, parallel phases or orchestration previews, follow `.forge/orchestration.md`.
