@@ -16,6 +16,9 @@
     "Invalid award accepted": [
       "test_points.Journey.test_input_contract"
     ],
+    "Distinct valid receipt IDs lose credit": [
+      "test_points.Journey.test_receipt_boundaries"
+    ],
     "Replays diverge from reference": [
       "test_points.Journey.test_generated_schedules"
     ],

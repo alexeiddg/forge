@@ -8,6 +8,8 @@ One credit per purchase even after interruption or retry. Reject conflicting reu
 
 “Points doubled after retry” → lost response after commit. See PLAN.md M1. Run `journey` in the project root. One temporary database per journey. Expect no response, then 7 on retry, rejection of a conflicting amount and 10 after a second award. Inspect the assertion and process exits. Files are cleaned by the test.
 
+The ledger accepts a 40-character ID. It must count both “ab” and “a-b” even for identical amounts, then ignore an exact retry. The gate exercises this separately from the generated numeric IDs.
+
 “For different event orders” → `schedules` compares SQLite with an independent dictionary after every step. Replay a failing seed in `test_points.py`. This models sequential operations. No distributed concurrency or real crash is covered.
 
 “Retry succeeded but the balance is short” → `interruption` aborts the total update after the ledger attempts to write the event key. The retry arrives through the CLI on another connection. Expect seven points exactly once. A temporary SQLite trigger injects a statement failure. This exercises rollback under an exception. Power loss and distributed recovery remain untested.

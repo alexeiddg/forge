@@ -97,7 +97,21 @@ def exercise(root, formal):
     for name in ("suite", "journey", "schedules"):
         report = json.loads((store / f"local/checks/{name}.json").read_text())
         require(report["result"] == "command-passed", report)
-    print("Both layouts, boundary check, six tests and 1,500 generated operations passed")
+    print("Both layouts, boundary check, seven tests and 1,500 generated operations passed")
+    # Replay the two input mistakes missed by the numeric schedules, plus a good refactor.
+    for old, new, failure in [
+        ("{1,40}", "{1,39}", "invalid event"),
+        ("award.event,", 'award.event.replace("-", ""),', "14 != 21"),
+        ("inserted == 1", "inserted > 0", None),
+    ]:
+        require(old in source, "Review changed ledger fixture")
+        (root / "points.py").write_text(source.replace(old, new))
+        result = invoke(root, tool, "gate", "--execute", rc=1 if failure else 0)
+        if failure:
+            require("test_receipt_boundaries" in result and failure in result, result)
+    (root / "points.py").write_text(source)
+    invoke(root, tool, "gate", "--execute")
+    print("Boundary regression caught shortened and collapsed IDs and passed both valid variants")
     cli = root / "cli.py"
     clean = cli.read_text()
     anchor = "    args = p.parse_args()"

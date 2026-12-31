@@ -87,6 +87,12 @@ class Journey(unittest.TestCase):
             with self.assertRaises(ValueError):
                 Award(bad, 5)
 
+    def test_receipt_boundaries(self):
+        with closing(Ledger(":memory:")) as ledger:
+            for event, total in [("x" * 40, 7), ("ab", 14), ("a-b", 21), ("ab", 21)]:
+                self.assertEqual(ledger.apply(Award(event, 7)), total)
+                ledger.audit()
+
     def test_generated_schedules(self):
         for seed in range(20):
             with self.subTest(seed=seed), closing(Ledger(":memory:")) as ledger:
