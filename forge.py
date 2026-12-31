@@ -7,16 +7,18 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import shutil
 import signal
 import subprocess
 import sys
 import tempfile
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 STORE = Path(__file__).resolve().parent
 ROOT = STORE.parent
@@ -45,6 +47,33 @@ def local(name: str) -> Path:
     path = safe(".forge/" + name)
     require(not path.exists() or path.is_file(), f"Expected regular file: {name}")
     return path
+
+
+@contextmanager
+def file_lock(path: Path, owner: str, retries: int = 0) -> Iterator[None]:
+    """Cooperate across CLI processes. Closing the file releases even on interruption."""
+    require(not path.is_symlink(), "Expected local lock file")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a+b") as lock:
+        for attempt in range(retries + 1):
+            try:
+                if sys.platform == "win32":
+                    import msvcrt
+
+                    lock.seek(0)
+                    msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except (BlockingIOError, PermissionError):
+                if attempt == retries:
+                    raise ValueError(
+                        f"{owner} busy. Retry this command before continuing."
+                    ) from None
+                time.sleep(0.05)
+        yield
 
 
 def write(name: str, text: str) -> None:
@@ -433,7 +462,8 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
     slot = "local/gate.json"
     if args.execute:
         # An interrupted or blocked retry must not leave yesterday's success visible.
-        write(slot, '{"result":"incomplete"}\n')
+        execution_id = secrets.token_hex(16)
+        write(slot, json.dumps(dict(result="incomplete", execution_id=execution_id)))
     spec = load("gate.json")
     fields = {"check", "required", "inputs"}
     require(fields <= set(spec) <= fields | {"format", "decisions"}, "Invalid gate fields")
@@ -468,7 +498,13 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
         state = "changed" if last.get("plan") != plan else "unchanged"
         if plan is not None and "sha256" not in plan:
             state = "unavailable"
-        passed = current and last.get("result") == "passed" and last.get("cases") == required
+        reconsider = not aligned or state != "unchanged" or bool(last.get("review_intent"))
+        passed = (
+            current
+            and bool(last.get("execution_id"))
+            and last.get("result") == "passed"
+            and last.get("cases") == required
+        )
         emit(
             dict(
                 last=last,
@@ -476,9 +512,11 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
                 decisions_match=aligned,
                 plan_state=state,
                 execution_current=passed,
-                review_intent=not aligned or state != "unchanged",
+                review_intent=reconsider,
             )
         )
+        if args.strict and reconsider:
+            return 1
         return 0 if passed and aligned and state != "unavailable" else 1
     require(plan is None or "sha256" in plan, "Linked plan unavailable")
     emit(
@@ -496,8 +534,10 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
         return 0
     with tempfile.TemporaryDirectory() as tmp:
         report = Path(tmp) / ("cases.xml" if fmt == "junit" else "cases.json")
+        phase = os.environ.pop("FORGE_PHASE_ATTEMPT", None)
         outcome, rc = check.run(report)
         record: dict[str, Any] = dict(
+            execution_id=execution_id,
             result=outcome.value,
             exit=rc,
             sha256=before,
@@ -505,6 +545,8 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
             plan=plan,
             time=int(time.time()),
         )
+        if phase and re.fullmatch("[0-9a-f]{32}", phase):
+            record["phase_attempt"] = phase
         if outcome == Outcome.OK:
             results = evidence.report(report, fmt, unique)
             missing = [case for case in required if results.get(case) != "passed"]
@@ -590,6 +632,9 @@ def main() -> int:
         action="append",
         help="Also require this observed case ID. Repeat for more.",
     )
+    strict.add_argument(
+        "--strict", action="store_true", help="Fail status on unresolved intent drift"
+    )
     choice = strict.add_mutually_exclusive_group()
     choice.add_argument(
         "--execute", action="store_true", help="Run and replace local gate evidence"
@@ -619,6 +664,10 @@ def main() -> int:
         emit(task_context(data, args.task))
         return 0
     if args.op == "gate":
+        require(not args.strict or args.status, "Use --strict with --status")
+        if args.execute:
+            with file_lock(local("local/gate.lock"), "Gate"):
+                return gate(args, data)
         return gate(args, data)
     if args.op == "map":
         sys.dont_write_bytecode = True

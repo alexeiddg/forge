@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -103,6 +104,9 @@ class Phase(unittest.TestCase):
             (Path(state["packets"][task]["path"]) / name).write_text(str(value))
         return self.phase("collect", state["wave"], "--stopped")["candidate"]
 
+    def response(self, sha, tasks):
+        return dict(candidate=sha, tasks=tasks, review_id=self.phase("brief", sha)["review_id"])
+
     def accept(self, sha, findings, blocked=None):
         tasks = {task: dict(verdict="PASS", evidence=note) for task, note in findings.items()}
         self.phase(
@@ -110,7 +114,11 @@ class Phase(unittest.TestCase):
             sha,
             "--reviewer",
             "fixture-" + sha,
-            data=dict(candidate=sha, tasks=tasks),
+            data=(
+                self.response(sha, tasks)
+                if blocked in (None, "per task")
+                else dict(candidate=sha, tasks=tasks)
+            ),
             blocked=blocked,
         )
         if not blocked:
@@ -128,7 +136,7 @@ class Phase(unittest.TestCase):
                 reviewer,
             ],
             cwd=self.root,
-            input=json.dumps(dict(candidate=sha, tasks=tasks)),
+            input=json.dumps(self.response(sha, tasks)),
             text=True,
             capture_output=True,
             timeout=30,
@@ -160,7 +168,11 @@ class Phase(unittest.TestCase):
         self.assertEqual(brief["candidate"], old)
         self.assertEqual(brief["base"], state["origin"])
         self.assertTrue(brief["final"])
-        self.assertEqual(brief["tasks"]["T1"]["context"], state["packets"]["T1"]["context"])
+        self.assertNotIn("quality", brief["tasks"]["T1"]["context"])
+        self.assertEqual(
+            dict(brief["tasks"]["T1"]["context"], quality=brief["quality"]),
+            state["packets"]["T1"]["context"],
+        )
         self.assertNotIn("packets", brief)
         self.assertNotIn("evidence", brief)
         self.phase("accept", old, blocked="independent review")
@@ -223,9 +235,35 @@ class Phase(unittest.TestCase):
             new,
             "--reviewer",
             "first",
-            data=dict(candidate=new, tasks=passed),
+            data=self.response(new, passed),
             blocked="fresh",
         )
+        self.assertEqual(
+            self.phase("brief", new)["repairs"]["T1"], dict(candidate=old, cases=[case])
+        )
+        for incomplete in [
+            None,
+            {},
+            {case: dict(before="7", after="14")},
+            {case: dict(before=" ", after="14", neighbor="7")},
+        ]:
+            if incomplete is not None:
+                passed["T1"]["regressions"] = incomplete
+            self.phase(
+                "review",
+                new,
+                "--reviewer",
+                "second",
+                data=self.response(new, passed),
+                blocked="Blocked:",
+            )
+        passed["T1"]["regressions"] = {
+            case: dict(
+                before="B left total at 7",
+                after="B raised total to 14",
+                neighbor="Retry A still gives 7",
+            )
+        }
         self.assertEqual(self.verdict(new, "second", passed, 0)["stage"], "approved")
         self.phase("accept", old, blocked="current candidate")
         self.assertEqual(self.phase("accept", new)["stage"], "complete")
@@ -247,7 +285,7 @@ class Phase(unittest.TestCase):
                 sha,
                 "--reviewer",
                 "one",
-                data=dict(candidate=sha, tasks={"T1": ok, "T2": bad}),
+                data=self.response(sha, {"T1": ok, "T2": bad}),
                 blocked="Blocked:",
             )
         self.phase(
@@ -288,21 +326,147 @@ class Phase(unittest.TestCase):
         sha = self.edit(state, 2, 3)
         self.phase("verify", sha, "--execute")
         tasks = {k: dict(verdict="PASS", evidence="Observed") for k in ("T1", "T2")}
-        self.verdict(sha, "one", tasks, 0)
-        self.peer(
-            state,
-            "T1",
-            "signal",
-            dict(type="finding", to=["T2"], summary="New concern", evidence="a:1"),
-        )
+        args = ("review", sha, "--reviewer", "one")
+        stale = self.response(sha, tasks)
+        finding = dict(type="finding", to=["T2"], summary="New concern", evidence="a:1")
+        self.peer(state, "T1", "signal", finding)
+        self.phase(*args, data=stale, blocked="stale review ID")
+        brief = self.phase("brief", sha)
+        self.assertEqual(brief["untrusted_findings"], [dict(to=["T2"], source="a:1")])
+        self.assertNotIn("New concern", json.dumps(brief))
+        self.assertIn("quality", brief)
+        self.assertTrue(all("quality" not in t["context"] for t in brief["tasks"].values()))
+        valid = dict(stale, review_id=brief["review_id"])
+        self.phase(*args, data=valid)
+        self.peer(state, "T1", "signal", finding)
+        self.assertEqual(self.phase("status")["stage"], "approved")
+        self.peer(state, "T1", "signal", dict(finding, evidence="a:2"))
         self.phase("accept", sha, blocked="independent review")
+        self.phase(*args, data=valid, blocked="stale review ID")
         self.verdict(sha, "two", tasks, 0)
-        self.peer(
-            state,
-            "T1",
-            "signal",
-            dict(type="blocked", to=["T2"], summary="Dependency changed", evidence="a:1"),
+        self.peer(state, "T1", "signal", dict(finding, type="blocked"))
+        self.phase("accept", sha, blocked="Stale wave")
+
+    def test_review_expires_on_same_commit_with_new_case_or_new_execution(self):
+        state = self.launch(dict(cap=2, tasks={"T1": {"write": ["a"]}}))
+        (Path(state["packets"]["T1"]["path"]) / "a").write_text("2")
+        sha = self.phase("collect", state["wave"], "--stopped")["candidate"]
+        tasks = {"T1": dict(verdict="PASS", evidence="Total 3")}
+        args = ("review", sha, "--reviewer", "one")
+        self.phase("verify", sha, "--execute")
+        self.phase(*args, data=dict(candidate=sha, tasks=tasks), blocked="review ID")
+        old = self.response(sha, tasks)
+        self.phase("verify", sha, "--execute", "--require-case", "T1", "extra")
+        self.phase(*args, data=old, blocked="stale review ID")
+        updated = self.response(sha, tasks)
+        self.phase(*args, data=updated)
+        self.phase("verify", sha, "--execute")
+        self.phase(*args, data=updated, blocked="stale review ID")
+        self.assertEqual(self.accept(sha, {"T1": "3, extra checked"})["stage"], "complete")
+
+    def test_declared_local_change_and_newer_gate_invalidate_approval(self):
+        driver = DRIVER.replace(
+            "sum(values)<=5", 'sum(values)<=int(Path(".forge/local/limit").read_text())'
         )
+        (self.root / "check.py").write_text(driver)
+        gate = self.store / "gate.json"
+        spec = json.loads(gate.read_text())
+        spec["inputs"].append(".forge/local/limit")
+        gate.write_text(json.dumps(spec))
+        self.call("git", "commit", "-qam", "Declare local threshold")
+        state = self.launch(dict(cap=3, tasks={k: SPEC["tasks"][k] for k in ["T1", "T2"]}))
+        sha = self.edit(state, 2, 2)
+        path = self.store / "local/runs" / state["wave"] / "review"
+        limit = path / ".forge/local/limit"
+        limit.parent.mkdir(parents=True, exist_ok=True)
+        tasks = {k: dict(verdict="PASS", evidence="Total 4") for k in ["T1", "T2"]}
+        for change in ("input", "rerun", "missing", "incomplete"):
+            limit.write_text("5")
+            self.phase("verify", sha, "--execute")
+            self.verdict(sha, "one", tasks, 0)
+            slot = limit.with_name("gate.json")
+            if change == "input":
+                limit.write_text("3")
+            elif change == "rerun":
+                self.call(sys.executable, "-B", ".forge/forge.py", "gate", "--execute", root=path)
+            elif change == "missing":
+                slot.unlink()
+            else:
+                slot.write_text('{"result":"incomplete"}')
+            self.phase("accept", sha, blocked="Evidence changed")
+            self.assertEqual(self.phase("status")["stage"], "review")
+        result = self.phase("verify", sha, "--execute")
+        self.assertEqual(result["attempt"], 1)
+        self.verdict(sha, "one", tasks, 0)
+        self.assertEqual(self.phase("accept", sha)["stage"], "complete")
+
+    def test_solo_review_detects_failed_out_of_band_rerun(self):
+        (self.root / "check.py").write_text(
+            DRIVER.replace(
+                "sum(values)<=5", 'sum(values)<=5 and not Path(".forge/local/outage").exists()'
+            )
+        )
+        self.call("git", "commit", "-qam", "Simulate dependency outage")
+        state = self.launch(dict(cap=2, tasks={"T1": {"write": ["a"]}}))
+        (Path(state["packets"]["T1"]["path"]) / "a").write_text("2")
+        sha = self.phase("collect", state["wave"], "--stopped")["candidate"]
+        path = Path(self.phase("verify", sha, "--execute")["review"])
+        self.verdict(sha, "one", {"T1": dict(verdict="PASS", evidence="Total 3")}, 0)
+        (path / ".forge/local/outage").touch()
+        check = subprocess.run(
+            [sys.executable, "-B", ".forge/forge.py", "gate", "--execute"],
+            cwd=path,
+            capture_output=True,
+            timeout=15,
+        )
+        self.assertEqual(check.returncode, 1)
+        self.phase("accept", sha, blocked="Evidence changed")
+        self.assertEqual(self.phase("status")["counts"]["accepted"], 0)
+
+    def test_blocker_during_gate_prevents_late_pass(self):
+        driver = """import time
+from pathlib import Path
+Path(".forge/local/started").touch()
+while not Path(".forge/local/resume").exists():
+    time.sleep(.02)
+"""
+        (self.root / "check.py").write_text(driver + DRIVER)
+        self.call("git", "commit", "-qam", "Pause check")
+        state = self.start()
+        sha = self.edit(state, 2, 2)
+        path = self.store / "local/runs" / state["wave"] / "review"
+        args = [sys.executable, "-B", ".forge/orchestration.py", "verify", sha, "--execute"]
+        with subprocess.Popen(
+            args, cwd=self.root, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+        ) as proc:
+            try:
+                deadline = time.monotonic() + 6
+                while not (path / ".forge/local/started").exists():
+                    self.assertLess(time.monotonic(), deadline)
+                    time.sleep(0.02)
+                self.assertEqual(self.phase("status")["stage"], "verifying")
+                self.call(
+                    sys.executable,
+                    "-B",
+                    ".forge/forge.py",
+                    "gate",
+                    "--execute",
+                    root=path,
+                    blocked="Gate busy",
+                )
+                event = dict(type="blocked", to=["T2"], summary="Unexpected unit", evidence="a:1")
+                self.assertEqual(
+                    self.phase("signal", state["wave"], "T1", data=event)["stage"], "stale"
+                )
+            finally:
+                (path / ".forge/local/resume").touch()
+                _, err = proc.communicate(timeout=15)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("superseded", err)
+        self.assertEqual(
+            json.loads((path / ".forge/local/gate.json").read_text())["result"], "passed"
+        )
+        self.assertEqual(self.phase("status")["stage"], "stale")
         self.phase("accept", sha, blocked="Stale wave")
 
     def test_preview_is_read_only_and_validates_dag(self):
