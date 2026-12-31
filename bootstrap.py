@@ -255,6 +255,11 @@ def main():
             "\nPlan candidates:",
             plans,
         )
+        print(
+            "Agent preflight: inspect this session's allowed messaging tools and report "
+            "direct, lead relay or inbox only. Delivery is untested until a peer receives a notice. "
+            "See BOOTSTRAP.md. Do not start agents during setup."
+        )
         for path in pending:
             print(
                 "Append pointer:" if path.exists() else "Create:",

@@ -157,7 +157,7 @@ def checkout(path: Path, sha: str) -> None:
 def dispatch(state: Data) -> None:
     state["wave"] = secrets.token_hex(8)
     state["packets"] = {}
-    for key in ("candidate", "evidence"):
+    for key in ("candidate", "evidence", "receipts"):
         state.pop(key, None)
     record(state, "preparing")
     for name in state["waves"][len(state["accepted"])]:
@@ -180,6 +180,10 @@ def dispatch(state: Data) -> None:
             }
         if state.get("peer"):
             state["packets"][name]["lead_cli"] = str(STORE / "orchestration.py")
+            state["packets"][name]["handoff"] = (
+                "Check live messaging permissions. After signal, send only returned notices "
+                "to mapped active workers. Acknowledge on inbox read. See .forge/orchestration.md#native-notifications."
+            )
             state["packets"][name]["inbox"] = inbox(state, name)
     record(state, "editing")
 
@@ -291,10 +295,24 @@ def exchange(args: argparse.Namespace, state: Data) -> Data:
         "Run from lead or own assigned peer worktree",
     )
     if args.op == "inbox":
+        if args.received:
+            via, token = args.received
+            require(
+                here != ROOT and via in ("direct", "relay"),
+                "Acknowledge from the recipient worktree with direct or relay",
+            )
+            item = state.get("receipts", {}).get(token)
+            require(item and item["task"] == args.task, "Unknown receipt for this task")
+            require(item["via"] in (None, via), "Receipt already recorded for another route")
+            if item["via"] is None:
+                item["via"] = via
+                record(state, state["stage"])
         return dict(stage=state["stage"], wave=state["wave"], events=inbox(state, args.task))
     require(state["stage"] != "stale", "Stale wave. Replan first.")
     events = state.setdefault("events", [])
+    editing = state["stage"] == "editing"
     event = route(state, args.task, args.payload)
+    notices = []
     if event not in events:
         if event["type"] == "finding":
             require(
@@ -302,8 +320,18 @@ def exchange(args: argparse.Namespace, state: Data) -> Data:
                 "Finding budget exhausted. Escalate material blockers.",
             )
         events.append(event)
+        # Only the host knows which assigned tasks still have a live worker.
+        if state.get("peer") and state["stage"] == "editing":
+            for task in event["to"]:
+                if task in state["packets"]:
+                    token = secrets.token_hex(12)
+                    state.setdefault("receipts", {})[token] = dict(task=task, via=None)
+                    notices.append(dict(task=task, message=f"Forge inbox {args.id} {task} {token}"))
         record(state, state["stage"])
-    return dict(stage=state["stage"], event=event)
+    result = dict(stage=state["stage"], event=event, notify=notices)
+    if here != ROOT and editing and state["stage"] == "stale":
+        result["alert_lead"] = f"Forge stale {args.id} {args.task}"
+    return result
 
 
 def replan(args: argparse.Namespace, state: Data) -> None:
@@ -352,8 +380,19 @@ def replan(args: argparse.Namespace, state: Data) -> None:
 
 
 def summary(state: Data) -> Data:
-    result = {k: v for k, v in state.items() if k not in ("tasks", "packets", "events", "ready")}
+    result = {
+        k: v
+        for k, v in state.items()
+        if k not in ("tasks", "packets", "events", "ready", "receipts")
+    }
     result["accepted"] = [a["revision"] for a in state["accepted"]]
+    if state.get("receipts"):
+        routes = [r["via"] for r in state["receipts"].values()]
+        result["notices"] = dict(
+            direct=routes.count("direct"),
+            relay=routes.count("relay"),
+            unconfirmed=routes.count(None),
+        )
     if state.get("events"):
         result["events"] = [e for e in state["events"] if e["wave"] == state["wave"]]
     if state["stage"] == "editing":
@@ -469,6 +508,13 @@ def main() -> None:
         command.add_argument("id", metavar=ident.upper())
         if op in ("signal", "inbox"):
             command.add_argument("task")
+        if op == "inbox":
+            command.add_argument(
+                "--received",
+                nargs=2,
+                metavar=("ROUTE", "TOKEN"),
+                help="Acknowledge a native notice from the recipient worktree (direct or relay)",
+            )
         if op == "replan":
             command.add_argument("--preview", required=True)
         if op in ("collect", "retry", "abort", "replan"):

@@ -6,6 +6,12 @@ Use only for requested project setup or refresh. The operator selects the applic
 
 Use a supported, patched Python 3 interpreter (tested on 3.12). Reuse that interpreter for runner commands, including after a restart. For an existing setup skip to discovery. Otherwise inspect existing instructions and local policy. From the application root preview `python3 ../forge/bootstrap.py --project . --host claude`. Substitute the actual quoted kit path and authorized host, either `claude`, `codex` or explicitly `both`. For an unambiguous existing plan add `--plan docs/master-plan.md` if needed. Check the proposed writes and repeat with `--apply` within scope. Never replace conflicting edits. In this session read the applicable installed SKILL.md directly if discovery needs a restart. Setup only seeds files.
 
+## Session messaging check
+
+During setup or refresh inspect the active session's tool inventory and permissions. Report the best permitted route in one line with delivery untested. Direct requires workers that can address each other, relay requires the lead to reach active workers, otherwise use the local inbox. If worker permissions are unknown, say so. Claude Code may expose `SendMessage` to named agents. In Codex inspect the actual messaging or follow-up tools and supported recipients. The Python installer cannot see model tools. Never infer availability from installed binaries, host selection or environment flags. Do not spawn workers, send probes, enable features or persist session IDs during bootstrap.
+
+When a peer-enabled wave is authorized, follow `.forge/orchestration.md` under Native notifications. Check again after resuming or changing sessions.
+
 ## Starting without code or a plan
 
 If the engineer wants help shaping the project, follow the installed forge skill’s

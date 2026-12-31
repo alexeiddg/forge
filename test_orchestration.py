@@ -376,3 +376,64 @@ class Phase(unittest.TestCase):
         self.phase(*args, data=event, blocked="disabled")
         self.phase(*args, data={**event, "type": "ownership_conflict"})
         self.assertEqual(self.phase("status")["stage"], "stale")
+
+    def test_native_notice_receipts_are_local_scoped_and_optional(self):
+        state = self.launch({**SPEC, "peer": True})
+        wave = state["wave"]
+        first = dict(type="finding", to=["T2", "T3"], summary="Only in the inbox", evidence="a:3")
+        response = self.peer(state, "T1", "signal", first)
+        self.assertEqual([n["task"] for n in response["notify"]], ["T2"])
+        message = response["notify"][0]["message"]
+        prefix, kind, issued, target, token = message.split()
+        self.assertEqual((prefix, kind, issued, target), ("Forge", "inbox", wave, "T2"))
+        self.assertNotIn("a:3", message)
+        self.assertNotIn(first["summary"], message)
+        self.assertFalse(self.peer(state, "T1", "signal", first)["notify"])
+        self.assertEqual(self.peer(state, "T2", "inbox")["events"], [response["event"]])
+        self.assertEqual(self.phase("status")["notices"]["unconfirmed"], 1)
+
+        def receive(who, route, receipt, blocked=None):
+            packet = state["packets"][who]
+            return self.call(
+                sys.executable,
+                "-B",
+                packet["lead_cli"],
+                "inbox",
+                wave,
+                who,
+                "--received",
+                route,
+                receipt,
+                root=packet["path"],
+                blocked=blocked,
+            )
+
+        self.phase("inbox", wave, "T2", "--received", "direct", token, blocked="recipient worktree")
+        receive("T1", "direct", token, "Unknown receipt")
+        receive("T2", "direct", "bogus", "Unknown receipt")
+        for _ in range(2):
+            self.assertEqual(
+                json.loads(receive("T2", "direct", token))["events"], [response["event"]]
+            )
+        receive("T2", "relay", token, "another route")
+        second = self.peer(state, "T1", "signal", {**first, "summary": "Another finding"})
+        receive("T2", "relay", second["notify"][0]["message"].split()[-1])
+        self.assertEqual(self.phase("status")["notices"], dict(direct=1, relay=1, unconfirmed=0))
+        self.assertNotIn(token, json.dumps(self.phase("status")))
+        retry = self.phase("retry", wave, "--stopped")
+        self.assertNotIn("notices", retry)
+        receive("T2", "direct", token, "Stale wave")
+        self.assertEqual(self.peer(retry, "T2", "inbox")["events"], [])
+        self.peer(retry, "T1", "signal", first)
+        sha = self.edit(retry, 2, 2)
+        self.assertEqual(self.phase("verify", sha, "--execute")["stage"], "verified")
+        nxt = self.accept(sha, {"T1": "2", "T2": "sum 4"})
+        self.assertEqual(nxt["packets"]["T3"]["inbox"][0]["summary"], first["summary"])
+
+    def test_native_alert_does_not_bypass_stale_barrier(self):
+        state = self.launch({**SPEC, "peer": True})
+        msg = dict(type="blocked", to=["T2"], summary="Stop work", evidence="a:1")
+        report = self.peer(state, "T1", "signal", msg)
+        self.assertEqual(report["alert_lead"], f"Forge stale {state['wave']} T1")
+        self.assertEqual(report["notify"], [])
+        self.phase("collect", state["wave"], "--stopped", blocked="Stale wave")

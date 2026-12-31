@@ -128,7 +128,9 @@ The [phase guide](docs/orchestration.md) covers Claude Code, Codex and manual se
 
 Try “Infer contract producers and consumers from the code. Preview only, then wait. Use targeted peer signals when we execute.” `python3 -B orchestration.py order` reads a proposed graph on stdin even before installation. The [example and worker commands](docs/orchestration.md#preview-first) show `provides`, `consumes`, `reads` and `hold`. Peer exchange is a separate experiment enabled with `"peer":true`. A reported invalidation blocks the whole candidate until the lead replans or aborts.
 
-To upgrade an existing pilot, finish or abort active runs first. Compare the installed copies under `.forge/` against `orchestration.py`, `coordination.py` and `docs/orchestration.md` in this kit. Install all three side by side under `.forge/`, preserving local edits. For pre-orchestration installs also compare `forge.py` and the Forge skill entry. Preview bootstrap for each installed host and review the diff before committing. Use `gate --require-case ID` to add a required test for that invocation, including with `--status` for the same set.
+At bootstrap, the agent checks session messaging permissions. In a peer-enabled wave it uses [native notifications](docs/orchestration.md#native-notifications) where available. The inbox remains authoritative. No host credentials or settings are needed by Forge.
+
+To upgrade, finish or abort active runs. Compare `BOOTSTRAP.md`, `docs/orchestration.md`, `orchestration.py` and `coordination.py` with the installed files under `.forge/` (`bootstrap.md`, `orchestration.md` and both Python modules). Preserve local edits. For pre-orchestration installs also compare `forge.py` and the Forge skill entry. Preview bootstrap for each installed host and review the diff before committing. Use `gate --require-case ID` to add a required test for that invocation, including with `--status` for the same set.
 
 ## What survives a handoff
 
