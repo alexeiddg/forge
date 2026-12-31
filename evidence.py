@@ -28,7 +28,16 @@ def cases(value: Any) -> dict[str, list[str]]:
     if not isinstance(value, dict):
         return {"required": names(value, "required case IDs")}
     names(list(value), "risk names")
-    return {risk: names(ids, f"case IDs for {risk}") for risk, ids in value.items()}
+    result = {}
+    for risk, ids in value.items():
+        if isinstance(ids, dict):
+            roles = ("normal", "adverse", "failure")
+            if set(ids) != set(roles):
+                raise ValueError(f"{risk} needs normal, adverse and failure cases")
+            # A single observed case cannot stand in for opposing outcomes.
+            ids = [case for role in roles for case in names(ids[role], f"{risk} {role} cases")]
+        result[risk] = names(ids, f"case IDs for {risk}")
+    return result
 
 
 def _matches(root: Path, pattern: str, recursive: bool) -> set[Path]:

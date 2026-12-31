@@ -177,7 +177,8 @@ def seed(root, hosts, plan=None):
         "# Project verification\n\nStatus: DRAFT — no result yet.\n\n"
         "Candidate local evidence: "
         + (", ".join(seen) or "inspect the target component")
-        + ".\n\n## Feature map\n\n"
+        + ".\n\n## Quality requirements\n\n"
+        "## Feature map\n\n"
         "- User wording and distinguishing input or entry point — pending\n"
         "- Existing check, working directory and prerequisites — pending\n"
         "- Expected effect and source of that expectation — pending\n"

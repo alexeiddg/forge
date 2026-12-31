@@ -5,7 +5,7 @@ description: Create, run or repair project checks, verification drivers and evid
 
 # Verify the claim
 
-Use the project's existing check or runbook. Choose [evidence by risk](references/evidence.md) for gaps. For a new or stale journey use [driver guidance](references/driver.md) and `.forge/bootstrap.md`.
+Recover the project's quality requirements with `python3 .forge/forge.py quality`. Use the existing checks and runbook. When fixing a confirmed defect, keep a regression, rerun affected checks and re-audit the final diff against the violated requirement. A verification request alone grants no product edits. Choose [evidence by risk](references/evidence.md) for gaps. For a new or stale journey use [driver guidance](references/driver.md) and `.forge/bootstrap.md`.
 
 Review commands and effects before authorized execution. The runner inherits permissions. Preview with `python3 .forge/forge.py run NAME` or `gate` when configured. Add `--execute` to run. Use `--record` for authorized local command metadata. `gate --status` checks past evidence against declared inputs. Review changes to intent separately.
 

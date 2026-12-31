@@ -592,6 +592,69 @@ report.write_text(json.dumps({f'case{i}':'passed' for i in range(10000)}))""",
         self.update_policy(required={"lost write": []})
         self.call("gate", "--execute", rc=2)
 
+    def test_quality_context_and_missing_outcome_after_restart(self):
+        guide = self.store / "verify.md"
+        guide.write_text("## Quality requirements\nPreserve owner scope.\n## Feature map\nOther")
+        brief = json.loads(self.call("quality"))
+        self.assertFalse(brief["configured"])
+        self.assertEqual(brief["requirements"], "Preserve owner scope.")
+        (self.root / "PLAN.md").write_text("## T1 Add export")
+        self.call("plan", "PLAN.md")
+        risk = "Only the owner can export"
+        cases = dict(normal=["own"], adverse=["foreign"], failure=["unavailable"])
+        self.install_gate(
+            """report.write_text('{"own":"passed","foreign":"passed","other":"passed"}')""",
+            required={risk: cases},
+        )
+        self.assertEqual(json.loads(self.call("quality"))["required"], {risk: cases})
+        for args in [("context", "T1"), ("resume",)]:
+            brief = json.loads(self.call(*args))["quality"]
+            self.assertEqual(brief["risks"], [risk])
+            self.assertEqual(brief["requirements"], "Preserve owner scope.")
+            self.assertNotIn("required", brief)
+        self.assertFalse((self.store / "local/gate.json").exists())
+        result = json.loads(self.call("gate", "--execute", rc=1).splitlines()[-1])
+        self.assertEqual(result["missing_outcomes"], {risk: ["failure"]})
+        self.assertEqual(result["unmatched"], ["unavailable"])
+        for bad in [
+            dict(normal=["ok"], adverse=["other"]),
+            dict(cases, failure=[]),
+            dict(cases, failure=["own"]),
+            dict(cases, exception=["another"]),
+        ]:
+            self.update_policy(required={risk: bad})
+            self.call("gate", "--execute", rc=2)
+            self.call("quality", rc=2)
+
+    def test_quality_brief_limit_never_reduces_gate_coverage(self):
+        (self.root / "PLAN.md").write_text("## T1 Save")
+        self.call("plan", "PLAN.md")
+        (self.store / "verify.md").write_text("## Quality requirements\n" + "x" * 801)
+        risks = {f"Risk {i}": ["ok"] for i in range(8)}
+        risks["Missing"] = ["no"]
+        self.install_gate("""report.write_text('{"ok":"passed"}')""", required=risks)
+        brief = json.loads(self.call("context", "T1"))["quality"]
+        self.assertEqual(brief["omitted"], 1)
+        self.assertTrue(brief["read_runbook"])
+        self.assertEqual(len(brief["requirements"]), 800)
+        self.assertEqual(json.loads(self.call("quality"))["required"], risks)
+        report = json.loads(self.call("gate", "--execute", rc=1).splitlines()[-1])
+        self.assertEqual(report["unverified_risks"], ["Missing"])
+
+    def test_requirement_changes_beyond_brief_block_reuse_without_expiring_for_notes(self):
+        guide = self.store / "verify.md"
+        original = "## Quality requirements\n" + "x" * 801
+        guide.write_text(original)
+        self.install_gate("""report.write_text('{"retry":"passed"}')""")
+        self.call("gate", "--execute")
+        guide.write_text(original + "\n## Notes\nObserved success")
+        self.call("gate", "--status")
+        guide.write_text(original + " and check recovery")
+        state = json.loads(self.call("gate", "--status", rc=1))
+        self.assertTrue(state["execution_current"])
+        self.assertTrue(state["review_intent"])
+        self.assertFalse(state["decisions_match"])
+
     def test_changed_scope_and_decision_state_are_independent(self):
         src = self.root / "src"
         src.mkdir()

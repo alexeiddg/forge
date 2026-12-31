@@ -217,6 +217,52 @@ def plan_stamp(data: dict[str, Any]) -> dict[str, str] | None:
         return dict(path=name)  # Never treat two unavailable plans as a match.
 
 
+def quality_requirements() -> str:
+    guide = local("verify.md")
+    if not guide.exists():
+        return ""
+    with guide.open(encoding="utf8") as stream:
+        for line in stream:
+            if line.rstrip() == "## Quality requirements":
+                break
+        lines = []
+        for line in stream:
+            if line.startswith(("# ", "## ")):
+                break
+            lines.append(line)
+    return "".join(lines).strip()
+
+
+def quality(*, full: bool = False) -> dict[str, Any]:
+    """Read project expectations without executing the driver or loading its reports."""
+    sys.dont_write_bytecode = True
+    import evidence
+
+    result: dict[str, Any] = {"runbook": ".forge/verify.md", "configured": False}
+    brief = quality_requirements()
+    if brief:
+        result["requirements"] = brief[:800]
+        if len(brief) > 800:
+            result["read_runbook"] = True
+    if not local("gate.json").exists():
+        return result
+    spec = load("gate.json")
+    risks = evidence.cases(spec.get("required"))
+    decisions = evidence.names(spec["decisions"], "decision paths") if "decisions" in spec else []
+    result.update(configured=True, policy=".forge/gate.json")
+    if full:
+        result.update(required=spec["required"], decisions=decisions)
+    else:
+        titles = list(risks) if isinstance(spec["required"], dict) else []
+        shown: list[str] = []
+        for title in titles[:8]:
+            if len(title) + sum(map(len, shown)) > 1200:
+                break
+            shown.append(title)
+        result.update(risks=shown, omitted=len(titles) - len(shown))
+    return result
+
+
 def task_context(data: dict[str, Any], task: str) -> dict[str, Any]:
     """Read one uniquely labelled heading, list item or table row."""
     require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", task), "Expected a task ID")
@@ -275,6 +321,7 @@ def task_context(data: dict[str, Any], task: str) -> dict[str, Any]:
         line=start + 1,
         parents=list(parents.values()),
         section=section,
+        quality=quality(),
         reminder="Check shared decisions, dependencies and current code separately.",
     )
 
@@ -282,7 +329,7 @@ def task_context(data: dict[str, Any], task: str) -> dict[str, Any]:
 def resume(slot: str, data: dict[str, Any]) -> int:
     checkpoint = local(slot)
     plan = plan_stamp(data)
-    report = dict(current=revision(), plan=plan, checkpoint=checkpoint.exists())
+    report = dict(current=revision(), plan=plan, checkpoint=checkpoint.exists(), quality=quality())
     if plan is not None and "sha256" not in plan:
         emit(
             dict(
@@ -407,7 +454,12 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
         for n in ("forge.py", "evidence.py", "gate.json", "checks.json", "project.json")
     ]
     before = evidence.fingerprint(inputs + managed, safe)
-    intent = evidence.fingerprint(decisions, safe)
+
+    def decision_stamp() -> str:
+        sources = evidence.fingerprint(decisions, safe)
+        return hashlib.sha256((sources + quality_requirements()).encode()).hexdigest()
+
+    intent = decision_stamp()
     plan = plan_stamp(data)
     if args.status:
         last = load(slot) if local(slot).exists() else {"result": "unrun"}
@@ -463,6 +515,16 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
                     for risk, ids in risks.items()
                     if any(results.get(k) != "passed" for k in ids)
                 ]
+                if isinstance(spec["required"], dict):
+                    record["missing_outcomes"] = {
+                        risk: [
+                            role
+                            for role, ids in spec["required"][risk].items()
+                            if any(results.get(k) != "passed" for k in ids)
+                        ]
+                        for risk in gaps
+                        if isinstance(spec["required"][risk], dict)
+                    }
                 record.update(
                     result="insufficient",
                     unmatched=missing,
@@ -474,7 +536,7 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
                 record.update(result="passed", cases=required, observed_count=len(results))
         if evidence.fingerprint(inputs + managed, safe) != before:
             record["result"] = "inputs-changed"
-        elif evidence.fingerprint(decisions, safe) != intent:
+        elif decision_stamp() != intent:
             record["result"] = "decisions-changed"
         if plan_stamp(profile()) != plan:
             record["review_intent"] = True
@@ -503,6 +565,10 @@ def main() -> int:
     add.add_argument("--timeout", type=int, default=120)
     add.add_argument("--replace", action="store_true")
     add.add_argument("argv", nargs="+")
+    sub.add_parser(
+        "quality",
+        help="Show project risks, required cases and decision paths without running checks",
+    )
     context = sub.add_parser("context", help="Read one bounded task section from the linked plan")
     context.add_argument("task")
     plan = sub.add_parser("plan", help="Link a master plan already written in the project")
@@ -546,6 +612,9 @@ def main() -> int:
         "Run the installed .forge/forge.py from the application.",
     )
     data = profile()
+    if args.op == "quality":
+        emit(quality(full=True))
+        return 0
     if args.op == "context":
         emit(task_context(data, args.task))
         return 0

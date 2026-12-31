@@ -19,6 +19,12 @@ If the engineer wants help shaping the project, follow the installed forge skill
 until a real behavior can run. Return here when the first implementation is in scope.
 A missing test suite does not block a requirements conversation.
 
+## Capture project quality requirements once
+
+At setup or refresh inspect accepted decisions, platform conventions, support needs, tests, incidents and CI. Recover constraints from evidence first. Resolve facts from the implementation. Surface only unresolved tradeoffs and give a recommendation. Under `## Quality requirements` in `.forge/verify.md`, link existing sources and retain the few non-negotiable outcomes and their owners. The first 800 characters travel with assignments even without a gate. Read the rest when `read_runbook` is true. Put detailed evidence in a separate level-two section. Distinguish approved requirements, current behavior and open gaps. Never include customer data, secrets or incident payloads. Keep it useful without a plan or a gate.
+
+For each material boundary ask what must hold on success, on an invalid action and when a dependency fails. Choose only applicable risks. A local utility might require recoverable writes and privacy. A shared service might require scoped access, concurrency limits and safe retries. Use the project's existing quality targets. Keep fast discriminating checks in the edit loop and mandatory integration checks at the candidate boundary. Escalate expensive techniques only for real gaps. Measure slow checks before replacing any coverage.
+
 ## Find a real check
 
 1. Read the relevant plan, manifest, tests, CI and entry point. Reuse an existing runbook. Store only a plan pointer in `.forge/project.json`. Keep defaults unless instructed. Select the affected package in a monorepo.
@@ -57,6 +63,22 @@ Keep reliable team checks. If named cases can disappear and setup is authorized,
 
 Use actual file paths and case IDs. A flat list of required IDs remains supported. A risk mapping requires all listed cases for each failure. Keep optional or environment-dependent tests in a separate run. Treat case IDs as public metadata. A new caller, permission or failure mode can require a new case even if the existing suite passes.
 
+For a critical rule that needs three kinds of evidence, replace its list inside `required` with this form. This example shows one entry.
+
+```json
+{
+  "Only the owner can export, including during a policy outage": {
+    "normal": ["Export.owner_receives_result"],
+    "adverse": ["Export.other_owner_denied"],
+    "failure": ["Export.outage_leaves_no_delivery"]
+  }
+}
+```
+
+Each group needs at least one distinct observed ID. All are mandatory on every full gate. Use ordinary lists for simpler requirements. A denial needs an assertion about the real effect, such as no delivery after a timeout. Group names and case IDs alone cannot establish that. Include relevant tests, drivers, code, configuration and infrastructure definitions in `inputs`. Use `decisions` for approved source files. Independently review changes to the expectations or reporter.
+
+`python3 .forge/forge.py quality` reads the mapping and decision paths without running checks. Task excerpts, resume and worker packets carry a bounded summary (eight titles, 1,200 characters). If titles are omitted or IDs are needed, read the full mapping. Always consult the runbook for open risks and existing controls. Configured means declared, not executed.
+
 **Report formats**
 
 - For an existing JUnit reporter, set `"format":"junit"`. Pass `{report}` in the registered argument array, for example `--test-reporter-destination={report}` with Node's `--test-reporter=junit`. Quote these arguments at registration. The gate substitutes a fresh temporary path. Use `gate` for this recipe. IDs are `classname.name` or just `name` if the class is absent. Supported reports are plain UTF-8 testsuite or testsuites elements with unique testcases. Check the actual runner dialect first. Failures, skips, unknown outcomes and inconsistent counts block success.
@@ -70,6 +92,6 @@ Use explicit files for essential inputs. Include drivers, manifests and relevant
 
 Preview `python3 .forge/forge.py gate`. When authorized run `python3 .forge/forge.py gate --execute` locally or in isolated CI. Each attempt replaces `.forge/local/gate.json`. Use separate worktrees for concurrent runs. Exit 0 means declared cases passed, 1 means failure or insufficient evidence, 2 means blocked. Preview never runs a test.
 
-`gate --status` compares cached execution with current inputs, runner, registry and configuration. Changes to optional `decisions` files make status nonzero while preserving the prior execution result. An edit to a linked plan alone raises `review_intent` without expiring the test run. Check the changed assumptions. Include the plan in `decisions` if any change must block reuse. A missing linked plan blocks reuse. Checkpoint freshness remains separate.
+`gate --status` compares cached execution with current inputs, runner, registry and configuration. Changes to the full `## Quality requirements` section or optional `decisions` files make status nonzero while preserving the prior execution result. An edit to a linked plan alone raises `review_intent` without expiring the test run. Check the changed assumptions. Include the plan in `decisions` if any change must block reuse. A missing linked plan blocks reuse. Checkpoint freshness remains separate.
 
 Status is a local aid. Always execute in required CI on the release candidate and protect checks, policies and their callers through independent review. Release health, external services and undeclared inputs remain outside this evidence.
