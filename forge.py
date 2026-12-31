@@ -217,7 +217,7 @@ def plan_stamp(data: dict[str, Any]) -> dict[str, str] | None:
         return dict(path=name)  # Never treat two unavailable plans as a match.
 
 
-def task_context(data: dict[str, Any], task: str) -> None:
+def task_context(data: dict[str, Any], task: str) -> dict[str, Any]:
     """Read one uniquely labelled heading, list item or table row."""
     require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", task), "Expected a task ID")
     require(data["plan"], "Link a plan first")
@@ -269,15 +269,13 @@ def task_context(data: dict[str, Any], task: str) -> None:
         len(section) + sum(map(len, parents.values())) <= 6000,
         "Task exceeds 6000 characters. Choose a smaller heading or inspect the plan directly",
     )
-    emit(
-        dict(
-            plan=path,
-            sha256=hashlib.sha256(raw).hexdigest(),
-            line=start + 1,
-            parents=list(parents.values()),
-            section=section,
-            reminder="Check shared decisions, dependencies and current code separately.",
-        )
+    return dict(
+        plan=path,
+        sha256=hashlib.sha256(raw).hexdigest(),
+        line=start + 1,
+        parents=list(parents.values()),
+        section=section,
+        reminder="Check shared decisions, dependencies and current code separately.",
     )
 
 
@@ -395,7 +393,8 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
     fmt = spec.get("format", "json")
     require(fmt in ("json", "junit"), "Expected json or junit")
     risks = evidence.cases(spec["required"])
-    required = sorted({case for group in risks.values() for case in group})
+    extra = evidence.names(args.require_case, "extra case IDs") if args.require_case else []
+    required = sorted({case for group in risks.values() for case in group}.union(extra))
     inputs = evidence.names(spec["inputs"], "input paths")
     decisions = evidence.names(spec["decisions"], "decision paths") if "decisions" in spec else []
     checks = registry()
@@ -434,6 +433,7 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
         dict(
             command=check.preview(),
             required=spec["required"],
+            additional=extra,
             inputs=inputs,
             decisions=decisions,
             format=fmt,
@@ -519,6 +519,11 @@ def main() -> int:
     run.add_argument("--formal", action="store_true", help="Task-scoped opt-in")
     run.add_argument("--record", action="store_true", help="Keep latest metadata per check locally")
     strict = sub.add_parser("gate", help="Preview required cases and declared inputs")
+    strict.add_argument(
+        "--require-case",
+        action="append",
+        help="Also require this observed case ID. Repeat for more.",
+    )
     choice = strict.add_mutually_exclusive_group()
     choice.add_argument(
         "--execute", action="store_true", help="Run and replace local gate evidence"
@@ -542,7 +547,7 @@ def main() -> int:
     )
     data = profile()
     if args.op == "context":
-        task_context(data, args.task)
+        emit(task_context(data, args.task))
         return 0
     if args.op == "gate":
         return gate(args, data)
