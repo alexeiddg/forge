@@ -10,6 +10,7 @@ import secrets
 import subprocess
 import sys
 import tempfile
+import time
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
@@ -22,6 +23,7 @@ from forge import (  # noqa: E402
     emit,
     file_lock,
     load,
+    observe,
     profile,
     require,
     safe,
@@ -148,7 +150,12 @@ def checkout(path: Path, sha: str) -> None:
     require(revision(path) == sha, "Unexpected checkout revision")
 
 
-def dispatch(state: Data) -> None:
+def activity(state: Data, event: str, **fields: Any) -> None:
+    tasks = list(state.get("packets", {}))
+    observe(event, "parallel" if len(tasks) > 1 else "reviewed", tasks, **fields)
+
+
+def dispatch(state: Data, reason: str = "assigned") -> None:
     state["wave"] = secrets.token_hex(8)
     state["packets"] = {}
     for key in ("pending", "candidate", "evidence", "receipts", "decision"):
@@ -187,6 +194,7 @@ def dispatch(state: Data) -> None:
             )
             state["packets"][name]["inbox"] = inbox(state, name)
     record(state, "editing")
+    activity(state, reason)
 
 
 def snapshot(path: Path, base: str, scope: list[str], temp: Path) -> bytes:
@@ -268,28 +276,51 @@ def case_flags(state: Data) -> list[str]:
     return ["--require-case=" + case for case in sorted(cases)]
 
 
+def phase_failure(path: Path, token: str, default: str) -> str:
+    try:
+        report = json.loads((path / ".forge/local/gate.json").read_text())
+        if (
+            isinstance(report, dict)
+            and report.get("phase_attempt") == token
+            and report.get("result") == "insufficient"
+        ):
+            return "insufficient"
+    except (ValueError, OSError):
+        pass
+    return default
+
+
 def finish_gate(state: Data) -> Data:
     """Run outside the coordinator lock so invalidations can arrive during long checks."""
     path = folder(state) / "review"
     token = state["pending"]
+    start = time.monotonic()
     rc = subprocess.run(
         [sys.executable, "-B", ".forge/forge.py", "gate", "--execute", *case_flags(state)],
         cwd=path,
         stdout=sys.stderr,
         env=dict(os.environ, FORGE_PHASE_ATTEMPT=token),
     ).returncode
+    elapsed = round(time.monotonic() - start, 3)
     with exclusive() as marker:
         live = load(SLOT)
-        require(
+        current = (
             marker.is_file()
             and marker.read_text() == str(ROOT)
             and live["stage"] == "verifying"
-            and live.get("pending") == token,
-            "Verification superseded. Check phase status before continuing.",
+            and live.get("pending") == token
         )
+        if not current:
+            activity(state, "gate", result="superseded", seconds=elapsed)
+            raise ValueError("Verification superseded. Check phase status before continuing.")
         live.pop("pending")
         record(live, "review")
-        require(rc == 0, "Combined gate failed. Inspect the evidence before retrying.")
+        if rc:
+            outcome = "blocked" if rc == 2 else "failed"
+            if (STORE / "local/evaluation/enabled").is_file():
+                outcome = phase_failure(path, token, outcome)
+            activity(state, "gate", result=outcome, seconds=elapsed)
+            raise ValueError("Combined gate failed. Inspect the evidence before retrying.")
         require(revision(ROOT) == live["origin"], "Base changed. Abort and re-preview.")
         require(revision(path) == live["candidate"], "Gate changed candidate")
         result = json.loads((path / ".forge/local/gate.json").read_text())
@@ -301,6 +332,7 @@ def finish_gate(state: Data) -> Data:
         )
         live["evidence"] = result
         record(live, "verified")
+        activity(live, "gate", result="passed", seconds=elapsed)
         return live
 
 
@@ -324,6 +356,7 @@ def check_evidence(state: Data, path: Path) -> None:
     state.pop("decision", None)
     state.pop("evidence", None)
     record(state, "review")
+    activity(state, "expired")
     raise ValueError("Evidence changed. Verify this candidate again and request a new review.")
 
 
@@ -384,6 +417,8 @@ def exchange(args: argparse.Namespace, state: Data) -> Data:
                     state.setdefault("receipts", {})[token] = dict(task=task, via=None)
                     notices.append(dict(task=task, message=f"Forge inbox {args.id} {task} {token}"))
         record(state, state["stage"])
+        if state["stage"] == "stale":
+            activity(state, "stale")
     result = dict(stage=state["stage"], event=event, notify=notices)
     if here != ROOT and editing and state["stage"] == "stale":
         result["alert_lead"] = f"Forge stale {args.id} {args.task}"
@@ -432,7 +467,7 @@ def replan(args: argparse.Namespace, state: Data) -> None:
     state["base"] = state["accepted"][-1]["revision"] if previous else state["origin"]
     state["attempt"] += 1
     state.pop("invalidated")
-    dispatch(state)
+    dispatch(state, "replanned")
 
 
 def summary(state: Data, *, full: bool = False, status: bool = False) -> Data:
@@ -628,6 +663,7 @@ def record_review(state: Data, payload: Data, reviewer: str) -> None:
         record(state, "blocked" if blocked else "revise")
     else:
         record(state, "approved")
+    activity(state, "review", verdicts={task: row["verdict"] for task, row in rows.items()})
 
 
 def operate(args: argparse.Namespace, marker: Path) -> Data:
@@ -654,6 +690,7 @@ def operate(args: argparse.Namespace, marker: Path) -> Data:
     if op == "abort":
         require(args.id == state["run"], "Confirm the active run ID")
         record(state, "aborted")
+        activity(state, "aborted")
         marker.unlink()
         return state
     require(
@@ -677,7 +714,7 @@ def operate(args: argparse.Namespace, marker: Path) -> Data:
             require(state["attempt"] == 1, "Repair limit reached. Escalate.")
             require_regressions(state, args.require_case)
             state["attempt"] += 1
-            dispatch(state)
+            dispatch(state, "retry")
         else:
             require(stage == "editing", "No active edit assignments")
             collect(state)
@@ -714,6 +751,7 @@ def operate(args: argparse.Namespace, marker: Path) -> Data:
 
 
 def advance(state: Data, marker: Path, candidate: str) -> Data:
+    completed = dict(packets=state["packets"])
     state["accepted"].append(
         dict(
             wave=state["wave"],
@@ -730,6 +768,7 @@ def advance(state: Data, marker: Path, candidate: str) -> Data:
         state["base"] = candidate
         state["attempt"] = 1
         dispatch(state)
+    activity(completed, "accepted")
     return state
 
 

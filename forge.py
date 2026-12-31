@@ -405,6 +405,30 @@ def emit(data: Any) -> None:
     print(json.dumps(data, ensure_ascii=False, sort_keys=True), flush=True)
 
 
+def observe(event: str, mode: str, tasks: list[str], **fields: Any) -> None:
+    """The local pilot must never change a verification or review outcome."""
+    try:
+        if not (STORE / "local/evaluation/enabled").exists():
+            return
+        sys.dont_write_bytecode = True
+        import pilot
+
+        if pilot.enabled():
+            pilot.append(event, mode, tasks, **fields)
+    except (ImportError, OSError, ValueError, subprocess.SubprocessError):
+        print("Pilot observation unavailable. Check local evaluation settings.", file=sys.stderr)
+
+
+def measure(args: argparse.Namespace, result: str, seconds: float) -> None:
+    observe(
+        args.op,
+        "assisted" if args.assisted else "solo",
+        [args.task] if args.task else [],
+        result=result,
+        seconds=round(seconds, 3),
+    )
+
+
 def run_checks(args: argparse.Namespace, data: dict[str, Any]) -> int:
     checks = registry()
     require(len(set(args.names)) == len(args.names), "Duplicate check")
@@ -445,6 +469,7 @@ def run_checks(args: argparse.Namespace, data: dict[str, Any]) -> int:
         if args.record:
             record["plan"] = stamp
         emit(record)
+        measure(args, outcome.value, record["seconds"])
         if args.record:
             write(
                 "local/checks/" + item.name + ".json",
@@ -459,6 +484,7 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
     sys.dont_write_bytecode = True
     import evidence
 
+    start = time.monotonic()
     slot = "local/gate.json"
     if args.execute:
         # An interrupted or blocked retry must not leave yesterday's success visible.
@@ -584,6 +610,8 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
             record["review_intent"] = True
         write(slot, json.dumps(record) + "\n")
         emit(record)
+        if not phase:
+            measure(args, record["result"], time.monotonic() - start)
         if outcome in (Outcome.TIMEOUT, Outcome.BLOCKED):
             return 2
         return int(record["result"] != "passed")
@@ -642,6 +670,19 @@ def main() -> int:
     choice.add_argument(
         "--status", action="store_true", help="Compare last result with current inputs"
     )
+    for check_parser in (strict, run):
+        check_parser.add_argument("--task", help="Optional task ID for local evaluation")
+        check_parser.add_argument(
+            "--assisted", action="store_true", help="Label a check with read-only assistance"
+        )
+    pilots = ("evaluate", "feedback", "compare")
+    for op in pilots:
+        action = sub.add_parser(op, help="Optional local field evaluation")
+        if sys.argv[1:2] == [op]:
+            sys.dont_write_bytecode = True
+            import pilot
+
+            pilot.configure(action, op)
     view = sub.add_parser("map", help="Inventory project paths or check a named system map")
     view.add_argument("name", nargs="?")
     view.add_argument("--render", action="store_true", help="Write a reviewed local HTML snapshot")
@@ -657,6 +698,11 @@ def main() -> int:
         "Run the installed .forge/forge.py from the application.",
     )
     data = profile()
+    if args.op in (*pilots, "run", "gate") and args.task is not None:
+        require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", args.task), "Use a short task ID")
+    if args.op in pilots:
+        pilot.command(args)
+        return 0
     if args.op == "quality":
         emit(quality(full=True))
         return 0

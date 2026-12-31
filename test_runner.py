@@ -457,6 +457,114 @@ class Runner(unittest.TestCase):
         src.symlink_to(self.root / "other.py")
         self.call("map", "retries", "--render", rc=2)
 
+    def test_pilot_opt_in_disabling_and_privacy(self):
+        path = self.store / "local/evaluation"
+        self.install_gate("""report.write_text('{"retry":"passed"}')""")
+        self.call("gate", "--execute")
+        self.call("feedback", "--tag", "other", rc=2)
+        self.assertEqual(json.loads(self.call("evaluate"))["records"], 0)
+        self.assertFalse(path.exists())
+        self.call("evaluate", "--enable")
+        self.call("gate", "--status")
+        self.call("gate")
+        self.call("run", "sample")
+        self.assertFalse((path / "sessions.jsonl").exists())
+        self.call("gate", "--task", "T2", "--execute")
+        self.install_gate("""report.write_text('{"private-case":"passed"}')""")
+        self.call("gate", "--task", "T2", "--execute", rc=1)
+        self.register(sample=self.row)
+        self.call("run", "sample", "--execute", "--assisted", "--task", "T3")
+        log = (path / "sessions.jsonl").read_text()
+        self.assertNotIn("private-case", log)
+        self.assertNotIn("driver.py", log)
+        self.assertNotIn("sample", log)
+        report = json.loads(self.call("evaluate", "--task", "T2"))
+        self.assertEqual(report["outcomes"], {"gate.passed": 1, "gate.insufficient": 1})
+        modes = json.loads(self.call("compare", "mode"))
+        self.assertTrue(modes["multiple_groups"])
+        self.assertEqual(modes["groups"]["assisted"]["events"], {"run": 1})
+        self.assertFalse(json.loads(self.call("evaluate", "--disable"))["enabled"])
+        self.call("run", "sample", "--execute")
+        self.call("feedback", "--tag", "other", rc=2)
+        self.assertEqual((path / "sessions.jsonl").read_text(), log)
+        self.assertEqual(json.loads(self.call("evaluate"))["records"], 3)
+
+    def test_pilot_feedback_windows_and_runtime_versions(self):
+        self.call("evaluate", "--enable")
+        self.call(
+            "feedback",
+            "--task",
+            "T1",
+            "--tag",
+            "intervention=2",
+            "--tag",
+            "useful-catch",
+            "--mode",
+            "solo",
+            "--minutes",
+            "15",
+        )
+        log = self.store / "local/evaluation/feedback.jsonl"
+        first = json.loads(log.read_text())
+        first["at"] = "2025-01-01T22:00:00+00:00"
+        log.write_text(json.dumps(first) + "\n")
+        with (self.store / "coordination.py").open("a") as stream:
+            stream.write("\n# installed runtime update\n")
+        cmd = [
+            sys.executable,
+            "-B",
+            ".forge/forge.py",
+            "feedback",
+            "--mode",
+            "solo",
+            "--task",
+            "T2",
+            "--note",
+            "--tokens",
+            "0",
+        ]
+        note = "Example follow-up feedback"
+        result = subprocess.run(
+            cmd, input=note + "\n", text=True, capture_output=True, cwd=self.root, timeout=10
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn(note, result.stdout)
+        self.assertNotIn(note, self.call("evaluate"))
+        self.assertIn(note, self.call("evaluate", "--notes"))
+        self.assertEqual(json.loads(self.call("evaluate", "--until", "2025-01-01"))["records"], 1)
+        self.assertEqual(json.loads(self.call("evaluate", "--since", "2025-01-02"))["records"], 1)
+        periods = json.loads(self.call("compare", "period", "--split", "2025-01-02"))["groups"]
+        self.assertEqual(periods["before"]["reported_tags"], {"intervention": 2, "useful-catch": 1})
+        self.assertEqual(periods["before"]["reported_usage"]["tokens"], dict(samples=0, total=None))
+        self.assertEqual(periods["after"]["reported_usage"]["tokens"], dict(samples=1, total=0))
+        self.assertEqual(len(json.loads(self.call("compare", "version"))["groups"]), 2)
+        self.assertFalse(json.loads(self.call("compare", "mode"))["multiple_groups"])
+        self.call("compare", "period", rc=2)
+        for args in [
+            ["--cost-usd", "nan"],
+            ["--tag", "missed-risk=-1"],
+            ["--tag", "unknown"],
+            ["--tokens", "-1"],
+        ]:
+            self.call("feedback", *args, rc=2)
+        self.assertEqual(len(log.read_text().splitlines()), 2)
+        with log.open("a") as stream:
+            stream.write("broken\n")
+        self.assertIn("line 3", self.call("evaluate", rc=2))
+
+    def test_pilot_rejects_redirects_and_does_not_block_checks(self):
+        self.call("evaluate", "--enable")
+        path = self.store / "local/evaluation"
+        target = self.root / "private.txt"
+        target.write_text("untouched")
+        (path / "sessions.jsonl").symlink_to(target)
+        self.assertIn("observation unavailable", self.call("run", "sample", "--execute"))
+        self.assertEqual(target.read_text(), "untouched")
+        (self.store / ".gitignore").write_text("")
+        self.call("feedback", "--tag", "other", rc=2)
+        self.assertFalse((path / "feedback.jsonl").exists())
+        self.call("evaluate", "--disable")
+
     def install_gate(self, body="", required=None, inputs=None, kind="behavior"):
         driver = self.root / "driver.py"
         driver.write_text(

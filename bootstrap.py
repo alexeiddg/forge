@@ -164,6 +164,7 @@ def seed(root, hosts, plan=None):
     stage(config, json.dumps(data, indent=2) + "\n", preserve=True)
     for file in (
         "forge.py",
+        "pilot.py",
         "evidence.py",
         "system_map.py",
         "map.html",

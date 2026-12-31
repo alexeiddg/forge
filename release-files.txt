@@ -38,6 +38,7 @@ modes.md
 optional/formal/SKILL.md
 optional/sdd-change/SKILL.md
 orchestration.py
+pilot.py
 principles/boundaries.md
 principles/domain.md
 principles/enforcement.md

@@ -321,6 +321,57 @@ class Phase(unittest.TestCase):
         self.phase("accept", updated, blocked="independent review")
         self.assertEqual(self.phase("status")["counts"]["accepted"], 0)
 
+    def test_pilot_records_only_lead_outcomes_and_scopes_each_verdict(self):
+        def pilot(*args):
+            return json.loads(self.call(sys.executable, "-B", ".forge/forge.py", *args))
+
+        pilot("evaluate", "--enable")
+        state = self.start()
+        sha = self.edit(state, 2, 2)
+        self.phase("verify", sha, "--execute")
+        self.verdict(
+            sha,
+            "private-label",
+            {
+                "T1": dict(verdict="PASS", evidence="private-notes"),
+                "T2": dict(verdict="REVISE", evidence="private-observation", cases=["extra"]),
+            },
+            1,
+        )
+        retry = self.phase("retry", state["wave"], "--stopped")
+        new = self.edit(retry, 2, 3)
+        checked = self.phase("verify", new, "--execute")
+        self.assertFalse((Path(checked["review"]) / ".forge/local/evaluation").exists())
+        self.verdict(
+            new,
+            "second",
+            {
+                "T1": dict(verdict="PASS", evidence="private-notes"),
+                "T2": dict(
+                    verdict="PASS",
+                    evidence="private-observation",
+                    regressions={"extra": dict(before="old", after="new", neighbor="valid")},
+                ),
+            },
+            0,
+        )
+        self.phase("accept", new)
+        report = pilot("evaluate", "--task", "T1")
+        self.assertEqual(report["accepted_task_instances"], 1)
+        self.assertEqual(report["verdicts"], {"PASS": 2})
+        groups = pilot("compare", "mode")["groups"]
+        self.assertEqual(groups["parallel"]["accepted_task_instances"], 2)
+        self.assertEqual(
+            groups["parallel"]["events"], dict(assigned=1, retry=1, accepted=1, review=2, gate=2)
+        )
+        self.assertEqual(groups["parallel"]["verdicts"], {"PASS": 3, "REVISE": 1})
+        self.assertEqual(groups["reviewed"]["events"], {"assigned": 1})
+        log = (self.store / "local/evaluation/sessions.jsonl").read_text()
+        self.assertNotIn("private-", log)
+        self.assertNotIn("extra", log)
+        self.assertNotIn(sha, log)
+        self.assertEqual(self.call("git", "status", "--porcelain"), "")
+
     def test_late_peer_event_disarms_approval(self):
         state = self.launch({**SPEC, "peer": True})
         sha = self.edit(state, 2, 3)
@@ -553,10 +604,15 @@ while not Path(".forge/local/resume").exists():
         self.assertEqual(self.phase("status")["stage"], "aborted")
 
     def test_missing_case_with_zero_exit_withholds_dependents(self):
+        pilot = (sys.executable, "-B", ".forge/forge.py", "evaluate")
+        self.call(*pilot, "--enable")
         state = self.start()
         sha = self.edit(state, 9, 2)
         self.phase("verify", sha, "--execute", blocked="gate failed")
         self.assertEqual(self.phase("status", "--full")["accepted"], [])
+        report = json.loads(self.call(*pilot))
+        self.assertEqual(report["outcomes"], {"gate.insufficient": 1})
+        self.assertEqual(report["accepted_task_instances"], 0)
 
     def test_policy_outage_detects_effect_even_when_response_denies(self):
         # Two independently compatible changes disagree on an unavailable decision.
