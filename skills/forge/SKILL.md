@@ -1,6 +1,6 @@
 ---
 name: forge
-description: Discuss, implement, review or resume tasks. Interview, prototype, plan or refactor.
+description: Discuss, implement, review or resume tasks. Interview, prototype, plan, refactor or evaluate Forge.
 ---
 
 # Work within the assignment
@@ -10,6 +10,8 @@ Before choosing a design or editing, recover project constraints from the task c
 - Existing milestone → [assignment](references/assignment.md). New idea or changed premise → [planning](references/planning.md). Uncertain interaction → [prototype](references/prototype.md).
 - Change behavior → [implement](references/implement.md). Preserve behavior → [refactor](references/refactor.md). Explicit challenge → [review](references/review.md).
 - Use forge-goals for measures, forge-principles for design, forge-research for diagnosis or impact, forge-understand for existing flows and forge-verify for checks.
+
+For explicit Forge feedback or pilot evaluation, follow “Local pilot” in `.forge/bootstrap.md`. Never collect conversations or change policy from feedback.
 
 For plan or mode settings see `.forge/project.json`. Follow `.forge/sdd.md` and `.forge/formal.md` independently only when selected. See `.forge/modes.md` for changes and `.forge/bootstrap.md` for setup.
 

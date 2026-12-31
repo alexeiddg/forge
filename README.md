@@ -156,7 +156,7 @@ At bootstrap, the agent checks session messaging permissions. In a peer-enabled 
 
 > Read the experimental Forge kit and reconcile my existing installation for this host only. Compare the installed files with the kit. Preserve local edits, checks, project policy, modes and the linked plan. Show conflicts before overwriting anything. Refresh the runner and guide together, preview bootstrap again and confirm the gate on a safe fixture.
 
-Finish or abort active runs. Older verdicts and cached test results need fresh verification and review. Compare `BOOTSTRAP.md`, `docs/orchestration.md`, `orchestration.py` and `coordination.py` with the installed files under `.forge/` (`bootstrap.md`, `orchestration.md` and both Python modules). Preserve local edits. Also compare `forge.py`, `evidence.py` and both affected skills (`forge` and `forge-verify`, including their references). Preserve project-owned cases and add a `## Quality requirements` section to the existing `.forge/verify.md` if needed. Preview bootstrap for each installed host and review the diff before committing. Use `gate --require-case ID` to add a required test for that invocation, including with `--status` for the same set.
+Finish or abort active runs. Older verdicts and cached test results need fresh verification and review. Compare `BOOTSTRAP.md`, `docs/orchestration.md`, `orchestration.py` and `coordination.py` with the installed files under `.forge/` (`bootstrap.md`, `orchestration.md` and both Python modules). Preserve local edits. Also compare `forge.py`, `pilot.py`, `evidence.py` and both affected skills (`forge` and `forge-verify`, including their references). Preserve project-owned cases and add a `## Quality requirements` section to the existing `.forge/verify.md` if needed. Preview bootstrap for each installed host and review the diff before committing. Use `gate --require-case ID` to add a required test for that invocation, including with `--status` for the same set.
 
 ## What survives a handoff
 
@@ -232,6 +232,24 @@ Open [the offline rehearsal](examples/retries/prototype.html) locally. Lose a re
 From this kit, `python3 -B acceptance.py` installs both layouts into a temporary copy of [the retries example](examples/retries), runs an actual CLI against SQLite, compares generated operations to a model, checks an import policy and tests deliberate faults in a disposable copy. It also checks that a synthetic receipt identifier stays out of both output streams while a harmless diagnostic remains allowed. The original journey must catch duplicate credit. An interrupted transaction followed by a retry from another caller must catch missing credit. No external account or network required.
 
 For the optional integer model run `python3 -B acceptance.py --formal` with Z3 available. The first model checks retry idempotence. The second checks whether an event key and its credited amount remain consistent after any sequence of modeled successes and interruptions. The split-write counterexample explains why a retry can return the same wrong total indefinitely. See [the experiment and assumptions](examples/retries/verify.md). SQL implementation, real crashes, concurrency and integer overflow remain outside the theorem. See [evidence selection](skills/forge-verify/SKILL.md) and [formal scope](optional/formal/SKILL.md).
+
+## Optional field evaluation
+
+> Enable the local Forge pilot in this checkout. When I explicitly give Forge feedback, record categories only. At the end of the week, when I ask, compare similar work and recommend what to keep, trim or test.
+
+After [setup or upgrade](#upgrade-an-existing-project), run these from the application as needed.
+
+```sh
+python3 -B .forge/forge.py evaluate --enable
+python3 -B .forge/forge.py feedback --task T5 --mode reviewed --tag intervention=2 --tag useful-catch
+python3 -B .forge/forge.py evaluate
+python3 -B .forge/forge.py compare mode
+python3 -B .forge/forge.py compare version
+python3 -B .forge/forge.py compare period --split 2027-01-15
+python3 -B .forge/forge.py evaluate --disable
+```
+
+The feedback command above is an example. Use actual observations only. The [local pilot guide](BOOTSTRAP.md#local-pilot) covers privacy, date filters, scope and optional measurements. The pilot starts off. It stores no transcripts or command output, adds no model calls and never changes acceptance. A recorded verdict describes a review. Historical replay separately checks whether reviewers catch known defects.
 
 ## Maintain and evaluate
 
