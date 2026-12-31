@@ -6,6 +6,7 @@ acceptance.py
 bootstrap.py
 build.py
 check.py
+coordination.py
 dev-requirements.txt
 docs/orchestration.md
 docs/system-maps.md

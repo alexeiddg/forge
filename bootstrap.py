@@ -162,7 +162,14 @@ def seed(root, hosts, plan=None):
             "Use the installed forge.py plan command to link a different plan.",
         )
     stage(config, json.dumps(data, indent=2) + "\n", preserve=True)
-    for file in ("forge.py", "evidence.py", "system_map.py", "map.html", "orchestration.py"):
+    for file in (
+        "forge.py",
+        "evidence.py",
+        "system_map.py",
+        "map.html",
+        "orchestration.py",
+        "coordination.py",
+    ):
         stage(store / file, (SOURCE / file).read_text(encoding="utf8"))
     stage(store / ".gitignore", "/local/\n")
     stage(

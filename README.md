@@ -126,7 +126,9 @@ Sequential by default. Try “Preview Phase 3 with up to three agents including 
 
 The [phase guide](docs/orchestration.md) covers Claude Code, Codex and manual sessions. A host constructs a short JSON assignment from the existing plan and runs `python3 -B .forge/orchestration.py preview`. The optional runner provisions isolated Git worktrees, checks ownership and requires a combined gate plus recorded independent findings before the next batch. The host controls delegation, budget, permissions and reviewer identity. No background service or automated publication.
 
-For existing installs compare the new `forge.py` and Forge skill entry with the installed versions. Preserve local edits, add `orchestration.py` and `docs/orchestration.md` as `.forge/orchestration.py` and `.forge/orchestration.md`, then preview bootstrap for each installed host. Review the local diff before committing. Use `gate --require-case ID` to add a required test for that invocation, including with `--status` for the same set.
+Try “Infer contract producers and consumers from the code. Preview only, then wait. Use targeted peer signals when we execute.” `python3 -B orchestration.py order` reads a proposed graph on stdin even before installation. The [example and worker commands](docs/orchestration.md#preview-first) show `provides`, `consumes`, `reads` and `hold`. Peer exchange is a separate experiment enabled with `"peer":true`. A reported invalidation blocks the whole candidate until the lead replans or aborts.
+
+To upgrade an existing pilot, finish or abort active runs first. Compare the installed copies under `.forge/` against `orchestration.py`, `coordination.py` and `docs/orchestration.md` in this kit. Install all three side by side under `.forge/`, preserving local edits. For pre-orchestration installs also compare `forge.py` and the Forge skill entry. Preview bootstrap for each installed host and review the diff before committing. Use `gate --require-case ID` to add a required test for that invocation, including with `--status` for the same set.
 
 ## What survives a handoff
 

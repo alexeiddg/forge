@@ -10,11 +10,13 @@ import secrets
 import subprocess
 import sys
 import tempfile
+import time
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
 sys.dont_write_bytecode = True
+from coordination import contains, plan, route  # noqa: E402
 from forge import ROOT, STORE, emit, load, profile, require, safe, task_context, unique, write  # noqa: E402
 
 Data = dict[str, Any]
@@ -44,36 +46,6 @@ def revision(root: Path, clean: bool = True) -> str:
     return git("rev-parse", "HEAD", root=root).decode().strip()
 
 
-def contains(parent: str, child: str) -> bool:
-    return child == parent or child.startswith(parent + "/")
-
-
-def conflict(a: Data, b: Data) -> bool:
-    return bool(set(a["locks"]) & set(b["locks"])) or any(
-        contains(x.casefold(), y.casefold()) or contains(y.casefold(), x.casefold())
-        for x in a["write"]
-        for y in b["write"]
-    )
-
-
-def schedule(tasks: Data, slots: int) -> list[list[str]]:
-    done: set[str] = set()
-    waves = []
-    while len(done) < len(tasks):
-        batch: list[str] = []
-        for name, task in tasks.items():
-            if name in done or not done.issuperset(task["after"]):
-                continue
-            if not any(conflict(task, tasks[other]) for other in batch):
-                batch.append(name)
-                if len(batch) == slots:
-                    break
-        require(batch, "Cycle in remaining tasks: " + ", ".join(sorted(tasks.keys() - done)))
-        done.update(batch)
-        waves.append(batch)
-    return waves
-
-
 def read_input() -> Data:
     value = json.load(sys.stdin, object_pairs_hook=unique)
     require(isinstance(value, dict) and value, "Expected a JSON object on stdin")
@@ -81,32 +53,12 @@ def read_input() -> Data:
 
 
 def preview(spec: Data) -> Data:
-    require(set(spec) == {"cap", "tasks"}, "Provide cap and tasks")
-    cap, tasks = spec["cap"], spec["tasks"]
-    require(type(cap) is int and 2 <= cap <= 4, "Cap 2–4 includes the lead")
-    require(isinstance(tasks, dict) and tasks, "Missing tasks")
+    graph = plan(spec)
     project = profile()
-    seen: set[str] = set()
-    for name, task in tasks.items():
-        require(name.lower() not in seen, "Task IDs must be distinct ignoring case")
-        seen.add(name.lower())
+    for name, task in spec["tasks"].items():
         task_context(project, name)
-        require(
-            isinstance(task, dict)
-            and {"write"} <= task.keys() <= {"write", "after", "locks", "cases"},
-            "Expected write, optional after, locks and cases",
-        )
-        for key in ("after", "locks", "write", "cases"):
-            items = task.setdefault(key, [])
-            require(
-                isinstance(items, list)
-                and all(isinstance(v, str) and v.strip() for v in items)
-                and len(set(items)) == len(items),
-                f"Invalid {key} for {name}",
-            )
-        require(set(task["after"]) <= tasks.keys(), f"Unknown dependency for {name}")
         require(task["write"], "Assign a bounded write scope")
-        for path in task["write"]:
+        for path in task["write"] + task["reads"]:
             require(
                 path.isprintable()
                 and path.strip() == path
@@ -117,11 +69,13 @@ def preview(spec: Data) -> Data:
                 "Use literal relative paths without trailing slashes",
             )
             require(
-                Path(path).parts[0].casefold() not in PROTECTED
-                and not contains(path.casefold(), Path(project["plan"]).as_posix().casefold()),
+                path not in task["write"]
+                or (
+                    Path(path).parts[0].casefold() not in PROTECTED
+                    and not contains(path.casefold(), Path(project["plan"]).as_posix().casefold())
+                ),
                 f"Protected path: {path}",
             )
-    waves = schedule(tasks, cap - 1)
     blocker = None
     try:
         head = revision(ROOT)
@@ -130,6 +84,7 @@ def preview(spec: Data) -> Data:
         managed = (
             "project.json",
             "orchestration.py",
+            "coordination.py",
             "forge.py",
             "evidence.py",
             "checks.json",
@@ -147,18 +102,14 @@ def preview(spec: Data) -> Data:
     except (OSError, ValueError) as error:
         head = ""
         blocker = str(error)
+    if graph["held"]:
+        blocker = "Unresolved holds. Resolve or preview only the unblocked scope."
     digest = hashlib.sha256(json.dumps([head, spec]).encode()).hexdigest()
     return dict(
         base=head,
         preview=digest if not blocker else None,
         blocker=blocker,
-        waves=waves,
-        serialized=[
-            [a, b]
-            for i, a in enumerate(tasks)
-            for b in list(tasks)[i + 1 :]
-            if conflict(tasks[a], tasks[b])
-        ],
+        **graph,
     )
 
 
@@ -167,15 +118,24 @@ def exclusive() -> Iterator[Path]:
     """Coordinate cooperating leads, including those in other linked worktrees."""
     common = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir").decode().strip())
     with (common / "forge.lock").open("a+b") as lock:
-        if sys.platform == "win32":
-            import msvcrt
+        for attempt in range(41):
+            try:
+                if sys.platform == "win32":
+                    import msvcrt
 
-            lock.seek(0)
-            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
-        else:
-            import fcntl
+                    lock.seek(0)
+                    msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
 
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except (BlockingIOError, PermissionError):
+                if attempt == 40:
+                    raise ValueError(
+                        "Coordinator busy. Retry this command before continuing."
+                    ) from None
+                time.sleep(0.05)
         yield common / "forge.active"
 
 
@@ -204,12 +164,23 @@ def dispatch(state: Data) -> None:
         path = folder(state) / ("edit-" + name)
         checkout(path, state["base"])
         state["packets"][name] = dict(
-            **state["tasks"][name],
+            **{k: v for k, v in state["tasks"][name].items() if v},
             path=str(path),
             base=state["base"],
             context=task_context(profile(), name),
             wave=state["wave"],
         )
+        sources = {edge["source"] for edge in state["inferred"] if edge["target"] == name}
+        if sources:
+            state["packets"][name]["upstream"] = {
+                task: state["accepted"][i]["revision"]
+                for i, batch in enumerate(state["waves"])
+                for task in batch
+                if task in sources
+            }
+        if state.get("peer"):
+            state["packets"][name]["lead_cli"] = str(STORE / "orchestration.py")
+            state["packets"][name]["inbox"] = inbox(state, name)
     record(state, "editing")
 
 
@@ -303,9 +274,88 @@ def verify(state: Data, path: Path) -> None:
     record(state, "verified")
 
 
+def inbox(state: Data, task: str) -> list[Data]:
+    valid = {a["wave"] for a in state["accepted"]} | {state["wave"]}
+    return [
+        event for event in state.get("events", []) if event["wave"] in valid and task in event["to"]
+    ]
+
+
+def exchange(args: argparse.Namespace, state: Data) -> Data:
+    require(args.id == state["wave"], "Stale wave")
+    require(args.task in state["packets"], "Task is not active")
+    require(state["stage"] in ("editing", "review", "verified", "stale"), "No active wave")
+    here = Path.cwd().resolve()
+    require(
+        here == ROOT or (state.get("peer") and here == Path(state["packets"][args.task]["path"])),
+        "Run from lead or own assigned peer worktree",
+    )
+    if args.op == "inbox":
+        return dict(stage=state["stage"], wave=state["wave"], events=inbox(state, args.task))
+    require(state["stage"] != "stale", "Stale wave. Replan first.")
+    events = state.setdefault("events", [])
+    event = route(state, args.task, args.payload)
+    if event not in events:
+        if event["type"] == "finding":
+            require(
+                sum(e["wave"] == args.id and e["sender"] == args.task for e in events) < 4,
+                "Finding budget exhausted. Escalate material blockers.",
+            )
+        events.append(event)
+        record(state, state["stage"])
+    return dict(stage=state["stage"], event=event)
+
+
+def replan(args: argparse.Namespace, state: Data) -> None:
+    require(state["stage"] == "stale" and args.id == state["wave"], "Expected current stale wave")
+    require(state["attempt"] == 1, "Repair limit reached. Escalate.")
+    spec = args.payload
+    revised = preview(spec)
+    require(
+        revised["preview"] == args.preview and args.preview != state["preview"],
+        "Review a changed, unblocked preview first",
+    )
+    require(
+        state["tasks"].keys() == spec["tasks"].keys()
+        and state["cap"] == spec["cap"]
+        and state.get("peer", False) == spec.get("peer", False)
+        and state.get("stable", []) == spec.get("stable", []),
+        "Scope or assumptions changed. Restart the run.",
+    )
+    previous = state["waves"][: len(state["accepted"])]
+    completed = {name for batch in previous for name in batch}
+    require(
+        revised["waves"][: len(previous)] == previous
+        and not completed.intersection(state["invalidated"])
+        and all(state["tasks"][name] == spec["tasks"][name] for name in completed),
+        "Accepted work affected. Restart the run.",
+    )
+    for name, task in spec["tasks"].items():
+        old = state["tasks"][name]
+        require(
+            all(
+                set(old[k]) <= set(task[k])
+                for k in ("cases", "after", "locks", "reads", "provides", "consumes")
+            ),
+            "Cannot remove prior constraints in a replan",
+        )
+    require(
+        any(state["tasks"][n] != spec["tasks"][n] for n in state["invalidated"]),
+        "Revise an affected task before replanning",
+    )
+    state.update(spec)
+    state.update(revised)
+    state["base"] = state["accepted"][-1]["revision"] if previous else state["origin"]
+    state["attempt"] += 1
+    state.pop("invalidated")
+    dispatch(state)
+
+
 def summary(state: Data) -> Data:
-    result = {k: v for k, v in state.items() if k not in ("tasks", "packets")}
+    result = {k: v for k, v in state.items() if k not in ("tasks", "packets", "events", "ready")}
     result["accepted"] = [a["revision"] for a in state["accepted"]]
+    if state.get("events"):
+        result["events"] = [e for e in state["events"] if e["wave"] == state["wave"]]
     if state["stage"] == "editing":
         result["packets"] = state["packets"]
     elif "candidate" in state:
@@ -317,8 +367,9 @@ def summary(state: Data) -> Data:
 def operate(args: argparse.Namespace, marker: Path) -> Data:
     op = args.op
     if op == "start":
+        require(Path.cwd().resolve() == ROOT, "Start from the lead checkout")
         require(not marker.exists(), "An active run owns this repository")
-        spec = read_input()
+        spec = args.payload
         plan = preview(spec)
         require(not plan["blocker"], plan["blocker"] or "")
         require(args.id == plan["preview"], "Stale preview. Inspect the new plan.")
@@ -331,6 +382,9 @@ def operate(args: argparse.Namespace, marker: Path) -> Data:
         return state
     state = load(SLOT)
     require(marker.is_file() and marker.read_text() == str(ROOT), "No active run in this checkout")
+    if op in ("signal", "inbox"):
+        return exchange(args, state)
+    require(Path.cwd().resolve() == ROOT, "Run from the lead checkout")
     if op == "abort":
         require(args.id == state["run"], "Confirm the active run ID")
         record(state, "aborted")
@@ -341,6 +395,10 @@ def operate(args: argparse.Namespace, marker: Path) -> Data:
         "Base or plan changed. Stop workers, abort and re-preview.",
     )
     stage = state["stage"]
+    if op == "replan":
+        replan(args, state)
+        return state
+    require(stage != "stale", "Stale wave. Replan or abort.")
     if op in ("collect", "retry"):
         require(args.id == state.get("wave"), "Stale wave")
         if op == "retry":
@@ -363,7 +421,7 @@ def operate(args: argparse.Namespace, marker: Path) -> Data:
         verify(state, path)
     else:
         require(stage == "verified", "Run the gate first")
-        findings = read_input()
+        findings = args.payload
         require(
             findings.keys() == state["packets"].keys()
             and all(isinstance(f, str) and 0 < len(f.strip()) <= 600 for f in findings.values()),
@@ -391,10 +449,16 @@ def operate(args: argparse.Namespace, marker: Path) -> Data:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="op", required=True)
+    sub.add_parser(
+        "order", help="Analyze a proposed graph from stdin, without a checkout or execution"
+    )
     sub.add_parser("preview", help="Read phase JSON from stdin without dispatch")
     sub.add_parser("status", help="Read last local checkpoint")
     for op, ident in (
         ("start", "preview"),
+        ("signal", "wave"),
+        ("inbox", "wave"),
+        ("replan", "wave"),
         ("collect", "wave"),
         ("verify", "candidate"),
         ("accept", "candidate"),
@@ -403,13 +467,20 @@ def main() -> None:
     ):
         command = sub.add_parser(op)
         command.add_argument("id", metavar=ident.upper())
-        if op in ("collect", "retry", "abort"):
+        if op in ("signal", "inbox"):
+            command.add_argument("task")
+        if op == "replan":
+            command.add_argument("--preview", required=True)
+        if op in ("collect", "retry", "abort", "replan"):
             command.add_argument("--stopped", action="store_true", required=True)
         if op == "verify":
             command.add_argument("--execute", action="store_true", required=True)
         if op == "accept":
             command.add_argument("--reviewer", required=True, type=str.strip)
     args = parser.parse_args()
+    if args.op == "order":
+        emit(plan(read_input()))
+        return
     require(
         STORE.name == ".forge" and not Path(__file__).absolute().parent.is_symlink(),
         "Use the installed .forge/orchestration.py",
@@ -424,12 +495,16 @@ def main() -> None:
     if args.op == "preview":
         emit(preview(read_input()))
     elif args.op == "status":
+        require(Path.cwd().resolve() == ROOT, "Run from the lead checkout")
         emit(summary(load(SLOT)))
     else:
         if args.op == "accept":
             require(args.reviewer, "Name the independent reviewer")
+        if args.op in ("start", "accept", "signal", "replan"):
+            args.payload = read_input()
         with exclusive() as marker:
-            emit(summary(operate(args, marker)))
+            result = operate(args, marker)
+            emit(result if args.op in ("inbox", "signal") else summary(result))
 
 
 if __name__ == "__main__":
