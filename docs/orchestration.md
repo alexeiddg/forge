@@ -1,10 +1,18 @@
 # Experimental local phase orchestration
 
-Use only for an explicitly requested parallel phase. The lead operates `python3 -B .forge/orchestration.py` from the original application checkout. Below, `phase` stands for that command. Forge assigns worktrees and gates local revisions. The host starts and stops sessions. No API keys, model calls, remote writes or new project defaults.
+Use only for requested delegation or a preview. Preview alone never authorizes starting agents. The lead operates `python3 -B .forge/orchestration.py` from the original application checkout. Below, `phase` stands for that command. Forge assigns worktrees and gates local revisions. The host starts and stops sessions. No API keys, model calls, remote writes or new project defaults.
+
+## Choose how to work
+
+Read the plan, shared decisions and actual interfaces. Resolve facts from the code. Give each shared design choice one owner. Point workers to the existing decision or implementation. Ask the engineer only about unresolved material tradeoffs.
+
+- **Sequential** is the default. Keep coupled edits together when a contract is changing, one task dominates or work forms a chain.
+- **Assisted** keeps one writer on the current task. If explicitly authorized, use the host to give one read-only investigator a concrete, independent question about upcoming work. Use a stable base, a time limit and a short brief. Request a finding, source locations, uncertainty and what could invalidate it. No edits, plan updates or further delegation. Recheck the sources against the current revision before relying on the answer. This uses no edit runner. If delegation is unavailable, investigate sequentially.
+- **Parallel writes** fit independent edits that belong in one reviewable, reversible change. Each wave produces one combined candidate. Keep unrelated deliverables separate. For repeated migrations, try one example per implementation pattern before expanding. Handle exceptions separately.
 
 ## Preview first
 
-Read the linked plan, shared decisions and actual interfaces. Resolve factual questions from code. Verify prerequisites outside the phase separately. Keep coupled edits together. Prefer sequential work when one change dominates or boundaries are unsettled. Pilot a small representative slice before scaling a migration. Compare original and new behavior on the same inputs.
+Check prerequisites outside the phase. If a hold blocks only part of the scope, show the unblocked subset separately and preserve all prerequisites. Never silently drop work.
 
 Project only the requested plan IDs into JSON in memory. Preserve priority order. Include the lead in `cap` (2–4). A wave waits for its slowest task. Derive producers, consumers and ownership from actual definitions, callers, schemas, configuration, generated artifacts and tests. Cite the evidence for non-obvious dependencies. Forge infers edges from these declarations. It cannot detect an omitted caller by itself.
 
@@ -21,6 +29,8 @@ Project only the requested plan IDs into JSON in memory. Preserve priority order
 - Use `hold` for unresolved decisions or missing prerequisites, e.g. `"hold":["sample approval"]`. Holds propagate through dependencies. Exclude completed work only after checking evidence. A blocked scope cannot start.
 - For planning without an installation pipe JSON to `python3 -B /path/to/forge/orchestration.py order`. It accepts tasks without paths and reads no application state. `ready` lists initially eligible tasks before capacity and contention. Later waves assume earlier checks succeed.
 - For the real checkout pipe JSON to `phase preview`. Use unique existing labels and nonempty write scopes. Explain inferred edges, holds, competing owners, verification gaps and decisions. Stop for preview requests. Never dispatch analysis-only work as a fake edit.
+
+For equally important tasks, add `--compare` to `order` or `preview`. Forge tries prioritizing longer dependency chains and suggests an input order only if it reduces the wave count under the same constraints. This estimates waves, not elapsed time. The original order and preview stay authoritative. To adopt a suggestion, reorder the task keys, check priority and ownership again, and preview that input before starting.
 
 A preview with a `blocker` can inform planning but cannot start. Execution requires a clean, trusted Git project root, Git author identity, tracked plan, installed Forge files and reviewed `checks.json` and `gate.json` under `.forge`. Keep local state ignored. Inspect `python3 -B .forge/forge.py gate`. Preserve existing required checks. If these prerequisites or adequate isolation are missing, offer sequential work or manual handoff. Never claim independent verification without a separate reviewer.
 
@@ -61,6 +71,8 @@ Reconcile the conflict and preview a revised graph. Pipe it to `phase replan OLD
 
 ## Recovery and limits
 
-Use `phase status` from the lead checkout. Reconcile active sessions and files before resuming. On rejection, timeout or interruption stop all sessions first. `phase retry WAVE --stopped` provisions fresh directories from the last accepted base once. Preserve useful edits for inspection. Stale bases, exhausted budgets or a second failure require escalation. `phase abort RUN --stopped` releases the run without deleting work. An interrupted setup may require aborting and previewing again.
+From the lead checkout, use `phase status` for stage, task IDs, counts, blockers and next action. Use `phase status --packet T02` for one current assignment during editing. Check the wave ID and live sessions before resuming. Use `phase status --full` for scheduling diagnostics, current events, accepted revisions and available packets or evidence. Commands that return a run summary also accept `--full` to restore the earlier response format. Preview and order already include diagnostics.
+
+Reconcile active sessions and files before resuming. On rejection, timeout or interruption stop all sessions first. `phase retry WAVE --stopped` provisions fresh directories from the last accepted base once. Preserve useful edits for inspection. Stale bases, exhausted budgets or a second failure require escalation. `phase abort RUN --stopped` releases the run without deleting work. An interrupted setup may require aborting and previewing again.
 
 Worktrees share Git metadata and machine resources. Use a trusted repository and host sandbox. Ownership checks restrict collected non-ignored edits, not filesystem access. Review ignored files, hooks, test drivers, secrets and generated outputs separately. Local state lives in `.forge/local/wave.json` and worktrees under `.forge/local/runs/`. Only one active run per shared Git directory. Separate clones require external coordination. Before cleanup preserve the final commit on an authorized branch and reconcile uncommitted worker edits. Inspect `git worktree list` and remove only confirmed disposable worktrees. Never force cleanup automatically.

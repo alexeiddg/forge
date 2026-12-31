@@ -122,11 +122,15 @@ This is a reading aid. Check shared constraints and prerequisite evidence separa
 
 ## Experimental parallel phases
 
-Sequential by default. Try “Preview Phase 3 with up to three agents including the lead. Show dependencies, shared resources and missing evidence. Don't start workers.” Then explicitly request local execution if appropriate.
+Sequential by default. For assisted work, try “Implement T5. Have one read-only investigator trace T6’s prerequisites from the current base. Report sources and uncertainties.” The host delegates only when authorized. For parallel edits, group tasks you would review and revert together.
+
+Try “Preview Phase 3 with up to three agents including the lead. Show dependencies, shared resources and missing evidence. Don't start workers.” Then explicitly request local execution if appropriate.
 
 The [phase guide](docs/orchestration.md) covers Claude Code, Codex and manual sessions. A host constructs a short JSON assignment from the existing plan and runs `python3 -B .forge/orchestration.py preview`. The optional runner provisions isolated Git worktrees, checks ownership and requires a combined gate plus recorded independent findings before the next batch. The host controls delegation, budget, permissions and reviewer identity. No background service or automated publication.
 
 Try “Infer contract producers and consumers from the code. Preview only, then wait. Use targeted peer signals when we execute.” `python3 -B orchestration.py order` reads a proposed graph on stdin even before installation. The [example and worker commands](docs/orchestration.md#preview-first) show `provides`, `consumes`, `reads` and `hold`. Peer exchange is a separate experiment enabled with `"peer":true`. A reported invalidation blocks the whole candidate until the lead replans or aborts.
+
+For equal priorities, `preview --compare` or `order --compare` can suggest a shorter schedule. Reorder and preview again to adopt it. Use `status` for a short checkpoint, `status --packet T5` for one editing assignment or `status --full` for the previous detailed response. Run summaries omit the graph unless you add `--full`.
 
 At bootstrap, the agent checks session messaging permissions. In a peer-enabled wave it uses [native notifications](docs/orchestration.md#native-notifications) where available. The inbox remains authoritative. No host credentials or settings are needed by Forge.
 

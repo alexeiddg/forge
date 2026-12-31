@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 sys.dont_write_bytecode = True
-from coordination import contains, plan, route  # noqa: E402
+from coordination import compare_order, contains, plan, route  # noqa: E402
 from forge import ROOT, STORE, emit, load, profile, require, safe, task_context, unique, write  # noqa: E402
 
 Data = dict[str, Any]
@@ -379,7 +379,7 @@ def replan(args: argparse.Namespace, state: Data) -> None:
     dispatch(state)
 
 
-def summary(state: Data) -> Data:
+def summary(state: Data, *, full: bool = False, status: bool = False) -> Data:
     result = {
         k: v
         for k, v in state.items()
@@ -393,6 +393,37 @@ def summary(state: Data) -> Data:
             relay=routes.count("relay"),
             unconfirmed=routes.count(None),
         )
+    if not full:
+        result["counts"] = dict(
+            waves=len(state["waves"]),
+            accepted=len(state["accepted"]),
+            conflicts=len(state["serialized"]),
+            inferred=len(state["inferred"]),
+        )
+        for field in ("waves", "serialized", "inferred", "stable", "held"):
+            result.pop(field, None)
+        if status:
+            stage = state["stage"]
+            result["next"] = {
+                "starting": "Reconcile interrupted setup before aborting",
+                "preparing": "Check worktrees and stop workers before recovery",
+                "editing": "Check inboxes and stop workers before collection",
+                "review": "Inspect candidate before running the gate",
+                "verified": "Obtain independent findings before acceptance",
+                "stale": "Stop workers and replan or abort",
+                "aborted": "Reconcile preserved worktrees",
+                "complete": "Report the final local candidate",
+            }[stage]
+            result["tasks"] = (
+                list(state.get("packets", {})) if stage not in ("complete", "aborted") else []
+            )
+            result.pop("accepted")
+            result.pop("evidence", None)
+            events = [e for e in state.get("events", []) if e["wave"] == state["wave"]]
+            result["counts"]["events"] = len(events)
+            if stage == "stale":
+                result["blocker"] = events[-1]
+            return result
     if state.get("events"):
         result["events"] = [e for e in state["events"] if e["wave"] == state["wave"]]
     if state["stage"] == "editing":
@@ -488,11 +519,18 @@ def operate(args: argparse.Namespace, marker: Path) -> Data:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="op", required=True)
-    sub.add_parser(
+    order = sub.add_parser(
         "order", help="Analyze a proposed graph from stdin, without a checkout or execution"
     )
-    sub.add_parser("preview", help="Read phase JSON from stdin without dispatch")
-    sub.add_parser("status", help="Read last local checkpoint")
+    inspect = sub.add_parser("preview", help="Read phase JSON from stdin without dispatch")
+    for view in (order, inspect):
+        view.add_argument(
+            "--compare", action="store_true", help="Suggest a shorter equal-priority order"
+        )
+    status = sub.add_parser("status", help="Read last local checkpoint")
+    details = status.add_mutually_exclusive_group()
+    details.add_argument("--full", action="store_true", help="Include graph and current details")
+    details.add_argument("--packet", metavar="TASK", help="Read one active assignment")
     for op, ident in (
         ("start", "preview"),
         ("signal", "wave"),
@@ -506,6 +544,10 @@ def main() -> None:
     ):
         command = sub.add_parser(op)
         command.add_argument("id", metavar=ident.upper())
+        if op not in ("signal", "inbox"):
+            command.add_argument(
+                "--full", action="store_true", help="Include scheduling diagnostics"
+            )
         if op in ("signal", "inbox"):
             command.add_argument("task")
         if op == "inbox":
@@ -524,25 +566,39 @@ def main() -> None:
         if op == "accept":
             command.add_argument("--reviewer", required=True, type=str.strip)
     args = parser.parse_args()
-    if args.op == "order":
-        emit(plan(read_input()))
-        return
-    require(
-        STORE.name == ".forge" and not Path(__file__).absolute().parent.is_symlink(),
-        "Use the installed .forge/orchestration.py",
-    )
-    require(
-        not any(
-            k in os.environ
-            for k in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR")
-        ),
-        "Unset Git directory overrides first",
-    )
-    if args.op == "preview":
-        emit(preview(read_input()))
+    if args.op != "order":
+        require(
+            STORE.name == ".forge" and not Path(__file__).absolute().parent.is_symlink(),
+            "Use the installed .forge/orchestration.py",
+        )
+        require(
+            not any(
+                k in os.environ
+                for k in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR")
+            ),
+            "Unset Git directory overrides first",
+        )
+    if args.op in ("order", "preview"):
+        spec = read_input()
+        graph = plan(spec) if args.op == "order" else preview(spec)
+        if args.compare and not graph.get("blocker"):
+            compare_order(spec, graph)
+        emit(graph)
     elif args.op == "status":
         require(Path.cwd().resolve() == ROOT, "Run from the lead checkout")
-        emit(summary(load(SLOT)))
+        state = load(SLOT)
+        if args.packet is not None:
+            require(
+                state["stage"] == "editing" and args.packet in state["packets"],
+                "No active assignment",
+            )
+            require(revision(ROOT) == state["origin"], "Base or plan changed. Stop workers.")
+            packet = state["packets"][args.packet]
+            if state.get("peer"):
+                packet["inbox"] = inbox(state, args.packet)
+            emit(dict(task=args.packet, wave=state["wave"], packet=packet))
+        else:
+            emit(summary(state, full=args.full, status=True))
     else:
         if args.op == "accept":
             require(args.reviewer, "Name the independent reviewer")
@@ -550,7 +606,7 @@ def main() -> None:
             args.payload = read_input()
         with exclusive() as marker:
             result = operate(args, marker)
-            emit(result if args.op in ("inbox", "signal") else summary(result))
+            emit(result if args.op in ("inbox", "signal") else summary(result, full=args.full))
 
 
 if __name__ == "__main__":

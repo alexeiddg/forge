@@ -153,7 +153,7 @@ class Phase(unittest.TestCase):
         good = self.edit(retry, 2, 3)
         self.phase("verify", sha, "--execute", blocked="current candidate")
         reviewed = self.phase("verify", good, "--execute")
-        self.assertEqual(self.phase("status")["evidence"]["cases"], ["within-limit"])
+        self.assertEqual(self.phase("status", "--full")["evidence"]["cases"], ["within-limit"])
         self.accept(good, {"T1": "OK"}, "per task")
         file = Path(reviewed["review"]) / "a"
         file.write_text("4")
@@ -192,7 +192,7 @@ class Phase(unittest.TestCase):
         state = self.start()
         sha = self.edit(state, 9, 2)
         self.phase("verify", sha, "--execute", blocked="gate failed")
-        self.assertEqual(self.phase("status")["accepted"], [])
+        self.assertEqual(self.phase("status", "--full")["accepted"], [])
 
     def test_added_case_must_still_run_on_final_candidate(self):
         spec = json.loads(json.dumps(SPEC))
@@ -209,7 +209,7 @@ class Phase(unittest.TestCase):
         self.phase("verify", final["candidate"], "--execute", blocked="gate failed")
         report = json.loads((Path(final["review"]) / ".forge/local/gate.json").read_text())
         self.assertEqual(report["unmatched"], ["extra"])
-        self.assertEqual(self.phase("status")["accepted"], [first])
+        self.assertEqual(self.phase("status", "--full")["accepted"], [first])
 
     def test_preview_available_without_execution_prerequisites(self):
         (self.store / "gate.json").unlink()
@@ -264,6 +264,61 @@ class Phase(unittest.TestCase):
             self.phase("preview", data={**spec, "stable": ["Amount"]})["ready"], ["T2"]
         )
 
+    def test_shorter_order_is_advisory_and_requires_repreview(self):
+        with (self.root / "PLAN.md").open("a") as file:
+            file.write("## T4 Consumer\n")
+        self.call("git", "commit", "-qam", "Add downstream task")
+        tasks = {
+            "T1": {"write": ["a"]},
+            "T2": {"write": ["b"]},
+            "T3": {"write": ["c"], "provides": ["Currency"]},
+            "T4": {"write": ["d"], "consumes": ["Currency"]},
+        }
+        spec = dict(cap=3, tasks=tasks)
+        base = self.phase("preview", data=spec)
+        compared = self.phase("preview", "--compare", data=spec)
+        suggestion = compared.pop("suggestion")
+        self.assertEqual(compared, base)
+        self.assertEqual(suggestion, dict(order=["T3", "T1", "T2", "T4"], waves_saved=1))
+        new = dict(cap=3, tasks={name: tasks[name] for name in suggestion["order"]})
+        self.assertEqual(self.phase("preview", data=new)["waves"], [["T3", "T1"], ["T2", "T4"]])
+        self.phase("start", base["preview"], data=new, blocked="Stale preview")
+        self.assertFalse((self.store / "local").exists())
+        tasks["T2"]["hold"] = ["unresolved"]
+        self.assertNotIn("suggestion", self.phase("preview", "--compare", data=spec))
+
+    def test_no_suggestion_for_slower_lock_order(self):
+        tasks = dict(A={}, B={}, C={}, D={"after": ["C"]}, E={"locks": ["db"]}, F={"locks": ["db"]})
+        result = self.phase("order", "--compare", data=dict(cap=3, tasks=tasks))
+        self.assertEqual(result["waves"], [["A", "B"], ["C", "E"], ["D", "F"]])
+        self.assertNotIn("suggestion", result)
+        del tasks["E"], tasks["F"]
+        tasks["D"] = {"reads": ["contract"]}
+        tasks["C"] = {"write": ["contract"]}
+        result = self.phase("order", "--compare", data=dict(cap=3, tasks=tasks))
+        self.assertEqual(result["suggestion"]["waves_saved"], 1)
+
+    def test_status_is_compact_and_packets_are_scoped(self):
+        state = self.launch({**SPEC, "peer": True})
+        self.assertNotIn("serialized", state)
+        brief = self.phase("status")
+        self.assertEqual(brief["tasks"], ["T1", "T2"])
+        self.assertEqual(brief["counts"]["waves"], 2)
+        self.assertIn("next", brief)
+        self.assertFalse({"waves", "serialized", "inferred", "events", "packets"} & brief.keys())
+        full = self.phase("status", "--full")
+        self.assertEqual(full["packets"], state["packets"])
+        self.assertEqual(full["waves"], [["T1", "T2"], ["T3"]])
+        self.assertIn("serialized", full)
+        self.phase("status", "--packet", "T3", blocked="No active")
+        event = dict(type="finding", to=["T2"], summary="Read first", evidence="a:1")
+        self.peer(state, "T1", "signal", event)
+        packet = self.phase("status", "--packet", "T2")
+        self.assertEqual(packet["packet"]["inbox"][0]["summary"], event["summary"])
+        self.assertNotIn(state["packets"]["T1"]["path"], json.dumps(packet))
+        self.edit(state, 2, 3)
+        self.phase("status", "--packet", "T2", blocked="No active")
+
     def test_many_readers_and_exclusive_producers(self):
         tasks = {n: {"consumes": ["units"]} for n in ("A", "B", "C")}
         report = self.phase("order", data=dict(cap=4, stable=["units"], tasks=tasks))
@@ -317,7 +372,9 @@ class Phase(unittest.TestCase):
         self.peer(state, "T1", "signal", event)
         report = self.phase("status")
         self.assertEqual(report["invalidated"], ["T1", "T2", "T3"])
-        self.assertNotIn("evidence", report)
+        self.assertEqual(report["blocker"]["summary"], event["summary"])
+        self.phase("status", "--packet", "T1", blocked="No active")
+        self.assertNotIn("evidence", self.phase("status", "--full"))
         self.accept(sha, {"T1": "ok", "T2": "ok"}, "Stale wave")
         self.phase("retry", state["wave"], "--stopped", blocked="Stale wave")
         updated = {

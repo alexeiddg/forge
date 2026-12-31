@@ -126,6 +126,29 @@ def plan(spec: Data) -> Data:
     return dict(waves=waves, ready=initial, held=held, serialized=serial, inferred=edges)
 
 
+def compare_order(spec: Data, graph: Data) -> None:
+    """Suggest a shorter schedule for equal-priority work without changing the preview."""
+    if graph["held"] or spec["cap"] == 2 or len(graph["waves"]) <= 1:
+        return
+    tasks = spec["tasks"]
+    # Reversing valid waves visits every consumer before its producers.
+    depth = dict.fromkeys(tasks, 1)
+    parents = {name: set(task["after"]) for name, task in tasks.items()}
+    for edge in graph["inferred"]:
+        parents[edge["target"]].add(edge["source"])
+    for batch in reversed(graph["waves"]):
+        for name in batch:
+            for parent in parents[name]:
+                depth[parent] = max(depth[parent], depth[name] + 1)
+    order = sorted(tasks, key=lambda name: -depth[name])
+    if order == list(tasks):
+        return
+    alternative = plan({**spec, "tasks": {name: tasks[name] for name in order}})
+    saved = len(graph["waves"]) - len(alternative["waves"])
+    if saved > 0:
+        graph["suggestion"] = dict(order=order, waves_saved=saved)
+
+
 def route(state: Data, sender: str, message: Data) -> Data:
     """Route hints to peers. Any reported invalidation stops the shared candidate."""
     require(
