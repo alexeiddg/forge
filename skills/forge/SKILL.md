@@ -13,4 +13,4 @@ Keep routine changes direct. Use only the guidance that affects the outcome. Tre
 
 For plan or mode settings see `.forge/project.json`. Follow `.forge/sdd.md` and `.forge/formal.md` independently only when selected. See `.forge/modes.md` for changes and `.forge/bootstrap.md` for setup.
 
-On resume reconcile the current diff and decision with `python3 .forge/forge.py resume` or the shared plan. For a task excerpt try `context T5`. For authorized local handoff use `save --task TASK --result RESULT --next NEXT`. Use the same optional `--stream NAME`. Exclude sensitive data. Delegate only when requested.
+On resume reconcile the current diff and decision with `python3 .forge/forge.py resume` or the shared plan. For a task excerpt try `context T5`. For authorized local handoff use `save --task TASK --result RESULT --next NEXT`. Use the same optional `--stream NAME`. Exclude sensitive data. Delegate only when requested. For an explicit parallel phase or orchestration preview, follow `.forge/orchestration.md`.

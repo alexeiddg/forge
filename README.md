@@ -120,6 +120,14 @@ Choose the skill that fits the question. A routine local edit can skip all three
 
 This is a reading aid. Check shared constraints and prerequisite evidence separately. A task excerpt grants no implementation authority. For independent assignments use distinct local streams and separate worktrees.
 
+## Experimental parallel phases
+
+Sequential by default. Try “Preview Phase 3 with up to three agents including the lead. Show dependencies, shared resources and missing evidence. Don't start workers.” Then explicitly request local execution if appropriate.
+
+The [phase guide](docs/orchestration.md) covers Claude Code, Codex and manual sessions. A host constructs a short JSON assignment from the existing plan and runs `python3 -B .forge/orchestration.py preview`. The optional runner provisions isolated Git worktrees, checks ownership and requires a combined gate plus recorded independent findings before the next batch. The host controls delegation, budget, permissions and reviewer identity. No background service or automated publication.
+
+For existing installs compare the new `forge.py` and Forge skill entry with the installed versions. Preserve local edits, add `orchestration.py` and `docs/orchestration.md` as `.forge/orchestration.py` and `.forge/orchestration.md`, then preview bootstrap for each installed host. Review the local diff before committing. Use `gate --require-case ID` to add a required test for that invocation, including with `--status` for the same set.
+
 ## What survives a handoff
 
 Keep two short facts in the [shared milestone](examples/retries/PLAN.md) when relevant. Use the project's format. A simple task can skip the plan.
@@ -199,7 +207,7 @@ For the optional integer model run `python3 -B acceptance.py --formal` with Z3 a
 
 ```sh
 python3 -B check.py
-python3 -B -m unittest -v test_bootstrap test_runner
+python3 -B -m unittest -v test_bootstrap test_runner test_orchestration
 python3 -B acceptance.py
 ```
 
@@ -207,7 +215,7 @@ The first command grades the intentionally faulty CSV fixture and a temporary re
 
 The installer tests protect existing instructions, plan choice and opt-ins. Runner tests exercise exits, timeouts, record boundaries and resume. These tests cannot judge product value or whether a future agent chooses the right architecture. Review the user's goal, shared operation and next decision at handoff.
 
-Maintainers can install [hash-locked development tools](dev-requirements.txt) with `python3 -m pip install --require-hashes -r dev-requirements.txt` and `python3 -m pip check` in a clean CPython 3.12 environment. Keep this environment outside the source tree. The workflow uses the runner's Python 3.12 and Git directly. Use a patched Python distribution with vendor-maintained SQLite for the synthetic example. Recheck the complete environment with [pip-audit](https://pypi.org/project/pip-audit/) against PyPI and OSV when upgrading. Run the auditor separately using `pip-audit --path PATH_TO_VENV_SITE_PACKAGES` and repeat with `-s osv`. Inspect vendor advisories for native libraries and Git independently. Run `ruff check .`, `ruff format --check .`, `python3 -m mypy` and the formal exercise. Strict typing covers the installed runner and the example's CLI and ledger. The [kit CI](.github/workflows/verify.yml) includes these checks. It is never installed into customer projects. A clean Git checkout can run `python3 build.py` to compare two archive builds and write a ZIP with a SHA-256 manifest. Review `release-files.txt` for every tracked path change. The ZIP includes the source snapshot and manifest. Clone the repository for Git history.
+Maintainers can install [hash-locked development tools](dev-requirements.txt) with `python3 -m pip install --require-hashes -r dev-requirements.txt` and `python3 -m pip check` in a clean CPython 3.12 environment. Keep this environment outside the source tree. The workflow uses the runner's Python 3.12 and Git directly. Use a patched Python distribution with vendor-maintained SQLite for the synthetic example. Recheck the complete environment with [pip-audit](https://pypi.org/project/pip-audit/) against PyPI and OSV when upgrading. Run the auditor separately using `pip-audit --path PATH_TO_VENV_SITE_PACKAGES` and repeat with `-s osv`. Inspect vendor advisories for native libraries and Git independently. Run `ruff check .`, `ruff format --check .`, `python3 -m mypy` and the formal exercise. Strict typing covers the installed runner, experimental scheduler and the example's CLI and ledger. The [kit CI](.github/workflows/verify.yml) includes these checks. It is never installed into customer projects. A clean Git checkout can run `python3 build.py` to compare two archive builds and write a ZIP with a SHA-256 manifest. Review `release-files.txt` for every tracked path change. The ZIP includes the source snapshot and manifest. Clone the repository for Git history.
 
 **Repeat setup or remove Forge.** Run setup again with the same kit to add another authorized host or restore missing files. The installer stops on conflicting managed files. For a prior single-skill installation, compare against its original release in a disposable copy. Preserve edits and remove only the old installer-owned skills, runner, templates and instruction block after review. Keep project.json, checks.json, verify.md, plans, custom drivers and local evidence. Preview the new installer before applying it. Review the project diff. To remove Forge, revert only the setup changes, including the instruction pointer or import. Preserve team files, plans and verification work. The source kit can live elsewhere after setup.
 

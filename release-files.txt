@@ -7,6 +7,7 @@ bootstrap.py
 build.py
 check.py
 dev-requirements.txt
+docs/orchestration.md
 docs/system-maps.md
 evals/cases.md
 evals/export/exporter.py
@@ -34,6 +35,7 @@ map.html
 modes.md
 optional/formal/SKILL.md
 optional/sdd-change/SKILL.md
+orchestration.py
 principles/boundaries.md
 principles/domain.md
 principles/enforcement.md
@@ -64,4 +66,5 @@ skills/forge/references/review.md
 skills/forge/references/risks.md
 system_map.py
 test_bootstrap.py
+test_orchestration.py
 test_runner.py
