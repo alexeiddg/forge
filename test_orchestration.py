@@ -194,6 +194,113 @@ class Phase(unittest.TestCase):
         self.phase("verify", sha, "--execute", blocked="gate failed")
         self.assertEqual(self.phase("status", "--full")["accepted"], [])
 
+    def test_policy_outage_detects_effect_even_when_response_denies(self):
+        # Two independently compatible changes disagree on an unavailable decision.
+        # Only synthetic identities and in-memory effects are used.
+        source = """import json, os
+from pathlib import Path
+from policy import decide
+from delivery import enqueue
+
+def exercise(owner, available):
+    events = []
+    decision = decide("A", owner, available)
+    enqueue(events, decision, owner)
+    return decision is True, events
+
+checks = {
+    "own": exercise("A", True) == (True, ["A"]),
+    "foreign": exercise("B", True) == (False, []),
+    "outage": exercise("B", False) == (False, []),
+}
+Path(os.environ["FORGE_REPORT"]).write_text(json.dumps({
+    name: "passed" if ok else "failed" for name, ok in checks.items()
+}))
+"""
+        original = "def decide(actor, owner, up):\n    return up and actor == owner\n"
+        changed = "def decide(actor, owner, up):\n    return actor == owner if up else None\n"
+        safe = "def enqueue(events, ok, owner):\n    if ok is True: events.append(owner)\n"
+        incompatible = safe.replace("is True", "is not False")
+        policy, delivery = self.root / "policy.py", self.root / "delivery.py"
+        (self.root / "check.py").write_text(source)
+        risk = "An export needs a positive decision"
+        spec = dict(
+            check="limit",
+            required={risk: dict(normal=["own"], adverse=["foreign"], failure=["outage"])},
+            inputs=["policy.py", "delivery.py", "check.py"],
+        )
+        (self.store / "gate.json").write_text(json.dumps(spec))
+        # Run the same installed gate on each individual edit and their combination.
+        for left, right, rc in [
+            (changed, safe, 0),
+            (original, incompatible, 0),
+            (changed, incompatible, 1),
+            (original, safe, 0),
+        ]:
+            policy.write_text(left)
+            delivery.write_text(right)
+            run = subprocess.run(
+                [sys.executable, "-B", ".forge/forge.py", "gate", "--execute"],
+                cwd=self.root,
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            self.assertEqual(run.returncode, rc, run.stdout + run.stderr)
+            if rc:
+                report = json.loads(run.stdout.splitlines()[-1])
+                self.assertEqual(report["missing_outcomes"], {risk: ["failure"]})
+        self.call("git", "add", ".")
+        self.call("git", "commit", "-qm", "Synthetic export")
+        tasks = {"T1": {"write": ["policy.py"]}, "T2": {"write": ["delivery.py"]}}
+        state = self.launch(dict(cap=3, tasks=tasks))
+        repaired = "def enqueue(events, ok, owner):\n    if ok is not True: return\n    events.append(owner)\n"
+        for attempt, body in enumerate((incompatible, repaired)):
+            packets = state["packets"]
+            self.assertEqual(packets["T2"]["context"]["quality"]["risks"], [risk])
+            (Path(packets["T1"]["path"]) / policy.name).write_text(changed)
+            (Path(packets["T2"]["path"]) / delivery.name).write_text(body)
+            candidate = self.phase("collect", state["wave"], "--stopped")
+            sha = candidate["candidate"]
+            if attempt == 0:
+                self.phase("verify", sha, "--execute", blocked="gate failed")
+                result = json.loads(
+                    (Path(candidate["review"]) / ".forge/local/gate.json").read_text()
+                )
+                self.assertEqual(result["nonpassing"], ["outage"])
+                self.accept(sha, {"T1": "ok", "T2": "ok"}, "gate first")
+                state = self.phase("retry", state["wave"], "--stopped")
+            else:
+                verified = self.phase("verify", sha, "--execute")
+                self.assertEqual(verified["evidence"]["cases"], ["foreign", "outage", "own"])
+
+    def test_new_regression_survives_failed_verification_and_repair(self):
+        state = self.start()
+        self.assertTrue(state["packets"]["T1"]["context"]["quality"]["configured"])
+        sha = self.edit(state, 2, 2)
+        self.phase("verify", sha, "--execute")
+        args = ("verify", sha, "--execute", "--require-case")
+        self.phase(*args, "T3", "absent", blocked="current task")
+        self.phase(*args, "T2", "absent", blocked="gate failed")
+        self.accept(sha, {"T1": "ok", "T2": "ok"}, "gate first")
+        self.phase("verify", sha, "--execute", blocked="gate failed")
+        retry = self.phase("retry", state["wave"], "--stopped", "--require-case", "T1", "extra")
+        self.assertEqual(retry["packets"]["T2"]["cases"], ["absent"])
+        self.assertEqual(retry["packets"]["T1"]["cases"], ["extra"])
+        fixed = self.edit(retry, 2, 3)
+        self.phase("verify", fixed, "--execute", blocked="gate failed")
+        self.assertEqual(self.phase("status", "--full")["task_cases"]["T2"], ["absent"])
+
+    def test_regression_discovered_in_review_remains_mandatory_on_later_waves(self):
+        state = self.start()
+        sha = self.edit(state, 2, 3)
+        self.phase("verify", sha, "--execute", "--require-case", "T1", "extra")
+        second = self.accept(sha, {"T1": "checked", "T2": "checked"})
+        (Path(second["packets"]["T3"]["path"]) / "docs").write_text("New behavior")
+        final = self.phase("collect", second["wave"], "--stopped")
+        self.phase("verify", final["candidate"], "--execute", blocked="gate failed")
+        self.assertEqual(self.phase("status")["counts"]["accepted"], 1)
+
     def test_added_case_must_still_run_on_final_candidate(self):
         spec = json.loads(json.dumps(SPEC))
         spec["tasks"]["T1"]["cases"] = ["extra"]

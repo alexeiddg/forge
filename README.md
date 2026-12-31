@@ -120,6 +120,14 @@ Choose the skill that fits the question. A routine local edit can skip all three
 
 This is a reading aid. Check shared constraints and prerequisite evidence separately. A task excerpt grants no implementation authority. For independent assignments use distinct local streams and separate worktrees.
 
+## Carry quality requirements between sessions
+
+Ask during setup, “Recover our non-negotiable quality requirements from decisions, code and CI. Link the sources, identify gaps and wire the critical outcomes to real checks. Keep unresolved tradeoffs visible.” See [bootstrap guidance](BOOTSTRAP.md#capture-project-quality-requirements-once). No project-specific rules are enabled by default.
+
+- `python3 .forge/forge.py quality` reads the project policy without running code from the application. Context, resume and worker assignments include a short summary.
+- For high-impact behavior the [gate](BOOTSTRAP.md#require-named-evidence-when-skips-could-look-green) can require distinct normal, adverse and dependency failure cases. Missing evidence blocks a pass. Ordinary risk lists still work.
+- During implementation, [fix and recheck confirmed defects](skills/forge/references/implement.md) with lasting regression coverage. For [parallel changes](docs/orchestration.md#verification-across-workers), the lead can pin new cases through repair and subsequent waves. A passing command cannot certify the whole application.
+
 ## Experimental parallel phases
 
 Sequential by default. For assisted work, try “Implement T5. Have one read-only investigator trace T6’s prerequisites from the current base. Report sources and uncertainties.” The host delegates only when authorized. For parallel edits, group tasks you would review and revert together.
@@ -134,7 +142,7 @@ For equal priorities, `preview --compare` or `order --compare` can suggest a sho
 
 At bootstrap, the agent checks session messaging permissions. In a peer-enabled wave it uses [native notifications](docs/orchestration.md#native-notifications) where available. The inbox remains authoritative. No host credentials or settings are needed by Forge.
 
-To upgrade, finish or abort active runs. Compare `BOOTSTRAP.md`, `docs/orchestration.md`, `orchestration.py` and `coordination.py` with the installed files under `.forge/` (`bootstrap.md`, `orchestration.md` and both Python modules). Preserve local edits. For pre-orchestration installs also compare `forge.py` and the Forge skill entry. Preview bootstrap for each installed host and review the diff before committing. Use `gate --require-case ID` to add a required test for that invocation, including with `--status` for the same set.
+To upgrade, finish or abort active runs. Compare `BOOTSTRAP.md`, `docs/orchestration.md`, `orchestration.py` and `coordination.py` with the installed files under `.forge/` (`bootstrap.md`, `orchestration.md` and both Python modules). Preserve local edits. Also compare `forge.py`, `evidence.py` and both affected skills (`forge` and `forge-verify`, including their references). Preserve project-owned cases and add a `## Quality requirements` section to the existing `.forge/verify.md` if needed. Preview bootstrap for each installed host and review the diff before committing. Use `gate --require-case ID` to add a required test for that invocation, including with `--status` for the same set.
 
 ## What survives a handoff
 

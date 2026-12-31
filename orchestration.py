@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 sys.dont_write_bytecode = True
-from coordination import compare_order, contains, plan, route  # noqa: E402
+from coordination import compare_order, contains, labels, plan, route  # noqa: E402
 from forge import ROOT, STORE, emit, load, profile, require, safe, task_context, unique, write  # noqa: E402
 
 Data = dict[str, Any]
@@ -82,6 +82,7 @@ def preview(spec: Data) -> Data:
         git("var", "GIT_AUTHOR_IDENT")
         git("var", "GIT_COMMITTER_IDENT")
         managed = (
+            *(("verify.md",) if (STORE / "verify.md").exists() else ()),
             "project.json",
             "orchestration.py",
             "coordination.py",
@@ -248,6 +249,16 @@ def collect(state: Data) -> None:
     checkout(folder(state) / "review", sha)
     state["candidate"] = sha
     record(state, "review")
+
+
+def require_regressions(state: Data, additions: list[list[str]] | None) -> None:
+    """Keep newly discovered case obligations on their owner through repair and replan."""
+    for task, case in additions or []:
+        require(task in state["packets"], "Assign the regression to a current task")
+        labels([case], "case ID")
+        cases = state["tasks"][task]["cases"]
+        if case not in cases:
+            cases.append(case)
 
 
 def verify(state: Data, path: Path) -> None:
@@ -424,6 +435,10 @@ def summary(state: Data, *, full: bool = False, status: bool = False) -> Data:
             if stage == "stale":
                 result["blocker"] = events[-1]
             return result
+    if full:
+        result["task_cases"] = {
+            task: item["cases"] for task, item in state["tasks"].items() if item["cases"]
+        }
     if state.get("events"):
         result["events"] = [e for e in state["events"] if e["wave"] == state["wave"]]
     if state["stage"] == "editing":
@@ -474,6 +489,7 @@ def operate(args: argparse.Namespace, marker: Path) -> Data:
         if op == "retry":
             require(stage in ("preparing", "editing", "review", "verified"), "No retryable wave")
             require(state["attempt"] == 1, "Repair limit reached. Escalate.")
+            require_regressions(state, args.require_case)
             state["attempt"] += 1
             dispatch(state)
         else:
@@ -488,6 +504,7 @@ def operate(args: argparse.Namespace, marker: Path) -> Data:
     safe(str(path.relative_to(ROOT)))
     require(revision(path) == args.id, "Review checkout moved")
     if op == "verify":
+        require_regressions(state, args.require_case)
         verify(state, path)
     else:
         require(stage == "verified", "Run the gate first")
@@ -561,6 +578,14 @@ def main() -> None:
             command.add_argument("--preview", required=True)
         if op in ("collect", "retry", "abort", "replan"):
             command.add_argument("--stopped", action="store_true", required=True)
+        if op in ("verify", "retry"):
+            command.add_argument(
+                "--require-case",
+                nargs=2,
+                metavar=("TASK", "ID"),
+                action="append",
+                help="Retain a regression case for this task and subsequent waves",
+            )
         if op == "verify":
             command.add_argument("--execute", action="store_true", required=True)
         if op == "accept":
