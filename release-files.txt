@@ -17,6 +17,7 @@ evals/export/test_exporter.py
 evals/finder/PLAN.md
 evals/finder/trials.csv
 evals/grade.py
+evals/replay.py
 evals/verify.md
 evidence.py
 examples/retries/PLAN.md

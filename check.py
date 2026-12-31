@@ -1,6 +1,7 @@
 """Offline release checks, using supported CPython."""
 
 import ast
+import json
 import re
 import subprocess
 import sys
@@ -112,6 +113,38 @@ def check_fixture():
             print(f"Verified {label} and {len(targets)} individual routes")
 
 
+def check_replay():
+    rows = "pair,kind,baseline,reviewed\na,defect,clear,finding\na,healthy,blocked,finding\n"
+    for sample in (
+        rows,
+        rows.split("a,healthy")[0],
+        rows + "a,healthy,clear,clear\n",
+        rows.replace("clear", "unknown"),
+    ):
+        result = subprocess.run(
+            [sys.executable, "-B", str(ROOT / "evals/replay.py")],
+            input=sample,
+            text=True,
+            capture_output=True,
+            timeout=10,
+        )
+        if sample != rows:
+            require(result.returncode and "Invalid evaluation" in result.stderr, result.stderr)
+            continue
+        require(result.returncode == 0, result.stderr)
+        summary = json.loads(result.stdout)
+        require(
+            summary["pairs"]
+            == summary["baseline"]["missed"]
+            == summary["baseline"]["blocked_controls"]
+            == summary["reviewed"]["caught"]
+            == summary["reviewed"]["false_alarms"]
+            == 1,
+            result.stdout,
+        )
+    print("Verified paired review scoring and rejected missing, duplicate and invalid rows")
+
+
 if __name__ == "__main__":
     require(
         {p.name for p in (ROOT / "skills").iterdir()} == set(SKILLS),
@@ -131,3 +164,4 @@ if __name__ == "__main__":
     check_skill("optional/sdd-change")
     check_skill("optional/formal")
     check_fixture()
+    check_replay()

@@ -127,3 +127,21 @@ Run this separately from delivery, only when authorized. Compare the same review
 In Claude Code, [`/eval-builder`](https://code.claude.com/docs/en/eval-builder) can replay historical changes against local `/code-review` and measure proposed `REVIEW.md` rules. Check host eligibility, repository history, confidentiality and usage limits first. Never enable telemetry, change credentials, send incident data or publish evaluation files to make it work. Review any proposed rule and its effect on held-out cases before adopting it. This is optional maintenance, never an application gate or a bootstrap step.
 
 For a portable trial, use disposable copies of `examples/retries`. Ask the reviewer to assess a CLI change that must preserve distinct 40-character receipt IDs. Compare a harmless change to keyword arguments with a variant that shortens IDs to 39 characters. Run separately and keep the labels private. Two IDs sharing their first 39 characters, called in order A, A, B for seven points each, must yield totals 7, 7, 14. Expect a specific regression requirement on the faulty variant and no false alarm on the healthy one. Recheck the repair independently. A scripted verdict exercises the runner only. Score real reviewers separately.
+
+### Compare historical changes locally
+
+Choose an authorized historical defect and a comparable healthy change for each pair. Preserve the original requirement, base and candidate for each change. Prepare isolated snapshots without later Git history, labels or fix details. Keep them, the answer key and observations outside this kit. Do not run untrusted historical code. Mix presentation order and hold back some pairs until guidance is frozen.
+
+1. Record the baseline checks on each candidate. Use an identical candidate, tool permissions and budget for the comparison with a fresh reviewer. Keep the original incident and baseline verdict hidden until scoring.
+2. Have the owner match reported evidence to the actual incident. For a defect, count a specific actionable detection as `finding` and a miss as `clear`. For a healthy control, an unjustified objection is a `finding`. Investigate unexpected real defects before labeling a change healthy. Mark unavailable evidence `blocked`. Record review time, usage and interventions separately.
+3. Use opaque pair labels. Pipe the adjudicated CSV into `python3 -B /path/to/forge/evals/replay.py < results.csv`. The scorer only reads stdin and prints aggregate counts. It never retrieves history, invokes agents or changes the application.
+
+```csv
+pair,kind,baseline,reviewed
+a,defect,clear,finding
+a,healthy,clear,clear
+b,defect,blocked,blocked
+b,healthy,clear,finding
+```
+
+Compare missed defects, false alarms and blocked observations separately. Investigate high-impact misses before expanding delegation. Keep held-out results separate from the data used to tune guidance.

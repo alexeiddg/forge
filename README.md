@@ -1,4 +1,4 @@
-# Forge · risk and evidence preview
+# Forge · experimental
 
 **An engineer-led development harness for Claude Code and Codex.**
 
@@ -9,9 +9,11 @@ Forge helps you clarify requirements, design the architecture, plan milestones, 
 Clone the kit beside your application. This keeps the deliberately broken CSV exercise out of application test discovery. The installer uses Python and Git. It adds six skills per selected host. The runtime uses the Python standard library.
 
 ```sh
-git clone https://github.com/alexeiddg/forge.git
+git clone --branch experimental https://github.com/alexeiddg/forge.git
 cd your-application
 ```
+
+Already using Forge? Finish or abort any active run before switching. From a clean kit checkout use `git fetch origin`, `git switch experimental`, then `git pull --ff-only`. Pulling the kit leaves installed project files untouched. Follow the [upgrade notes](#upgrade-an-existing-project) before using the new protocol.
 
 Open the **application folder** in your authorized host. It can be empty. Pick one starting point.
 
@@ -134,7 +136,7 @@ Ask during setup, “Recover our non-negotiable quality requirements from decisi
 
 The [single-task guide](docs/orchestration.md#one-task-with-independent-review) uses the existing opt-in runner with two active participants at most. The host manages delegation. Every candidate needs a passing gate and explicit `PASS` verdicts on that revision. `REVISE` pins regression IDs for repair. `BLOCKED` stops the run. Keep simple changes sequential.
 
-**Upgrade:** Finish or abort older runs before upgrading. Free-text `accept --reviewer` is retired. Use [brief, review, then accept](docs/orchestration.md#independent-review). Refresh the installed runner, phase guide and Forge skill entry together. See [reviewer evaluations](evals/cases.md#evaluate-the-reviewer) for optional Claude Code calibration.
+Each [independent review](docs/orchestration.md#independent-review) returns the current review ID. A new finding or verification run expires prior reviews. Acceptance rechecks the exact gate run. After a requested repair, record the failing example, corrected result and a valid neighbor. [Reviewer evaluations](evals/cases.md#evaluate-the-reviewer) stay outside delivery.
 
 ## Experimental parallel phases
 
@@ -150,7 +152,11 @@ For equal priorities, `preview --compare` or `order --compare` can suggest a sho
 
 At bootstrap, the agent checks session messaging permissions. In a peer-enabled wave it uses [native notifications](docs/orchestration.md#native-notifications) where available. The inbox remains authoritative. No host credentials or settings are needed by Forge.
 
-To upgrade, finish or abort active runs. Compare `BOOTSTRAP.md`, `docs/orchestration.md`, `orchestration.py` and `coordination.py` with the installed files under `.forge/` (`bootstrap.md`, `orchestration.md` and both Python modules). Preserve local edits. Also compare `forge.py`, `evidence.py` and both affected skills (`forge` and `forge-verify`, including their references). Preserve project-owned cases and add a `## Quality requirements` section to the existing `.forge/verify.md` if needed. Preview bootstrap for each installed host and review the diff before committing. Use `gate --require-case ID` to add a required test for that invocation, including with `--status` for the same set.
+## Upgrade an existing project
+
+> Read the experimental Forge kit and reconcile my existing installation for this host only. Compare the installed files with the kit. Preserve local edits, checks, project policy, modes and the linked plan. Show conflicts before overwriting anything. Refresh the runner and guide together, preview bootstrap again and confirm the gate on a safe fixture.
+
+Finish or abort active runs. Older verdicts and cached test results need fresh verification and review. Compare `BOOTSTRAP.md`, `docs/orchestration.md`, `orchestration.py` and `coordination.py` with the installed files under `.forge/` (`bootstrap.md`, `orchestration.md` and both Python modules). Preserve local edits. Also compare `forge.py`, `evidence.py` and both affected skills (`forge` and `forge-verify`, including their references). Preserve project-owned cases and add a `## Quality requirements` section to the existing `.forge/verify.md` if needed. Preview bootstrap for each installed host and review the diff before committing. Use `gate --require-case ID` to add a required test for that invocation, including with `--status` for the same set.
 
 ## What survives a handoff
 
@@ -212,7 +218,7 @@ Ordinary `run` reports the process exit. A skipped test can still exit zero. Whe
 ```sh
 python3 .forge/forge.py gate            # preview only
 python3 .forge/forge.py gate --execute  # same invocation locally and in CI
-python3 .forge/forge.py gate --status   # last local result and input comparison
+python3 .forge/forge.py gate --status --strict   # recheck evidence and intent before reuse
 ```
 
 Use a native JUnit reporter or a project-owned JSON driver. Map costly failures to required checks. A missing case blocks success even when thousands of other tests pass. Scope inputs with explicit files and patterns such as `src/**/*.py` to catch new callers. Changes to named decision files block reuse. Other linked plan edits flag intent for review separately. The gate trusts the reviewed reporter. Use `--execute` in CI, never a preview or local status.
