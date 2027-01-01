@@ -1,0 +1,3 @@
+Repair materials.need(orders, recipes). orders yields pairs (item, positive units) for simultaneous demand. recipes maps each manufactured item to (positive batch yield, nonempty dict of component -> positive units consumed per batch). Pairs must be 2-tuples. All item and component names are identifiers. Items with no recipe are raw materials. Validate all demand and recipes even if unused. Reject cycles anywhere including disconnected cycles.
+
+Return a dict of raw material totals. Pool demand for each item from all parents and orders BEFORE rounding up once to whole batches. Never round via float. Include no unused items. Support deep chains and shared subgraphs without recursive depth limits or enumerating paths.

@@ -1,8 +1,9 @@
-"""Stage a service or museum ticket and grade on independent copies."""
+"""Stage one project ticket and grade on independent copies."""
 
 import shutil
 from pathlib import Path
 
+from depot.faults import FAULTS as DEPOT
 from study import run_suite
 from tour.faults import FAULTS as TOUR
 
@@ -65,7 +66,12 @@ FAULTS = {
 }
 
 
+TICKETS = FAULTS | TOUR | DEPOT
+
+
 def folder(case):
+    if case in DEPOT:
+        return ROOT.parent / "depot"
     return ROOT.parent / "tour" if case in TOUR else ROOT
 
 
@@ -84,14 +90,14 @@ def starter(case):
 def variants(case):
     files = control(case)
     name = case + ".py"
-    for label, a, b in (FAULTS | TOUR)[case]:
+    for label, a, b in TICKETS[case]:
         if files[name].count(a.encode()) != 1:
             raise ValueError((case, label))
         yield label, files | {name: files[name].replace(a.encode(), b.encode())}
 
 
 def stage(d, case, role):
-    if case not in (FAULTS | TOUR) or role not in ("writer", "setup"):
+    if case not in TICKETS or role not in ("writer", "setup"):
         raise ValueError("ticket")
     base = folder(case)
     shutil.copytree(base / "app", d, ignore=shutil.ignore_patterns("__pycache__"))
@@ -109,6 +115,8 @@ def stage(d, case, role):
 
 
 def suite_root(files):
+    if "depot.py" in files:
+        return ROOT.parent / "depot"
     return ROOT.parent / "tour" if "tour.py" in files else ROOT
 
 
@@ -126,7 +134,7 @@ def public(files):
 
 
 def grade(case, d):
-    if case not in (FAULTS | TOUR) or not d.is_dir() or d.is_symlink():
+    if case not in TICKETS or not d.is_dir() or d.is_symlink():
         raise ValueError("Expected a staged ticket")
     for path in d.iterdir():
         if path.is_symlink():
@@ -156,8 +164,8 @@ def grade(case, d):
 
 def integrated(directories):
     """Recombine the independently submitted production files once per repeat."""
-    tickets = TOUR if set(directories) == set(TOUR) else FAULTS
-    if set(directories) != set(tickets):
+    tickets = next((g for g in (TOUR, DEPOT, FAULTS) if set(g) == set(directories)), None)
+    if not tickets:
         raise ValueError("Expected one submission per ticket")
     files = control(next(iter(tickets)))
     for case, path in directories.items():
