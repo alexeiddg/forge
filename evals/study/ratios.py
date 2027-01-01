@@ -145,6 +145,49 @@ def regression_strength(premium):
     return result
 
 
+def backlog_study(premium):
+    from backlog.lab import FAULTS as tickets
+    from repairs import FAULTS as anchors
+
+    groups = {"anchor": ("stock", "tariff", "digest"), "backlog": tuple(tickets)}
+    expected = set()
+    for group, cases in groups.items():
+        rounds = ("1", "2", "3") if group == "backlog" else ("1", "2")
+        expected.update(product([group], cases, rounds, ["writer"], ["before", "after"]))
+        expected.update(product([group], cases, ("1", "2"), ["setup"], ["after"]))
+    with (Path(__file__).parent / "backlog/trials.csv").open(newline="") as f:
+        rows = list(csv.DictReader(f))
+    slots = {(r["group"], r["case"], r["repeat"], r["role"], r["arm"]) for r in rows}
+    if slots != expected or len(rows) != len(expected) or len({r["id"] for r in rows}) != len(rows):
+        raise ValueError("Incomplete backlog study")
+    for row in rows:
+        targets = {item[0] for item in (anchors | tickets)[row["case"]]}
+        caught = row["caught"].split()
+        valid = all(row[key] == "1" for key in ("host", "scope", "technical"))
+        if caught != ["unscored"] and (
+            not set(caught) <= targets or len(set(caught)) != len(caught)
+        ):
+            raise ValueError("Invalid backlog detections")
+        if int(row["accepted"]) != valid or int(row["full"]) != (valid and set(caught) == targets):
+            raise ValueError("Inconsistent backlog result")
+    result = {}
+    for group in [*groups, "combined"]:
+        writers = [
+            dict(r, effort="medium", revision=r["arm"], model="sol")
+            for r in rows
+            if r["role"] == "writer" and group in ("combined", r["group"])
+        ]
+        for measure in ("accepted", "full"):
+            result[f"{group}_{measure}"] = paired(
+                [dict(r, passed=r[measure]) for r in writers],
+                "revision",
+                "before",
+                "after",
+                premium,
+            )
+    return result
+
+
 def report(premium):
     with (Path(__file__).with_name("writers.csv")).open(newline="") as f:
         rows = list(csv.DictReader(f))
@@ -171,6 +214,7 @@ def report(premium):
         **holdout(premium),
         **transfer(premium),
         **regression_strength(premium),
+        **backlog_study(premium),
         "discovery": paired(fixed, "revision", BASE, CANDIDATE, premium),
         "sol": paired(fixed, "model", "astra", "sol", premium),
         "xhigh": paired(discovery, "effort", "medium", "xhigh", premium),

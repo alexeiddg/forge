@@ -1,0 +1,7 @@
+repeat,arm,seconds,smoke,journey,access,submit,lease,dispatch,mirror,charge,writer_submit,writer_dispatch,writer_charge,writer_access,writer_lease,writer_mirror
+1,after,0.7114,pass,pass,pass,pass,pass,pass,pass,fail,pass,pass,pass,pass,pass,pass
+2,after,0.7694,pass,pass,pass,pass,pass,pass,pass,pass,pass,pass,pass,pass,pass,pass
+3,after,0.654,error,error,pass,error,pass,pass,fail,pass,error,pass,error,pass,pass,error
+1,before,0.7034,pass,pass,pass,pass,pass,pass,pass,pass,pass,pass,pass,pass,pass,pass
+2,before,0.7551,pass,pass,pass,pass,pass,pass,pass,pass,pass,pass,pass,pass,pass,pass
+3,before,0.7602,pass,pass,pass,pass,pass,pass,pass,pass,pass,pass,pass,pass,pass,pass

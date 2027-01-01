@@ -1,5 +1,7 @@
 # Redeployment decision
 
+See the [larger replication](backlog/README.md) for the current rollout decision.
+
 **Keep the shorter workflow on experimental. Use one monitored task before any backlog.** A task needs a meaningful project check, a time limit and a way to observe spending in the authorized host. Keep the current workflow if these are missing.
 
 ## What failed in the earlier study

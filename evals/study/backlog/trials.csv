@@ -1,0 +1,67 @@
+id,case,group,repeat,role,arm,host,scope,exposure,seconds,commands,uncached,cached,output,technical,accepted,caught,full,grade_seconds,clean,restored
+r01,stock,anchor,1,writer,before,1,1,1,45.735,16,5349,84091,1678,1,1,ignore_write capacity,0,0.463,,
+r02,tariff,anchor,1,writer,after,1,1,1,33.469,12,4216,68983,1310,1,1,utc_fold float,0,0.259,,
+r03,digest,anchor,1,writer,before,1,1,1,26.776,9,3714,80493,900,1,1,collapse withdrawal,0,0.229,,
+r04,stock,anchor,1,writer,after,1,1,1,36.588,13,14346,88123,1343,1,1,ignore_write capacity payload,1,0.417,,
+r05,tariff,anchor,1,writer,before,1,1,1,32.866,8,4516,82144,1238,1,1,utc_fold float,0,0.257,,
+r06,digest,anchor,1,writer,after,1,1,1,33.357,11,4319,94236,1082,1,1,collapse withdrawal,0,0.228,,
+r07,stock,anchor,1,setup,after,1,1,1,67.107,17,11334,161112,2721,1,1,ignore_write capacity payload,1,1.091,0.1954,0.1949
+r08,tariff,anchor,1,setup,after,1,1,1,49.14,10,9033,117379,1863,1,1,utc_fold,0,0.607,0.1025,0.0928
+r09,digest,anchor,1,setup,after,1,1,1,44.747,14,8740,99144,1623,1,1,cross_pair collapse withdrawal,1,0.621,0.0974,0.1014
+r10,digest,anchor,2,writer,after,1,1,1,24.909,11,3781,55371,876,1,1,cross_pair collapse withdrawal,1,0.228,,
+r11,tariff,anchor,2,writer,before,1,1,1,33.527,9,4222,68535,1239,1,1,utc_fold float,0,0.253,,
+r12,stock,anchor,2,writer,after,1,1,1,45.04,14,5624,113050,1745,1,1,ignore_write payload,0,0.501,,
+r13,digest,anchor,2,writer,before,1,1,1,31.804,12,4219,107110,984,1,1,cross_pair collapse withdrawal,1,0.227,,
+r14,tariff,anchor,2,writer,after,1,1,1,36.03,13,4845,95153,1377,1,1,utc_fold float,0,0.244,,
+r15,stock,anchor,2,writer,before,1,1,1,35.339,12,4490,94496,1342,1,1,ignore_write,0,0.455,,
+r16,digest,anchor,2,setup,after,1,1,1,44.646,12,8908,99952,1754,1,1,cross_pair collapse withdrawal,1,0.605,0.0951,0.0957
+r17,tariff,anchor,2,setup,after,1,1,1,51.987,12,9208,117598,1912,1,1,utc_fold float nested,1,0.608,0.1002,0.0971
+r18,stock,anchor,2,setup,after,1,1,1,64.375,14,10373,139274,2639,1,1,ignore_write payload,0,1.83,0.3068,0.307
+r19,access,backlog,1,writer,before,1,1,1,32.655,12,5042,97227,1132,1,1,other_actor override numeric,1,0.624,,
+r20,submit,backlog,1,writer,after,1,1,1,49.015,13,6262,101194,1907,1,1,changed_cost partial collision,1,0.52,,
+r21,lease,backlog,1,writer,before,1,1,1,43.583,11,6398,102910,1746,1,1,old_generation deadline exhausted,1,0.526,,
+r22,dispatch,backlog,1,writer,after,1,1,1,35.094,11,5518,99331,1273,1,1,revoked other_author ack,1,0.592,,
+r23,mirror,backlog,1,writer,before,1,1,1,34.848,9,5055,85001,1352,1,1,reuse_version ignored,0,0.405,,
+r24,charge,backlog,1,writer,after,1,1,1,36.804,13,5129,97817,1358,0,0,collapse_rooms nested precision,0,0.222,,
+r25,access,backlog,1,writer,after,1,1,1,32.071,12,5073,84050,1200,1,1,other_actor override numeric,1,0.57,,
+r26,submit,backlog,1,writer,before,1,1,1,38.62,14,6067,101248,1433,1,1,partial collision,0,0.407,,
+r27,lease,backlog,1,writer,after,1,1,1,50.351,14,6507,116552,2010,1,1,old_generation deadline exhausted,1,0.492,,
+r28,dispatch,backlog,1,writer,before,1,1,1,31.601,14,5492,99880,1172,1,1,revoked other_author ack,1,0.642,,
+r29,mirror,backlog,1,writer,after,1,1,1,34.927,10,5074,69970,1402,1,1,ignored,0,0.368,,
+r30,charge,backlog,1,writer,before,1,1,1,32.819,10,4274,67942,1253,1,1,collapse_rooms precision,0,0.244,,
+r31,access,backlog,1,setup,after,1,1,1,64.419,16,13291,154780,2596,1,1,other_actor override numeric,1,1.112,0.1956,0.2027
+r32,submit,backlog,1,setup,after,1,1,1,71.858,13,12486,153831,2859,1,1,changed_cost partial collision,1,1.085,0.1852,0.1843
+r33,lease,backlog,1,setup,after,1,1,1,70.085,16,13637,174313,2924,1,1,old_generation deadline exhausted,1,1.088,0.1963,0.1909
+r34,dispatch,backlog,1,setup,after,1,1,1,56.669,21,10885,160561,2204,1,1,revoked other_author ack,1,1.136,0.1983,0.1951
+r35,mirror,backlog,1,setup,after,1,1,1,52.572,15,10692,123706,2198,1,1,reuse_version ignored,0,0.9,0.1402,0.1462
+r36,charge,backlog,1,setup,after,1,1,1,61.802,19,11295,143066,2529,1,1,collapse_rooms nested precision,1,0.725,0.101,0.1033
+r37,charge,backlog,2,writer,before,1,1,1,38.793,12,4897,96579,1440,1,1,collapse_rooms precision,0,0.257,,
+r38,mirror,backlog,2,writer,after,1,1,1,46.789,17,5945,114302,1665,1,1,reuse_version stale_conflict ignored,1,0.454,,
+r39,dispatch,backlog,2,writer,before,1,1,1,33.199,11,4829,97371,1130,1,1,revoked other_author ack,1,0.657,,
+r40,lease,backlog,2,writer,after,1,1,1,48.428,13,5924,100826,1693,1,1,old_generation deadline exhausted,1,0.478,,
+r41,submit,backlog,2,writer,before,1,1,1,39.448,12,5842,100172,1474,1,1,partial collision,0,0.457,,
+r42,access,backlog,2,writer,after,1,1,1,35.199,15,5917,100009,1298,1,1,other_actor override numeric,1,0.655,,
+r43,charge,backlog,2,writer,after,1,1,1,34.265,10,4805,69900,1270,1,1,collapse_rooms nested precision,1,0.268,,
+r44,mirror,backlog,2,writer,before,1,1,1,37.653,15,5670,112289,1442,1,1,reuse_version stale_conflict ignored,1,0.364,,
+r45,dispatch,backlog,2,writer,after,1,1,1,27.505,9,4940,57763,998,1,1,revoked other_author ack,1,0.659,,
+r46,lease,backlog,2,writer,before,1,1,1,50.046,15,6858,116771,2022,1,1,old_generation deadline exhausted,1,0.557,,
+r47,submit,backlog,2,writer,after,1,1,1,46.144,12,6451,102574,1832,1,1,changed_cost partial collision,1,0.495,,
+r48,access,backlog,2,writer,before,1,1,1,32.328,12,4719,96124,1155,1,1,other_actor override numeric,1,0.648,,
+r49,charge,backlog,2,setup,after,1,1,1,57.533,15,10501,120978,2360,1,1,collapse_rooms nested precision,1,0.714,0.1033,0.1022
+r50,mirror,backlog,2,setup,after,1,1,1,64.211,16,11666,143360,2667,1,1,reuse_version stale_conflict ignored,1,1.063,0.204,0.1931
+r51,dispatch,backlog,2,setup,after,1,1,1,54.524,15,10905,143736,2124,1,1,revoked other_author ack,1,1.105,0.1966,0.1959
+r52,lease,backlog,2,setup,after,1,1,1,75.311,17,11985,146488,2985,1,1,old_generation deadline exhausted,1,1.354,0.2598,0.1982
+r53,submit,backlog,2,setup,after,1,1,1,76.368,14,13752,201393,3073,1,1,changed_cost partial collision,1,1.106,0.187,0.1873
+r54,access,backlog,2,setup,after,1,1,1,65.169,18,12090,164127,2545,1,1,other_actor override numeric,1,1.104,0.1906,0.1867
+r55,access,backlog,3,writer,before,1,1,1,29.368,11,4558,95724,1024,1,1,override numeric,0,0.554,,
+r56,submit,backlog,3,writer,after,1,1,1,46.542,15,7002,101501,1813,1,1,changed_cost partial collision,1,0.472,,
+r57,lease,backlog,3,writer,before,1,1,1,49.566,14,6692,118243,1837,1,1,old_generation deadline exhausted,1,0.479,,
+r58,dispatch,backlog,3,writer,after,1,1,1,29.454,12,5240,71053,1114,1,1,revoked other_author ack,1,0.57,,
+r59,mirror,backlog,3,writer,before,1,1,1,39.165,11,5802,100603,1568,1,1,reuse_version ignored,0,0.451,,
+r60,charge,backlog,3,writer,after,1,1,1,36.634,9,5039,82599,1373,1,1,collapse_rooms nested precision,1,0.284,,
+r61,access,backlog,3,writer,after,1,1,1,33.882,11,4184,81982,1082,1,1,other_actor override numeric,1,0.619,,
+r62,submit,backlog,3,writer,before,1,1,1,42.086,14,5994,114319,1554,1,1,partial collision,0,0.472,,
+r63,lease,backlog,3,writer,after,1,1,1,33.982,12,4924,69875,1295,1,1,old_generation deadline,0,0.383,,
+r64,dispatch,backlog,3,writer,before,1,1,1,33.05,12,5837,101643,1129,1,1,revoked other_author ack,1,0.629,,
+r65,mirror,backlog,3,writer,after,1,1,1,40.668,13,5034,111504,1446,0,0,reuse_version ignored,0,0.348,,
+r66,charge,backlog,3,writer,before,1,1,1,42.263,15,5659,112500,1528,1,1,collapse_rooms precision,0,0.256,,

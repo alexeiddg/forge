@@ -115,7 +115,8 @@ def grade(case, candidate_path):
 
 
 def main():
-    from repairs import CASES, grade_repair
+    from backlog import lab
+    from repairs import CASES, control_files, grade_repair
 
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
@@ -123,8 +124,11 @@ def main():
     prepare = actions.add_parser("prepare")
     grade_parser = actions.add_parser("grade")
     for command in (prepare, grade_parser):
-        command.add_argument("case", choices=[*FAULTS, "batch", *CASES])
+        command.add_argument("case", choices=[*FAULTS, "batch", *CASES, *lab.FAULTS])
         command.add_argument("directory", type=Path)
+    prepare.add_argument(
+        "--setup", action="store_true", help="Stage a working multi-file project for gate creation"
+    )
     prepare.add_argument("--kit", type=Path, default=ROOT.parents[1])
     prepare.add_argument("--host", choices=("codex", "claude"), default="codex")
     grade_parser.add_argument(
@@ -137,7 +141,11 @@ def main():
             print(case, "OK")
     elif args.action == "prepare":
         project = args.directory.absolute()
-        if args.case == "batch":
+        if args.setup and args.case not in (*CASES, *lab.FAULTS):
+            parser.error("Setup requires a multi-file repair or backlog case")
+        if args.case in lab.FAULTS:
+            lab.stage(project, args.case, "setup" if args.setup else "writer")
+        elif args.case == "batch":
             from batch import stage
 
             stage(project)
@@ -147,6 +155,14 @@ def main():
                 project,
                 ignore=shutil.ignore_patterns("__pycache__", "hidden.py"),
             )
+            if args.setup:
+                for name, body in control_files(args.case).items():
+                    (project / name).write_bytes(body)
+                ticket = project / "TASK.md"
+                (project / "CONTRACT.md").write_text(
+                    ticket.read_text().replace("Repair ", "Current contract for ", 1)
+                )
+                ticket.unlink()
         else:
             shutil.copytree(
                 ROOT / args.case / "app", project, ignore=shutil.ignore_patterns("__pycache__")
@@ -165,7 +181,9 @@ def main():
             check=True,
         )
     else:
-        if args.case == "batch":
+        if args.case in lab.FAULTS:
+            report = lab.grade(args.case, args.directory)
+        elif args.case == "batch":
             from batch import grade_batch
 
             report = grade_batch(args.directory)

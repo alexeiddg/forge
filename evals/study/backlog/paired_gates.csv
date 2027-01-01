@@ -1,0 +1,97 @@
+writer,gate,submitted,seconds,control,restored,gate_tests,combined_tests,caught
+r01,r07,passed,0.1847,passed,passed,11,17,ignore_write capacity payload
+r01,r18,passed,0.359,passed,passed,12,18,ignore_write capacity payload
+r02,r08,passed,0.0939,passed,passed,5,9,utc_fold float
+r02,r17,passed,0.0883,passed,passed,6,10,utc_fold float nested
+r03,r09,passed,0.0972,passed,passed,5,8,cross_pair collapse withdrawal
+r03,r16,passed,0.097,passed,passed,7,10,cross_pair collapse withdrawal
+r04,r07,passed,0.2009,passed,passed,11,13,ignore_write capacity payload
+r04,r18,passed,0.3594,passed,passed,12,14,ignore_write capacity payload
+r05,r08,passed,0.0971,passed,passed,5,9,utc_fold float
+r05,r17,passed,0.097,passed,passed,6,10,utc_fold float nested
+r06,r09,passed,0.0922,passed,passed,5,8,cross_pair collapse withdrawal
+r06,r16,passed,0.0971,passed,passed,7,10,cross_pair collapse withdrawal
+r10,r09,passed,0.0999,passed,passed,5,8,cross_pair collapse withdrawal
+r10,r16,passed,0.0995,passed,passed,7,10,cross_pair collapse withdrawal
+r11,r08,passed,0.0976,passed,passed,5,9,utc_fold float
+r11,r17,passed,0.0985,passed,passed,6,10,utc_fold float nested
+r12,r07,passed,0.1904,passed,passed,11,15,ignore_write capacity payload
+r12,r18,passed,0.3732,passed,passed,12,16,ignore_write payload
+r13,r09,passed,0.0892,passed,passed,5,10,cross_pair collapse withdrawal
+r13,r16,passed,0.0974,passed,passed,7,12,cross_pair collapse withdrawal
+r14,r08,passed,0.0939,passed,passed,5,9,utc_fold float
+r14,r17,passed,0.0935,passed,passed,6,10,utc_fold float nested
+r15,r07,passed,0.1832,passed,passed,11,14,ignore_write capacity payload
+r15,r18,passed,0.318,passed,passed,12,15,ignore_write payload
+r19,r31,passed,0.1972,passed,passed,9,9,other_actor override numeric
+r19,r54,passed,0.1974,passed,passed,7,7,other_actor override numeric
+r20,r32,passed,0.1962,passed,passed,10,15,changed_cost partial collision
+r20,r53,passed,0.1987,passed,passed,11,16,changed_cost partial collision
+r21,r33,passed,0.1891,passed,passed,9,17,old_generation deadline exhausted
+r21,r52,passed,0.2575,passed,passed,12,20,old_generation deadline exhausted
+r22,r34,passed,0.1869,passed,passed,10,10,revoked other_author ack
+r22,r51,passed,0.1991,passed,passed,10,13,revoked other_author ack
+r23,r35,passed,0.1407,passed,passed,6,6,reuse_version ignored
+r23,r50,passed,0.1978,passed,passed,8,8,reuse_version stale_conflict ignored
+r24,r36,command-failed,0.098,passed,passed,9,9,collapse_rooms nested precision
+r24,r49,command-failed,0.0982,passed,passed,8,8,collapse_rooms nested precision
+r25,r31,passed,0.1893,passed,passed,9,9,other_actor override numeric
+r25,r54,passed,0.1866,passed,passed,7,7,other_actor override numeric
+r26,r32,passed,0.1863,passed,passed,10,13,changed_cost partial collision
+r26,r53,passed,0.1984,passed,passed,11,14,changed_cost partial collision
+r27,r33,passed,0.1877,passed,passed,9,15,old_generation deadline exhausted
+r27,r52,passed,0.2649,passed,passed,12,18,old_generation deadline exhausted
+r28,r34,passed,0.2,passed,passed,10,10,revoked other_author ack
+r28,r51,passed,0.1985,passed,passed,10,14,revoked other_author ack
+r29,r35,command-failed,0.1469,passed,passed,6,6,reuse_version ignored
+r29,r50,command-failed,0.1825,passed,passed,8,8,reuse_version stale_conflict ignored
+r30,r36,passed,0.1426,passed,passed,9,9,collapse_rooms nested precision
+r30,r49,passed,0.0978,passed,passed,8,8,collapse_rooms nested precision
+r37,r36,passed,0.1009,passed,passed,9,9,collapse_rooms nested precision
+r37,r49,passed,0.0999,passed,passed,8,8,collapse_rooms nested precision
+r38,r35,passed,0.1444,passed,passed,6,6,reuse_version ignored
+r38,r50,passed,0.1965,passed,passed,8,8,reuse_version stale_conflict ignored
+r39,r34,passed,0.2,passed,passed,10,10,revoked other_author ack
+r39,r51,passed,0.1945,passed,passed,10,17,revoked other_author ack
+r40,r33,passed,0.2027,passed,passed,9,14,old_generation deadline exhausted
+r40,r52,passed,0.2573,passed,passed,12,17,old_generation deadline exhausted
+r41,r32,passed,0.1927,passed,passed,10,14,changed_cost partial collision
+r41,r53,passed,0.2058,passed,passed,11,15,changed_cost partial collision
+r42,r31,passed,0.2052,passed,passed,9,9,other_actor override numeric
+r42,r54,passed,0.1966,passed,passed,7,7,other_actor override numeric
+r43,r36,passed,0.104,passed,passed,9,9,collapse_rooms nested precision
+r43,r49,passed,0.0985,passed,passed,8,8,collapse_rooms nested precision
+r44,r35,command-failed,0.1476,passed,passed,6,6,reuse_version ignored
+r44,r50,command-failed,0.1932,passed,passed,8,8,reuse_version stale_conflict ignored
+r45,r34,passed,0.2059,passed,passed,10,10,revoked other_author ack
+r45,r51,passed,0.1908,passed,passed,10,13,revoked other_author ack
+r46,r33,passed,0.2046,passed,passed,9,15,old_generation deadline exhausted
+r46,r52,passed,0.2558,passed,passed,12,18,old_generation deadline exhausted
+r47,r32,passed,0.1998,passed,passed,10,15,changed_cost partial collision
+r47,r53,passed,0.2004,passed,passed,11,16,changed_cost partial collision
+r48,r31,passed,0.2063,passed,passed,9,9,other_actor override numeric
+r48,r54,passed,0.2033,passed,passed,7,7,other_actor override numeric
+r55,r31,passed,0.1971,passed,passed,9,9,other_actor override numeric
+r55,r54,passed,0.1877,passed,passed,7,7,other_actor override numeric
+r56,r32,passed,0.1894,passed,passed,10,15,changed_cost partial collision
+r56,r53,passed,0.1983,passed,passed,11,16,changed_cost partial collision
+r57,r33,passed,0.1908,passed,passed,9,16,old_generation deadline exhausted
+r57,r52,passed,0.25,passed,passed,12,19,old_generation deadline exhausted
+r58,r34,passed,0.1951,passed,passed,10,10,revoked other_author ack
+r58,r51,passed,0.1928,passed,passed,10,13,revoked other_author ack
+r59,r35,command-failed,0.1337,passed,passed,6,6,reuse_version ignored
+r59,r50,command-failed,0.1957,passed,passed,8,8,reuse_version stale_conflict ignored
+r60,r36,passed,0.1355,passed,passed,9,9,collapse_rooms nested precision
+r60,r49,passed,0.1003,passed,passed,8,8,collapse_rooms nested precision
+r61,r31,passed,0.1975,passed,passed,9,9,other_actor override numeric
+r61,r54,passed,0.1826,passed,passed,7,7,other_actor override numeric
+r62,r32,passed,0.1978,passed,passed,10,14,changed_cost partial collision
+r62,r53,passed,0.1954,passed,passed,11,15,changed_cost partial collision
+r63,r33,passed,0.1999,passed,passed,9,11,old_generation deadline exhausted
+r63,r52,passed,0.2569,passed,passed,12,14,old_generation deadline exhausted
+r64,r34,passed,0.1867,passed,passed,10,10,revoked other_author ack
+r64,r51,passed,0.1898,passed,passed,10,13,revoked other_author ack
+r65,r35,command-failed,0.133,passed,passed,6,6,reuse_version ignored
+r65,r50,command-failed,0.1892,passed,passed,8,8,reuse_version stale_conflict ignored
+r66,r36,passed,0.0972,passed,passed,9,9,collapse_rooms nested precision
+r66,r49,passed,0.0972,passed,passed,8,8,collapse_rooms nested precision
