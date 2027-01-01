@@ -21,12 +21,12 @@ def validate(spec: Data, waves: list[list[str]]) -> None:
         isinstance(limits, dict)
         and required
         <= limits.keys()
-        <= required | {"tokens", "usd", "focus", "target", "tripwire"},
+        <= required | {"tokens", "usd", "focus", "target", "tripwire", "review_base"},
         "Budget needs finding, bar, minutes and agents",
     )
     require(
-        len(waves) == 1 and len(waves[0]) <= 2,
-        "Budget covers one wave with at most two tasks. Split the backlog.",
+        len(waves) == 1 and len(waves[0]) <= 3,
+        "Budget covers one wave with at most three tasks. Split the backlog.",
     )
     key(limits["finding"])
     bar = limits["bar"]

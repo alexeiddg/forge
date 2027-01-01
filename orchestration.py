@@ -139,6 +139,16 @@ def preview(spec: Data) -> Data:
         )
         git("check-ignore", "-q", ".forge/local/wave.json")
         if "budget" in spec:
+            if "review_base" in spec["budget"]:
+                prior = spec["budget"]["review_base"]
+                require(
+                    isinstance(prior, str)
+                    and len(prior) == len(head)
+                    and all(c in "0123456789abcdef" for c in prior)
+                    and prior != head,
+                    "Use the full commit ID immediately before existing work",
+                )
+                git("merge-base", "--is-ancestor", prior, head)
             tip = target_tip(spec)
             if tip:
                 git("merge-base", "--is-ancestor", tip, head)
@@ -215,6 +225,22 @@ def dispatch(state: Data, reason: str = "assigned") -> None:
         )
         if "budget" in state:
             state["packets"][name]["bar"] = state["budget"]["bar"]
+        if prior := state.get("budget", {}).get("review_base"):
+            changed = git(
+                "--literal-pathspecs",
+                "diff",
+                "--name-only",
+                "--no-renames",
+                "-z",
+                prior,
+                state["base"],
+                "--",
+                *state["tasks"][name]["write"],
+            )
+            state["packets"][name]["review_base"] = prior
+            state["packets"][name]["existing_changes"] = [
+                f for f in state["tasks"][name]["write"] if f.encode() in changed.split(b"\0")
+            ]
         if restore:
             patch = git(
                 "--literal-pathspecs",
@@ -228,7 +254,8 @@ def dispatch(state: Data, reason: str = "assigned") -> None:
                 "--",
                 *state["tasks"][name]["write"],
             )
-            git("apply", "--whitespace=nowarn", "-", root=path, stdin=patch)
+            if patch:
+                git("apply", "--whitespace=nowarn", "-", root=path, stdin=patch)
             state["packets"][name]["restored_from"] = restore
         if state.get("rejected_tree"):
             previous = state["rejections"][-1]
@@ -256,7 +283,7 @@ def dispatch(state: Data, reason: str = "assigned") -> None:
     activity(state, reason)
 
 
-def snapshot(path: Path, base: str, scope: list[str], temp: Path) -> bytes:
+def snapshot(path: Path, base: str, scope: list[str], temp: Path, existing: bool = False) -> bytes:
     """Freeze all non-ignored edits without changing the worker's index."""
     safe(str(path.relative_to(ROOT)))
     require(revision(path, False) == base, "Workers must not move HEAD")
@@ -267,6 +294,8 @@ def snapshot(path: Path, base: str, scope: list[str], temp: Path) -> bytes:
         "ls-files", "-z", "--modified", "--others", "--exclude-standard", root=path, index=index
     )
     names = [raw.decode() for raw in changes.split(b"\0") if raw]
+    if existing and not names:
+        return b""
     require(names, f"No edits in {path}")
     for name in names:
         require(any(contains(p, name) for p in scope), f"Outside ownership: {name!r}")
@@ -314,12 +343,17 @@ def collect(state: Data) -> None:
                     not any((worker / rel).is_dir() for rel in p["write"]),
                     "Budgeted scope is exact files only",
                 )
-            entries = snapshot(worker, base, p["write"], Path(tmp))
-            git("update-index", "-z", "--index-info", index=index, stdin=entries)
+            entries = snapshot(worker, base, p["write"], Path(tmp), bool(p.get("existing_changes")))
+            if entries:
+                git("update-index", "-z", "--index-info", index=index, stdin=entries)
         tree = git("write-tree", index=index).decode().strip()
     require(tree != state.get("rejected_tree"), "Unchanged rejected tree. Revise the repair.")
     title = "Forge candidate " + state["wave"] + " " + ", ".join(state["packets"])
-    sha = git("commit-tree", tree, "-p", base, "-m", title).decode().strip()
+    if tree == git("rev-parse", base + "^{tree}").decode().strip():
+        require(state.get("budget", {}).get("review_base"), "No changes to review")
+        sha = base
+    else:
+        sha = git("commit-tree", tree, "-p", base, "-m", title).decode().strip()
     checkout(folder(state) / "review", sha)
     state["candidate"] = sha
     budget.checkpoint(state)
@@ -391,6 +425,7 @@ def finish_gate(state: Data, focused: bool) -> Data:
             raise ValueError("Verification superseded. Check phase status before continuing.")
         live.pop("pending")
         prior = live.pop("decision", None)
+        parallel_review = live.pop("parallel_review", None)
         record(live, "review")
         if rc:
             outcome = "blocked" if rc == 2 else "failed"
@@ -415,15 +450,18 @@ def finish_gate(state: Data, focused: bool) -> Data:
             live["evidence"] = result
             screen = live.get("screen")
             if (
-                prior
-                and screen
+                screen
                 and screen_current(live, path)
-                and prior["review_id"] == review_id(live)
+                and (prior["review_id"] if prior else parallel_review) == review_id(live)
                 and all(screen[k] == result[k] for k in ("sha256", "decisions", "plan"))
                 and set(screen["cases"]) <= set(result["cases"])
             ):
-                live["decision"] = prior
-                record(live, "approved")
+                if prior:
+                    live["decision"] = prior
+                    record(live, "approved")
+                else:
+                    # Preserve the exact focused brief while awaiting the independent verdict.
+                    record(live, "verified")
             else:
                 live.pop("screen", None)
                 record(live, "verified")
@@ -630,7 +668,9 @@ def summary(state: Data, *, full: bool = False, status: bool = False) -> Data:
                 "verifying": "Wait for the gate. If interrupted, stop checks and abort the run.",
                 "screened": "Obtain one independent review before the full gate",
                 "reviewed": "Run the mandatory full gate on this reviewed candidate",
-                "verified": "Request a fresh independent review of this candidate",
+                "verified": "Record the pending independent verdict if its review ID still matches"
+                if state.get("screen")
+                else "Request a fresh independent review of this candidate",
                 "approved": "Accept only after checking the recorded verdicts",
                 "revise": "Repair once with the required cases"
                 if state["attempt"] == 1
@@ -720,6 +760,11 @@ def review_brief(state: Data, path: Path) -> Data:
         instructions="Independent review in .forge/orchestration.md. Report only. No edits.",
     )
     if "budget" in state:
+        if prior_base := state["budget"].get("review_base"):
+            brief["origin"] = prior_base
+            brief["instructions"] += (
+                " Include existing work from origin to base and the combined result."
+            )
         brief["format"] = (
             "Echo candidate and review_id. One tasks row per task with verdict and evidence (<=600 chars). REVISE needs cases. PASS on repairs needs regressions by case with before, after, neighbor (<=240 each)."
         )
@@ -899,13 +944,19 @@ def operate(args: argparse.Namespace, marker: Path) -> Data:
     require(revision(path) == args.id, "Review checkout moved")
     if op in ("verify", "focus"):
         tiered = state.get("budget", {}).get("focus")
+        if op == "verify" and args.overlap is not None:
+            require(
+                tiered and stage == "screened" and args.overlap == review_id(state),
+                "Overlap requires the current focused review ID",
+            )
+            state["parallel_review"] = args.overlap
         if op == "focus":
             require(
                 tiered and stage == "review",
                 "Focus requires a new draft and configured budget.focus",
             )
         elif tiered:
-            require(stage == "reviewed", "Run focus and independent review first")
+            require(stage == "reviewed" or args.overlap, "Run focus and independent review first")
             require(screen_current(state, path), "Focus evidence changed. Stop and reconcile.")
             require(not args.require_case, "Set additional cases before focused review")
         if "budget" in state:
@@ -1037,6 +1088,12 @@ def main() -> None:
             )
         if op in ("verify", "focus"):
             command.add_argument("--execute", action="store_true", required=True)
+        if op == "verify":
+            command.add_argument(
+                "--overlap",
+                metavar="REVIEW_ID",
+                help="Run the full gate alongside a pending focused review",
+            )
         if op == "review":
             command.add_argument("--reviewer", required=True, type=str.strip)
             command.add_argument(

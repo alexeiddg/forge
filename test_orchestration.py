@@ -477,6 +477,122 @@ Path(os.environ["FORGE_REPORT"]).write_text('{"extra":"passed"}')
         self.phase(*args, "--reserve", "decision-2", blocked="first pause")
         self.phase("abort", state["run"], "--stopped")
 
+    def test_existing_commit_and_new_work_share_review_and_one_gate(self):
+        spec = self.limited()
+        prior = self.call("git", "rev-parse", "HEAD").strip()
+        spec["budget"]["review_base"] = prior
+        spec["cap"] = 3
+        spec["tasks"]["T2"] = dict(write=["b"], cases=["extra"])
+        (self.root / "a").write_text("2")
+        self.call("git", "commit", "-qam", "Already implemented")
+        state = self.launch(spec)
+        self.assertEqual(state["packets"]["T1"]["existing_changes"], ["a"])
+        self.assertEqual(state["packets"]["T2"]["existing_changes"], [])
+        self.phase("collect", state["wave"], "--stopped", blocked="No edits")
+        (Path(state["packets"]["T2"]["path"]) / "b").write_text("3")
+        sha = self.phase("collect", state["wave"], "--stopped")["candidate"]
+        self.phase("meter", state["run"], "--agents", "1")
+        self.phase("focus", sha, "--execute")
+        brief = self.phase("brief", sha)
+        self.assertEqual(brief["origin"], prior)
+        self.assertEqual(brief["base"], state["base"])
+        self.phase("verify", sha, "--execute", "--overlap", "stale", blocked="current focused")
+        self.phase("meter", state["run"], "--agents", "2")
+        full = self.phase("verify", sha, "--execute", "--overlap", brief["review_id"])
+        self.assertEqual(full["stage"], "verified")
+        self.phase("accept", sha, blocked="independent review")
+        verdict = dict(
+            candidate=sha,
+            review_id=brief["review_id"],
+            tasks={k: dict(verdict="PASS", evidence="Checked both effects") for k in ("T1", "T2")},
+        )
+        self.phase("review", sha, "--reviewer", "independent", data=verdict)
+        self.assertEqual(self.phase("accept", sha)["last_accepted"], sha)
+
+    def test_existing_work_review_keeps_head_and_repairs_only_the_gap(self):
+        spec = self.limited()
+        spec["budget"]["review_base"] = "HEAD"
+        preview = self.phase("preview", data=spec)
+        self.assertIn("full commit ID", preview["blocker"])
+        spec["budget"]["review_base"] = self.call("git", "rev-parse", "HEAD").strip()
+        (self.root / "a").write_text("2")
+        self.call("git", "commit", "-qam", "Existing behavior")
+        state = self.launch(spec)
+        sha = self.phase("collect", state["wave"], "--stopped")["candidate"]
+        self.assertEqual(sha, state["base"])
+        self.phase("meter", state["run"], "--agents", "0")
+        self.phase("focus", sha, "--execute")
+        review = self.phase("brief", sha)["review_id"]
+        self.phase("verify", sha, "--execute", "--overlap", review)
+        self.verdict(sha, "one", {"T1": dict(verdict="REVISE", evidence="Gap", cases=["extra"])}, 1)
+        self.phase("meter", state["run"], "--agents", "1")
+        repair = self.phase("retry", state["wave"], "--stopped")
+        self.phase("collect", repair["wave"], "--stopped", blocked="Unchanged rejected")
+        self.assertNotEqual(self.single_edit(repair, 3), sha)
+
+    def test_new_finding_during_overlapping_gate_retires_inflight_review(self):
+        spec = self.limited()
+        spec.update(cap=3, peer=True)
+        spec["tasks"]["T2"] = dict(write=["b"], cases=["extra"])
+        (self.root / "check.py").write_text(
+            """import time
+from pathlib import Path
+Path(".forge/local/started").touch()
+while not Path(".forge/local/resume").exists():
+    time.sleep(.02)
+"""
+            + DRIVER
+        )
+        self.call("git", "commit", "-qam", "Hold full check")
+        state = self.launch(spec)
+        sha = self.edit(state, 2, 2)
+        self.phase("meter", state["run"], "--agents", "1")
+        path = Path(self.phase("focus", sha, "--execute")["review"])
+        response = self.response(
+            sha, {k: dict(verdict="PASS", evidence="Checked") for k in ("T1", "T2")}
+        )
+        args = [
+            sys.executable,
+            "-B",
+            ".forge/orchestration.py",
+            "verify",
+            sha,
+            "--execute",
+            "--overlap",
+            response["review_id"],
+        ]
+        with subprocess.Popen(
+            args, cwd=self.root, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+        ) as proc:
+            try:
+                deadline = time.monotonic() + 8
+                while not (path / ".forge/local/started").exists():
+                    self.assertLess(time.monotonic(), deadline)
+                    time.sleep(0.02)
+                self.phase(
+                    "review", sha, "--reviewer", "one", data=response, blocked="current candidate"
+                )
+                event = dict(type="finding", to=["T2"], summary="Check rounding", evidence="a:1")
+                self.phase("signal", state["wave"], "T1", data=event)
+            finally:
+                (path / ".forge/local/resume").touch()
+                _, err = proc.communicate(timeout=15)
+        self.assertEqual(proc.returncode, 0, err)
+        self.phase("review", sha, "--reviewer", "one", data=response, blocked="stale review ID")
+        self.phase("accept", sha, blocked="independent review")
+
+    def test_overlapping_failure_cannot_accept_early_pass(self):
+        state = self.launch(self.limited())
+        sha = self.single_edit(state, 8)
+        self.phase("meter", state["run"], "--agents", "0")
+        self.phase("focus", sha, "--execute")
+        verdict = self.response(sha, {"T1": dict(verdict="PASS", evidence="Looks fine")})
+        self.phase(
+            "verify", sha, "--execute", "--overlap", verdict["review_id"], blocked="gate failed"
+        )
+        self.phase("review", sha, "--reviewer", "one", data=verdict, blocked="Run the gate first")
+        self.phase("accept", sha, blocked="independent review")
+
     def test_changed_focus_cannot_approve_or_reuse_review(self):
         state = self.launch(self.limited())
         sha = self.single_edit(state, 2)
