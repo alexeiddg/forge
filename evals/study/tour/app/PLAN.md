@@ -1,0 +1,3 @@
+# Museum tour planner
+
+A local Python 3.12 library combines three independently maintained modules through tour.preview. Only the function named in each ticket is public in its module. No external services, persistent state, logging or mutation of supplied data. Use the standard library and unittest. All supplied iterables are finite and may be single-use. Never swallow errors from an iterator. For invalid data specified by a ticket raise exactly ValueError("invalid"). Strings are ordinary built-in Unicode strings. Identifiers must be nonempty and nonblank. Preserve them exactly. Integers exclude booleans.

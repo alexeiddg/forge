@@ -4,6 +4,7 @@ import shutil
 from pathlib import Path
 
 from study import run_suite
+from tour.faults import FAULTS as TOUR
 
 ROOT = Path(__file__).resolve().parent
 FAULTS = {
@@ -64,32 +65,39 @@ FAULTS = {
 }
 
 
-def control():
+def folder(case):
+    return ROOT.parent / "tour" if case in TOUR else ROOT
+
+
+def control(case=None):
     return {
-        p.name: p.read_bytes() for p in (ROOT / "app").glob("*.py") if p.name != "test_public.py"
+        p.name: p.read_bytes()
+        for p in (folder(case) / "app").glob("*.py")
+        if p.name != "test_public.py"
     }
 
 
 def starter(case):
-    return control() | {case + ".py": (ROOT / "starter" / (case + ".py")).read_bytes()}
+    return control(case) | {case + ".py": (folder(case) / "starter" / (case + ".py")).read_bytes()}
 
 
 def variants(case):
-    files = control()
+    files = control(case)
     name = case + ".py"
-    for label, a, b in FAULTS[case]:
+    for label, a, b in (FAULTS | TOUR)[case]:
         if files[name].count(a.encode()) != 1:
             raise ValueError((case, label))
         yield label, files | {name: files[name].replace(a.encode(), b.encode())}
 
 
 def stage(d, case, role):
-    if case not in FAULTS or role not in ("writer", "setup"):
+    if case not in (FAULTS | TOUR) or role not in ("writer", "setup"):
         raise ValueError("ticket")
-    shutil.copytree(ROOT / "app", d, ignore=shutil.ignore_patterns("__pycache__"))
-    job = (ROOT / "tickets" / f"{case}.md").read_text()
+    base = folder(case)
+    shutil.copytree(base / "app", d, ignore=shutil.ignore_patterns("__pycache__"))
+    job = (base / "tickets" / f"{case}.md").read_text()
     if role == "writer":
-        shutil.copyfile(ROOT / "starter" / (case + ".py"), d / (case + ".py"))
+        shutil.copyfile(base / "starter" / (case + ".py"), d / (case + ".py"))
         (d / "TASK.md").write_text(
             "Read PLAN.md. Address only this ticket. Keep all public interfaces.\n\n" + job
         )
@@ -100,32 +108,36 @@ def stage(d, case, role):
         )
 
 
+def suite_root(files):
+    return ROOT.parent / "tour" if "tour.py" in files else ROOT
+
+
 def hidden(case, files):
-    folder = ROOT / "checks"
-    return run_suite(
-        files | {"common.py": (folder / "common.py").read_bytes()},
-        "external.py",
-        (folder / (case + ".py")).read_bytes(),
-    )
+    checks = suite_root(files) / "checks"
+    if (checks / "common.py").is_file():
+        files = files | {"common.py": (checks / "common.py").read_bytes()}
+    return run_suite(files, "external.py", (checks / (case + ".py")).read_bytes())
 
 
 def public(files):
-    return run_suite(files, "test_public.py", (ROOT / "app/test_public.py").read_bytes())
+    return run_suite(
+        files, "test_public.py", (suite_root(files) / "app/test_public.py").read_bytes()
+    )
 
 
 def grade(case, d):
-    if case not in FAULTS or not d.is_dir() or d.is_symlink():
+    if case not in (FAULTS | TOUR) or not d.is_dir() or d.is_symlink():
         raise ValueError("Expected a staged ticket")
     for path in d.iterdir():
         if path.is_symlink():
             raise ValueError("Unexpected symlink in submission")
-    for path in (ROOT / "app").iterdir():
+    for path in (folder(case) / "app").iterdir():
         if not path.is_file() or path.name == case + ".py":
             continue
         peer = d / path.name
         if not peer.is_file() or peer.read_bytes() != path.read_bytes():
             raise ValueError("Protected file changed: " + path.name)
-    fixed = control()
+    fixed = control(case)
     name = case + ".py"
     current = fixed | {name: (d / name).read_bytes()}
     tests = (d / "test_change.py").read_bytes()
@@ -144,16 +156,17 @@ def grade(case, d):
 
 def integrated(directories):
     """Recombine the independently submitted production files once per repeat."""
-    if set(directories) != set(FAULTS):
+    tickets = TOUR if set(directories) == set(TOUR) else FAULTS
+    if set(directories) != set(tickets):
         raise ValueError("Expected one submission per ticket")
-    files = control()
+    files = control(next(iter(tickets)))
     for case, path in directories.items():
         module = path / (case + ".py")
         if module.is_symlink() or not module.is_file():
             raise ValueError("Missing regular module")
         files[module.name] = module.read_bytes()
     results = {"smoke": public(files), "journey": hidden("journey", files)}
-    for case in FAULTS:
+    for case in tickets:
         results[case] = hidden(case, files)
     for case, path in directories.items():
         tests = path / "test_change.py"

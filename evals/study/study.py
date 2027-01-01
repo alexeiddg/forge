@@ -124,7 +124,7 @@ def main():
     prepare = actions.add_parser("prepare")
     grade_parser = actions.add_parser("grade")
     for command in (prepare, grade_parser):
-        command.add_argument("case", choices=[*FAULTS, "batch", *CASES, *lab.FAULTS])
+        command.add_argument("case", choices=[*FAULTS, "batch", *CASES, *lab.FAULTS, *lab.TOUR])
         command.add_argument("directory", type=Path)
     prepare.add_argument(
         "--setup", action="store_true", help="Stage a working multi-file project for gate creation"
@@ -141,9 +141,9 @@ def main():
             print(case, "OK")
     elif args.action == "prepare":
         project = args.directory.absolute()
-        if args.setup and args.case not in (*CASES, *lab.FAULTS):
+        if args.setup and args.case not in (*CASES, *lab.FAULTS, *lab.TOUR):
             parser.error("Setup requires a multi-file repair or backlog case")
-        if args.case in lab.FAULTS:
+        if args.case in (lab.FAULTS | lab.TOUR):
             lab.stage(project, args.case, "setup" if args.setup else "writer")
         elif args.case == "batch":
             from batch import stage
@@ -181,7 +181,7 @@ def main():
             check=True,
         )
     else:
-        if args.case in lab.FAULTS:
+        if args.case in (lab.FAULTS | lab.TOUR):
             report = lab.grade(args.case, args.directory)
         elif args.case == "batch":
             from batch import grade_batch
