@@ -132,11 +132,13 @@ Ask during setup, “Recover our non-negotiable quality requirements from decisi
 
 ## One task with independent review
 
-> Implement T5 with one writer and a fresh read-only reviewer. Use Forge's review loop. Require regression coverage for findings and allow one repair and fresh review. Stop on unresolved risks. No publishing.
+> Implement only T5 with Forge's bounded workflow. You write. Use 30 minutes and at most two reviewer launches. Check test discovery first. Use a registered focused check if suitable. Get one fresh independent review of the combined diff. Allow one repair within budget. Require the full gate and regression evidence. Stop at the first budget pause and report open risks. No publishing.
+
+See [bounded review](docs/orchestration.md#bounded-review) for setup and optional Claude model routing. Time is measured locally. Agent counts and optional spend limits need host readings. Forge cannot stop a running model or enforce an account cap.
 
 The [single-task guide](docs/orchestration.md#one-task-with-independent-review) uses the existing opt-in runner with two active participants at most. The host manages delegation. Every candidate needs a passing gate and explicit `PASS` verdicts on that revision. `REVISE` pins regression IDs for repair. `BLOCKED` stops the run. Keep simple changes sequential.
 
-Each [independent review](docs/orchestration.md#independent-review) returns the current review ID. A new finding or verification run expires prior reviews. Acceptance rechecks the exact gate run. After a requested repair, record the failing example, corrected result and a valid neighbor. [Reviewer evaluations](evals/cases.md#evaluate-the-reviewer) stay outside delivery.
+Each [independent review](docs/orchestration.md#independent-review) returns the current review ID. A new finding or replaced execution expires prior reviews. A focused review stays provisional until the matching full gate passes. Acceptance rechecks the exact gate run. After a requested repair, record the failing example, corrected result and a valid neighbor. [Reviewer evaluations](evals/cases.md#evaluate-the-reviewer) stay outside delivery.
 
 ## Experimental parallel phases
 
@@ -156,7 +158,7 @@ At bootstrap, the agent checks session messaging permissions. In a peer-enabled 
 
 > Read the experimental Forge kit and reconcile my existing installation for this host only. Compare the installed files with the kit. Preserve local edits, checks, project policy, modes and the linked plan. Show conflicts before overwriting anything. Refresh the runner and guide together, preview bootstrap again and confirm the gate on a safe fixture.
 
-Finish or abort active runs. Older verdicts and cached test results need fresh verification and review. Compare `BOOTSTRAP.md`, `docs/orchestration.md`, `orchestration.py` and `coordination.py` with the installed files under `.forge/` (`bootstrap.md`, `orchestration.md` and both Python modules). Preserve local edits. Also compare `forge.py`, `pilot.py`, `evidence.py` and both affected skills (`forge` and `forge-verify`, including their references). Preserve project-owned cases and add a `## Quality requirements` section to the existing `.forge/verify.md` if needed. Preview bootstrap for each installed host and review the diff before committing. Use `gate --require-case ID` to add a required test for that invocation, including with `--status` for the same set.
+Finish or abort active runs. Older verdicts and cached test results need fresh verification and review. Compare `BOOTSTRAP.md`, `docs/orchestration.md`, `orchestration.py` and `coordination.py` with the installed files under `.forge/` (`bootstrap.md`, `orchestration.md` and both Python modules). Preserve local edits. Install the new `.forge/budget.py` alongside the runner. Also compare `forge.py`, `pilot.py`, `evidence.py` and both affected skills (`forge` and `forge-verify`, including their references). Preserve project-owned cases and add a `## Quality requirements` section to the existing `.forge/verify.md` if needed. Preview bootstrap for each installed host and review the diff before committing. Use `gate --require-case ID` to add a required test for that invocation, including with `--status` for the same set.
 
 ## What survives a handoff
 
