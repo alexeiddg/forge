@@ -1,0 +1,10 @@
+arm,repeat,accepted,smoke,journey,failed,model_comparison
+hybrid,1,1,pass,pass,,pass
+hybrid,2,1,pass,pass,,pass
+hybrid,3,1,pass,pass,,pass
+old,1,1,pass,pass,,pass
+old,2,1,pass,pass,,pass
+old,3,1,pass,pass,,pass
+updated,1,1,pass,pass,,pass
+updated,2,1,pass,pass,,pass
+updated,3,1,pass,pass,,pass

@@ -1,0 +1,4 @@
+id,arm,unpatched,control,mutant,restored
+r27,old,passed,passed,command-failed,passed
+r35,updated,passed,passed,command-failed,passed
+r43,hybrid,passed,passed,command-failed,passed

@@ -70,6 +70,17 @@ evals/study/batch/hidden.py
 evals/study/brief.md
 evals/study/compare.py
 evals/study/comparison-task.md
+evals/study/comparison/README.md
+evals/study/comparison/builds.csv
+evals/study/comparison/challenges.py
+evals/study/comparison/cross.csv
+evals/study/comparison/diagnostic.csv
+evals/study/comparison/extra.csv
+evals/study/comparison/followup.csv
+evals/study/comparison/late_batch.py
+evals/study/comparison/loops.csv
+evals/study/comparison/probes.csv
+evals/study/comparison/trials.csv
 evals/study/controls/delivery/domain.py
 evals/study/controls/delivery/service.py
 evals/study/controls/digest/domain.py
@@ -95,6 +106,7 @@ evals/study/depot/checks/materials.py
 evals/study/depot/checks/reserve.py
 evals/study/depot/checks/windows.py
 evals/study/depot/faults.py
+evals/study/depot/oracle.py
 evals/study/depot/starter/feed.py
 evals/study/depot/starter/materials.py
 evals/study/depot/starter/reserve.py
@@ -111,6 +123,7 @@ evals/study/ledger/app/test_public.py
 evals/study/ledger/hidden.py
 evals/study/ledger/reference.py
 evals/study/ledger/regression.py
+evals/study/loop_probe.py
 evals/study/ratios.py
 evals/study/relay/app/TASK.md
 evals/study/relay/app/service.py
@@ -150,6 +163,8 @@ evals/study/test_repairs.py
 evals/study/test_replication.py
 evals/study/test_scope.py
 evals/study/test_study.py
+evals/study/test_three_way.py
+evals/study/three_way.py
 evals/study/tour/app/PLAN.md
 evals/study/tour/app/labels.py
 evals/study/tour/app/paths.py

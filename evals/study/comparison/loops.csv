@@ -1,0 +1,13 @@
+arm,budgeted,passing,requests,executions,paused
+old,0,0,10,10,0
+old,0,1,10,10,0
+old,1,0,10,1,9
+old,1,1,10,1,9
+updated,0,0,10,10,0
+updated,0,1,10,10,0
+updated,1,0,10,1,9
+updated,1,1,10,1,9
+hybrid,0,0,10,1,9
+hybrid,0,1,10,1,9
+hybrid,1,0,10,1,9
+hybrid,1,1,10,1,9

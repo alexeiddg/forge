@@ -1,0 +1,19 @@
+writer,gate,arm,case,submitted,seconds,clean,caught
+r06,r43,hybrid,mirror,passed,0.223,1,ignored reuse_version stale_conflict
+r08,r33,hybrid,tariff,passed,0.1167,1,float nested utc_fold
+r14,r43,hybrid,mirror,passed,0.2232,1,ignored reuse_version stale_conflict
+r16,r33,hybrid,tariff,passed,0.1064,1,float nested utc_fold
+r22,r43,hybrid,mirror,passed,0.2214,1,ignored reuse_version stale_conflict
+r24,r33,hybrid,tariff,passed,0.1187,1,float nested utc_fold
+r54,r43,hybrid,mirror,passed,0.2261,1,ignored reuse_version stale_conflict
+r56,r33,hybrid,tariff,passed,0.1137,1,float nested utc_fold
+r62,r43,hybrid,mirror,passed,0.2158,1,ignored reuse_version stale_conflict
+r64,r33,hybrid,tariff,passed,0.11,1,float nested utc_fold
+r70,r43,hybrid,mirror,passed,0.2072,1,ignored reuse_version stale_conflict
+r72,r33,hybrid,tariff,passed,0.1093,1,float nested utc_fold
+r73,r33,hybrid,tariff,passed,0.1186,1,float nested utc_fold
+r75,r43,hybrid,mirror,passed,0.2222,1,ignored reuse_version stale_conflict
+r81,r33,hybrid,tariff,passed,0.1197,1,float nested utc_fold
+r83,r43,hybrid,mirror,passed,0.2032,1,ignored reuse_version stale_conflict
+r89,r33,hybrid,tariff,passed,0.1217,1,float nested utc_fold
+r91,r43,hybrid,mirror,passed,0.2174,1,ignored reuse_version stale_conflict

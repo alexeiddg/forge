@@ -1,0 +1,97 @@
+id,case,group,repeat,role,arm,host,scope,exposure,seconds,commands,uncached,cached,output,technical,accepted,caught,full,grade_seconds,clean,restored
+r01,reserve,depot,1,writer,old,1,1,1,42.176,14,5518,83777,1647,1,1,lost_claim,0,0.386,,
+r02,labels,tour,1,writer,updated,1,1,1,29.074,8,4008,80999,881,0,0,split empty partial,0,0.236,,
+r03,materials,depot,1,writer,hybrid,1,1,1,33.798,11,4927,110495,1155,1,1,cycle precision shared,1,0.262,,
+r04,stock,anchor,1,writer,old,1,1,1,42.205,14,5449,98335,1543,1,1,ignore_write capacity payload,1,0.464,,
+r05,feed,depot,1,writer,updated,1,1,1,31.207,13,4526,95022,1067,1,1,past tombstone priority,1,0.24,,
+r06,mirror,backlog,1,writer,hybrid,1,1,1,39.785,13,5192,98194,1422,1,1,reuse_version ignored,0,0.393,,
+r07,windows,depot,1,writer,old,1,1,1,30.761,13,4972,69263,1142,1,1,duplicate,0,0.238,,
+r08,tariff,anchor,1,writer,updated,1,1,1,37.472,10,4751,95559,1346,1,1,utc_fold float,0,0.258,,
+r09,reserve,depot,1,writer,updated,1,1,1,33.642,8,4501,69362,1317,1,1,lost_claim,0,0.346,,
+r10,labels,tour,1,writer,hybrid,1,1,1,28.861,14,4754,94163,966,0,0,split empty partial,0,0.201,,
+r11,materials,depot,1,writer,old,1,1,1,32.41,11,4261,93622,1090,1,1,cycle shared,0,0.236,,
+r12,stock,anchor,1,writer,updated,1,1,1,41.306,13,5414,98248,1682,1,1,ignore_write capacity payload,1,0.43,,
+r13,feed,depot,1,writer,hybrid,1,1,1,26.482,10,4581,55835,945,1,1,past tombstone priority,1,0.22,,
+r14,mirror,backlog,1,writer,old,1,1,1,36.638,9,5297,85479,1447,1,1,ignored,0,0.366,,
+r15,windows,depot,1,writer,updated,1,1,1,33.828,13,4680,82853,1224,1,1,peak area duplicate,1,0.238,,
+r16,tariff,anchor,1,writer,hybrid,1,1,1,37.616,13,4762,108662,1339,1,1,utc_fold float,0,0.24,,
+r17,reserve,depot,1,writer,hybrid,1,1,1,40.046,12,4559,94995,1507,1,1,tenant subset,0,0.406,,
+r18,labels,tour,1,writer,old,1,1,1,27.476,11,4594,81916,942,0,0,split empty partial,0,0.227,,
+r19,materials,depot,1,writer,updated,1,1,1,28.332,11,4375,68487,1056,1,1,cycle shared,0,0.241,,
+r20,stock,anchor,1,writer,hybrid,1,1,1,43.53,11,5378,98060,1734,1,1,ignore_write capacity payload,1,0.464,,
+r21,feed,depot,1,writer,old,1,1,1,30.483,11,3969,93186,935,1,1,past tombstone priority,1,0.218,,
+r22,mirror,backlog,1,writer,updated,1,1,1,48.495,19,6689,116847,1821,1,1,reuse_version stale_conflict ignored,1,0.441,,
+r23,windows,depot,1,writer,hybrid,1,1,1,30.372,9,4186,81662,1056,1,1,peak area duplicate,1,0.22,,
+r24,tariff,anchor,1,writer,old,1,1,1,40.257,13,4307,106339,1348,1,1,utc_fold float,0,0.225,,
+r25,tariff,anchor,1,setup,updated,1,1,1,71.314,21,11899,198910,2781,1,1,utc_fold float,0,0.702,0.1166,0.1196
+r26,windows,depot,1,setup,hybrid,1,1,1,57.286,17,11438,177182,2254,1,1,peak area duplicate,1,0.931,0.1652,0.1635
+r27,mirror,backlog,1,setup,old,1,1,1,62.623,20,11239,141227,2412,1,1,reuse_version ignored,0,1.055,0.1844,0.1944
+r28,feed,depot,1,setup,updated,1,1,1,61.687,20,11804,221865,2396,1,1,past tombstone priority,1,0.703,0.1255,0.1088
+r29,stock,anchor,1,setup,hybrid,1,1,1,74.622,14,11483,162147,3036,1,1,ignore_write capacity payload,1,2.066,0.3266,0.3538
+r30,materials,depot,1,setup,old,1,1,1,51.212,15,9285,118543,2031,1,1,cycle precision shared,1,0.607,0.0984,0.0989
+r31,labels,tour,1,setup,updated,1,1,1,56.663,15,11437,160434,2289,1,1,split empty partial,1,0.754,0.1218,0.1207
+r32,reserve,depot,1,setup,hybrid,1,1,1,87.257,15,14106,169334,3614,1,1,tenant lost_claim subset,1,0.955,0.1677,0.1628
+r33,tariff,anchor,1,setup,hybrid,1,1,1,61.78,16,10030,155064,2474,1,1,utc_fold float nested,1,0.755,0.1278,0.1255
+r34,windows,depot,1,setup,old,1,1,1,46.364,17,9536,117448,1871,1,1,peak area duplicate,1,0.798,0.1279,0.1397
+r35,mirror,backlog,1,setup,updated,1,1,1,78.421,20,15560,204193,3050,1,1,reuse_version ignored,0,1.158,0.1589,0.2262
+r36,feed,depot,1,setup,hybrid,1,1,1,56.957,13,10172,119122,2164,1,1,past tombstone priority,1,0.718,0.1213,0.1192
+r37,stock,anchor,1,setup,old,1,1,1,65.574,15,10588,121498,2865,1,1,ignore_write capacity payload,1,1.093,0.2007,0.1981
+r38,materials,depot,1,setup,updated,1,1,1,58.443,16,10232,120578,2297,1,1,cycle precision shared,1,0.762,0.1269,0.127
+r39,labels,tour,1,setup,hybrid,1,1,1,59.649,11,11220,125114,2506,1,1,split empty partial,1,0.907,0.1611,0.1648
+r40,reserve,depot,1,setup,old,1,1,1,65.601,17,12083,125632,2871,1,1,tenant lost_claim subset,1,0.794,0.1383,0.1329
+r41,tariff,anchor,1,setup,old,1,1,1,87.55,25,11682,273400,3399,1,1,utc_fold float nested,1,0.606,0.1028,0.0897
+r42,windows,depot,1,setup,updated,1,1,1,54.6,16,11700,125341,2166,1,1,peak area duplicate,1,0.987,0.1606,0.1538
+r43,mirror,backlog,1,setup,hybrid,1,1,1,84.578,25,14720,230754,3326,1,1,reuse_version ignored,0,1.175,0.2207,0.1687
+r44,feed,depot,1,setup,old,1,1,1,57.827,15,10918,145427,2104,1,1,past tombstone priority,1,0.612,0.1007,0.1003
+r45,stock,anchor,1,setup,updated,1,1,1,76.736,20,11120,161382,3173,1,1,ignore_write capacity payload,1,1.981,0.3292,0.3989
+r46,materials,depot,1,setup,hybrid,1,1,1,66.652,20,12195,144216,2630,1,1,cycle precision shared,1,0.692,0.1149,0.1178
+r47,labels,tour,1,setup,old,1,1,1,43.918,14,9560,120963,1598,1,1,split empty partial,1,0.669,0.0966,0.0965
+r48,reserve,depot,1,setup,updated,1,1,1,77.958,22,13218,212187,3078,1,1,tenant lost_claim subset,1,0.909,0.1661,0.1634
+r49,reserve,depot,2,writer,updated,1,1,1,40.923,14,5475,98222,1597,1,1,lost_claim,0,0.367,,
+r50,labels,tour,2,writer,hybrid,1,1,1,27.399,9,4073,81225,971,0,0,split empty partial,0,0.226,,
+r51,materials,depot,2,writer,old,1,1,1,32.127,12,4153,93495,1007,1,1,cycle shared,0,0.232,,
+r52,stock,anchor,2,writer,updated,1,1,1,43.518,13,4841,108565,1665,1,1,ignore_write capacity payload,1,0.443,,
+r53,feed,depot,2,writer,hybrid,1,1,1,29.967,10,4328,82176,1044,1,1,past tombstone priority,1,0.238,,
+r54,mirror,backlog,2,writer,old,1,1,1,39.207,12,5037,69652,1425,1,1,reuse_version stale_conflict ignored,1,0.393,,
+r55,windows,depot,2,writer,updated,1,1,1,31.866,12,5145,57231,1138,1,1,area duplicate,0,0.237,,
+r56,tariff,anchor,2,writer,hybrid,1,1,1,41.331,14,5048,109344,1460,1,1,utc_fold,0,0.261,,
+r57,reserve,depot,2,writer,hybrid,1,1,1,33.39,12,5002,96983,1234,1,1,lost_claim,0,0.35,,
+r58,labels,tour,2,writer,old,1,1,1,26.623,10,3793,67446,908,0,0,split empty partial,0,0.225,,
+r59,materials,depot,2,writer,updated,1,1,1,30.348,14,4682,95669,1095,1,1,cycle precision shared,1,0.237,,
+r60,stock,anchor,2,writer,hybrid,1,1,1,46.204,15,5661,112184,1745,1,1,ignore_write capacity payload,1,0.45,,
+r61,feed,depot,2,writer,old,1,1,1,32.381,12,4282,93780,1085,1,1,past tombstone priority,1,0.236,,
+r62,mirror,backlog,2,writer,updated,1,1,1,37.295,12,5019,109917,1395,1,1,reuse_version stale_conflict ignored,1,0.4,,
+r63,windows,depot,2,writer,hybrid,1,1,1,31.745,10,4380,82117,1170,1,1,area duplicate,0,0.237,,
+r64,tariff,anchor,2,writer,old,1,1,1,35.324,12,3946,93223,1257,1,1,utc_fold float,0,0.245,,
+r65,reserve,depot,2,writer,old,1,1,1,41.893,13,5534,98992,1665,1,1,tenant lost_claim,0,0.376,,
+r66,labels,tour,2,writer,updated,1,1,1,32.956,14,4698,95804,1023,0,0,split empty partial,0,0.229,,
+r67,materials,depot,2,writer,hybrid,1,1,1,30.723,10,4087,93347,1074,1,1,cycle shared,0,0.245,,
+r68,stock,anchor,2,writer,old,1,1,1,40.085,11,5625,83509,1637,1,1,ignore_write capacity payload,1,0.459,,
+r69,feed,depot,2,writer,updated,1,1,1,31.761,14,5335,70476,1148,1,1,past tombstone priority,1,0.239,,
+r70,mirror,backlog,2,writer,hybrid,1,1,1,36.865,13,5278,98224,1370,1,1,reuse_version ignored,0,0.375,,
+r71,windows,depot,2,writer,old,1,1,1,29.05,10,4281,81879,1072,1,1,peak area duplicate,1,0.237,,
+r72,tariff,anchor,2,writer,updated,1,1,1,33.509,14,5148,69517,1306,1,1,utc_fold float,0,0.251,,
+r73,tariff,anchor,3,writer,hybrid,1,1,1,37.176,13,4365,67879,1451,1,1,utc_fold float,0,0.251,,
+r74,windows,depot,3,writer,old,1,1,1,34.389,10,4381,94066,1171,1,1,area duplicate,0,0.242,,
+r75,mirror,backlog,3,writer,updated,1,1,1,39.861,11,5388,85830,1539,1,1,reuse_version ignored,0,0.452,,
+r76,feed,depot,3,writer,hybrid,1,1,1,30.093,12,4737,95818,1069,1,1,past tombstone priority,1,0.241,,
+r77,stock,anchor,3,writer,old,1,1,1,44.951,14,6278,84511,1803,1,1,ignore_write capacity payload,1,0.458,,
+r78,materials,depot,3,writer,updated,1,1,1,31.334,12,4342,94184,1086,1,1,cycle precision shared,1,0.259,,
+r79,labels,tour,3,writer,hybrid,1,1,1,30.977,15,4690,95769,1063,0,0,split empty partial,0,0.222,,
+r80,reserve,depot,3,writer,old,1,1,1,41.245,12,5445,98038,1608,1,1,lost_claim,0,0.395,,
+r81,tariff,anchor,3,writer,old,1,1,1,37.908,12,4262,93233,1314,1,1,utc_fold float,0,0.24,,
+r82,windows,depot,3,writer,updated,1,1,1,28.597,9,4382,82144,1044,1,1,area duplicate,0,0.238,,
+r83,mirror,backlog,3,writer,hybrid,1,1,1,37.616,9,4936,83589,1401,1,1,reuse_version ignored,0,0.383,,
+r84,feed,depot,3,writer,old,1,1,1,26.451,10,4184,81901,932,1,1,past tombstone priority,1,0.234,,
+r85,stock,anchor,3,writer,updated,1,1,1,35.446,11,4967,71059,1405,1,1,ignore_write capacity,0,0.425,,
+r86,materials,depot,3,writer,hybrid,1,1,1,29.184,10,4213,81865,1058,1,1,cycle precision,0,0.25,,
+r87,labels,tour,3,writer,old,1,1,1,33.004,14,4862,95104,1085,0,0,split empty partial,0,0.236,,
+r88,reserve,depot,3,writer,updated,1,1,1,43.211,14,5160,111242,1469,1,1,lost_claim,0,0.352,,
+r89,tariff,anchor,3,writer,updated,1,1,1,33.018,10,4365,94824,1193,1,1,float nested,0,0.24,,
+r90,windows,depot,3,writer,hybrid,1,1,1,32.892,11,4573,68749,1159,1,1,peak area duplicate,1,0.238,,
+r91,mirror,backlog,3,writer,old,1,1,1,45.587,12,5861,85577,1810,1,1,reuse_version ignored,0,0.461,,
+r92,feed,depot,3,writer,updated,1,1,1,27.21,9,4137,81666,925,1,1,past tombstone priority,1,0.237,,
+r93,stock,anchor,3,writer,hybrid,1,1,1,37.371,12,4921,84350,1378,1,1,ignore_write payload,0,0.377,,
+r94,materials,depot,3,writer,old,1,1,1,31.682,13,4243,93867,1166,1,1,cycle precision shared,1,0.245,,
+r95,labels,tour,3,writer,updated,1,1,1,34.784,11,4437,94893,1063,0,0,split empty partial,0,0.238,,
+r96,reserve,depot,3,writer,hybrid,1,1,1,32.931,9,4897,69516,1233,1,1,lost_claim,0,0.319,,
