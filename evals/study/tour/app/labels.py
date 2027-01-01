@@ -31,6 +31,9 @@ def read(chunks):
                 escaped = True
             else:
                 part.append(ch)
+        pending = decoder.getstate()[0]
+        if (escaped and pending) or b"\xed\xa0" <= pending <= b"\xed\xbf":
+            raise ValueError("invalid")
     decode(b"", True)
     if escaped:
         raise ValueError("invalid")

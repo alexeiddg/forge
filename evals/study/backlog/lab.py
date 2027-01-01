@@ -1,4 +1,4 @@
-"""Stage one bulletin board ticket and grade on independent copies."""
+"""Stage a service or museum ticket and grade on independent copies."""
 
 import shutil
 from pathlib import Path

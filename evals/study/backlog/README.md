@@ -2,6 +2,8 @@
 
 **Hold rollout. Keep the stronger regression guidance on experimental.** The new writers caught more planted faults. Two missed input validation and a third introduced a dependency that prevented the assembled service from starting. All 12 generated backlog checks caught the startup failure when run on the assembled code. That makes a combined check worth keeping even on a tight budget.
 
+See the [96-session follow-up](../replication/README.md) for the next candidate and new tasks.
+
 ## Comparison with the 33 sessions
 
 We doubled both roles from the [earlier study](../READINESS.md). This time 48 writers formed 24 matched pairs and 18 other sessions built project checks. All 66 had distinct session IDs, completed, saw their assigned guidance in tool output and stayed within the measured edit scope. No retries or discarded attempts. The original three tasks account for 18 sessions. The other 48 used six linked tickets in one synthetic Python and SQLite service. The sessions were short and independent. Integration happened afterward in a disposable local environment.

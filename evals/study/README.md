@@ -2,7 +2,7 @@
 
 Use a paired study for changes to model routing, verification or lifecycle prompts. CI checks the graders offline. Running a model requires a separate decision and a real budget. This folder stays in the kit.
 
-The [66-session backlog study](backlog/README.md) extends the original 33 sessions with six linked tickets, integration checks and independent gate replays. Use its decision for the current candidate.
+The [66-session backlog study](backlog/README.md) extends the original 33 sessions with six linked tickets, integration checks and independent gate replays. The [96-session comparison](replication/README.md) tests three refinements on the previous candidate and adds three unseen tasks. It includes both the initial scoring and an independent replay after correcting a reference parser.
 
 For the [earlier redeployment decision and gate replay](READINESS.md), use `stock`, `tariff` and `digest`. For the earlier follow-up see [scope, cost and verification findings](FOLLOWUP.md). The additional multi-file cases are `delivery`, `override`, `stock` and `tariff`. Use the same writer commands with these case names. Allow changes in `domain.py`, `service.py` and a new `test_change.py`. The tariff case needs IANA timezone data. The [restricted review](scope/README.md) has its own packet and event checks.
 

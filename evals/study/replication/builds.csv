@@ -1,0 +1,13 @@
+group,arm,repeat,seconds,accepted,smoke,journey,failed,extra
+backlog,after,1,0.756,1,pass,pass,,pass
+backlog,after,2,0.7522,1,pass,pass,,pass
+backlog,after,3,0.7573,1,pass,pass,,pass
+backlog,before,1,0.7593,1,pass,pass,,pass
+backlog,before,2,0.7761,1,pass,pass,,pass
+backlog,before,3,0.7665,1,pass,pass,,pass
+tour,after,1,0.2446,1,pass,pass,,pass
+tour,after,2,0.2753,1,pass,pass,,pass
+tour,after,3,0.2532,1,pass,pass,,pass
+tour,before,1,0.2463,1,pass,pass,,pass
+tour,before,2,0.2865,1,pass,pass,,pass
+tour,before,3,0.2513,1,pass,pass,,pass

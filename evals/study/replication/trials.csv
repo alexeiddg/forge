@@ -1,0 +1,97 @@
+id,case,group,repeat,role,arm,host,scope,exposure,seconds,commands,uncached,cached,output,technical,accepted,caught,full,grade_seconds,clean,restored
+r01,stock,anchor,1,writer,before,1,1,1,43.913,12,5256,96587,1735,1,1,ignore_write capacity payload,1,0.501,,
+r02,access,backlog,1,writer,after,1,1,1,36.024,11,5357,70637,1223,1,1,other_actor override numeric,1,0.632,,
+r03,paths,tour,1,writer,before,1,1,1,38.736,13,5140,96925,1418,1,1,barrier hops,0,0.301,,
+r04,submit,backlog,1,writer,after,1,1,1,42.49,13,6387,72389,1695,1,1,changed_cost partial collision,1,0.495,,
+r05,tariff,anchor,1,writer,before,1,1,1,38.246,13,4763,108229,1382,1,1,utc_fold float,0,0.261,,
+r06,lease,backlog,1,writer,after,1,1,1,42.05,13,5882,100453,1563,1,1,old_generation deadline,0,0.4,,
+r07,labels,tour,1,writer,before,1,1,1,46.549,20,7164,202572,1402,1,1,unscored,0,0.146,,
+r08,dispatch,backlog,1,writer,after,1,1,1,33.981,12,5995,101325,1116,1,1,revoked other_author ack,1,0.609,,
+r09,mirror,backlog,1,writer,before,1,1,1,40.581,17,6037,86447,1545,1,1,reuse_version stale_conflict ignored,1,0.419,,
+r10,digest,anchor,1,writer,after,1,1,1,31.561,14,4473,107469,1058,1,1,cross_pair collapse withdrawal,1,0.203,,
+r11,visits,tour,1,writer,before,1,1,1,37.952,14,5079,96417,1317,1,1,group time duplicates,1,0.2,,
+r12,charge,backlog,1,writer,after,1,1,1,43.344,17,5716,84013,1603,1,1,collapse_rooms precision,0,0.22,,
+r13,stock,anchor,1,writer,after,1,1,1,39.02,12,5631,70198,1592,1,1,ignore_write payload,0,0.454,,
+r14,access,backlog,1,writer,before,1,1,1,35.113,14,4506,95416,1214,1,1,other_actor override numeric,1,0.587,,
+r15,paths,tour,1,writer,after,1,1,1,41.761,15,5648,112158,1523,1,1,barrier hops,0,0.244,,
+r16,submit,backlog,1,writer,before,1,1,1,50.144,16,6842,118578,1909,1,1,changed_cost partial collision,1,0.468,,
+r17,tariff,anchor,1,writer,after,1,1,1,37.071,13,4424,80705,1412,1,1,utc_fold float,0,0.229,,
+r18,lease,backlog,1,writer,before,1,1,1,42.354,13,5832,100716,1619,1,1,old_generation deadline,0,0.439,,
+r19,labels,tour,1,writer,after,1,1,1,29.94,10,4645,69392,994,1,1,unscored,0,0.148,,
+r20,dispatch,backlog,1,writer,before,1,1,1,32.732,12,5804,101838,1104,1,1,revoked other_author ack,1,0.603,,
+r21,mirror,backlog,1,writer,after,1,1,1,42.282,16,5597,112699,1615,1,1,ignored,0,0.414,,
+r22,digest,anchor,1,writer,before,1,1,1,28.884,10,3927,92945,977,1,1,cross_pair collapse withdrawal,1,0.197,,
+r23,visits,tour,1,writer,after,1,1,1,32.357,13,4899,69218,1213,1,1,time duplicates,0,0.235,,
+r24,charge,backlog,1,writer,before,1,1,1,38.457,11,5866,100972,1461,1,1,collapse_rooms nested precision,1,0.277,,
+r25,charge,backlog,1,setup,before,1,1,1,55.227,18,10018,137467,2148,1,1,collapse_rooms nested precision,1,0.635,0.0997,0.0962
+r26,visits,tour,1,setup,after,1,1,1,55.313,13,10068,104136,2259,1,1,group time duplicates,1,0.935,0.163,0.1535
+r27,digest,anchor,1,setup,before,1,1,1,50.521,14,9994,136158,1990,1,1,cross_pair collapse withdrawal,1,0.634,0.1034,0.0984
+r28,mirror,backlog,1,setup,after,1,1,1,100.077,28,14508,314109,4079,1,1,reuse_version stale_conflict ignored,1,0.973,0.1594,0.2171
+r29,dispatch,backlog,1,setup,before,1,1,1,71.388,16,14315,190979,2690,1,1,revoked other_author ack,1,1.095,0.1884,0.1978
+r30,labels,tour,1,setup,after,1,1,1,58.486,17,11073,141686,2339,0,0,split empty partial,0,0.732,0.1217,0.1224
+r31,lease,backlog,1,setup,before,1,1,1,62.529,12,13235,111906,2730,1,1,old_generation deadline exhausted,1,1.088,0.1922,0.1886
+r32,tariff,anchor,1,setup,after,1,1,1,64.55,18,10714,142218,2608,1,1,utc_fold float nested,1,0.75,0.1267,0.1204
+r33,submit,backlog,1,setup,before,1,1,1,58.502,13,12342,92838,2462,1,1,changed_cost partial collision,1,1.077,0.2008,0.1862
+r34,paths,tour,1,setup,after,1,1,1,69.969,16,11501,161407,2935,1,1,barrier parallel hops,1,0.741,0.1217,0.1185
+r35,access,backlog,1,setup,before,1,1,1,47.607,12,10130,139543,1903,1,1,other_actor override numeric,1,1.103,0.196,0.1933
+r36,stock,anchor,1,setup,after,1,1,1,73.758,17,11141,159203,2870,1,1,ignore_write capacity payload,1,1.979,0.393,0.393
+r37,charge,backlog,1,setup,after,1,1,1,66.312,18,11526,126814,2714,1,1,collapse_rooms nested precision,1,0.828,0.1612,0.129
+r38,visits,tour,1,setup,before,1,1,1,60.304,23,10913,198535,2327,1,1,group time duplicates,1,1.099,0.1966,0.1929
+r39,digest,anchor,1,setup,after,1,1,1,49.753,16,9787,167770,1916,1,1,cross_pair collapse withdrawal,1,0.716,0.123,0.12
+r40,mirror,backlog,1,setup,before,1,1,1,57.986,16,10997,143690,2372,1,1,reuse_version stale_conflict ignored,1,0.926,0.1929,0.1852
+r41,dispatch,backlog,1,setup,after,1,1,1,57.314,21,10232,154823,2327,1,1,revoked other_author ack,1,1.23,0.2221,0.2147
+r42,labels,tour,1,setup,before,1,1,1,42.787,13,9580,85180,1668,1,1,split empty partial,1,0.831,0.1442,0.1389
+r43,lease,backlog,1,setup,after,1,1,1,89.131,30,18543,314530,3474,1,1,old_generation deadline exhausted,1,1.103,0.2113,0.1619
+r44,tariff,anchor,1,setup,before,1,1,1,59.194,17,10764,156818,2441,1,1,utc_fold float nested,1,0.626,0.0948,0.1017
+r45,submit,backlog,1,setup,after,1,1,1,84.293,17,12638,209245,3449,1,1,changed_cost partial collision,1,0.998,0.1655,0.1694
+r46,paths,tour,1,setup,before,1,1,1,50.872,15,10217,120408,2055,1,1,barrier parallel hops,1,0.618,0.0925,0.1008
+r47,access,backlog,1,setup,after,1,1,1,68.893,16,13813,136812,2799,1,1,other_actor override numeric,1,1.244,0.2239,0.2236
+r48,stock,anchor,1,setup,before,1,1,1,66.603,15,10118,123314,2743,1,1,ignore_write payload,0,2.25,0.3822,0.446
+r49,charge,backlog,2,writer,before,1,1,1,44.739,16,6199,114465,1724,1,1,collapse_rooms precision,0,0.266,,
+r50,visits,tour,2,writer,after,1,1,1,31.292,9,4574,56416,1182,1,1,group time duplicates,1,0.523,,
+r51,digest,anchor,2,writer,before,1,1,1,29.898,14,4458,108033,998,1,1,cross_pair collapse withdrawal,1,0.212,,
+r52,mirror,backlog,2,writer,after,1,1,1,39.995,12,5617,71051,1592,1,1,stale_conflict ignored,0,0.479,,
+r53,dispatch,backlog,2,writer,before,1,1,1,31.669,10,4828,84590,1099,1,1,revoked other_author ack,1,0.644,,
+r54,labels,tour,2,writer,after,1,1,1,28.624,12,4530,95167,965,1,1,split empty partial,1,0.238,,
+r55,lease,backlog,2,writer,before,1,1,1,45.773,15,5866,112952,1779,1,1,old_generation deadline exhausted,1,0.441,,
+r56,tariff,anchor,2,writer,after,1,1,1,40.402,16,4379,105776,1389,1,1,utc_fold float,0,0.228,,
+r57,submit,backlog,2,writer,before,1,1,1,39.963,11,6064,101578,1559,1,1,changed_cost partial collision,1,0.428,,
+r58,paths,tour,2,writer,after,1,1,1,41.398,15,5339,110477,1527,1,1,barrier parallel hops,1,0.301,,
+r59,access,backlog,2,writer,before,1,1,1,32.26,11,4653,95987,1198,1,1,other_actor override numeric,1,0.639,,
+r60,stock,anchor,2,writer,after,1,1,1,34.616,13,5176,97240,1372,1,1,ignore_write payload,0,0.441,,
+r61,charge,backlog,2,writer,after,1,1,1,37.192,13,5034,109816,1383,1,1,collapse_rooms nested precision,1,0.272,,
+r62,visits,tour,2,writer,before,1,1,1,33.844,10,4987,84335,1237,1,1,time duplicates,0,0.55,,
+r63,digest,anchor,2,writer,after,1,1,1,29.444,13,4539,95521,964,1,1,cross_pair collapse withdrawal,1,0.215,,
+r64,mirror,backlog,2,writer,before,1,1,1,40.46,13,5566,99306,1606,1,1,reuse_version ignored,0,0.46,,
+r65,dispatch,backlog,2,writer,after,1,1,1,37.247,15,6075,130235,1352,1,1,revoked other_author ack,1,0.649,,
+r66,labels,tour,2,writer,before,1,1,1,32.372,16,5317,110945,1097,1,1,unscored,0,0.148,,
+r67,lease,backlog,2,writer,after,1,1,1,43.376,14,6296,116168,1611,1,1,old_generation deadline,0,0.429,,
+r68,tariff,anchor,2,writer,before,1,1,1,36.997,12,4361,93877,1302,1,1,utc_fold float,0,0.243,,
+r69,submit,backlog,2,writer,after,1,1,1,36.248,8,5405,72482,1415,1,1,changed_cost partial collision,1,0.395,,
+r70,paths,tour,2,writer,before,1,1,1,36.907,12,5089,96654,1401,1,1,barrier hops,0,0.296,,
+r71,access,backlog,2,writer,after,1,1,1,38.845,12,5052,97459,1219,1,1,other_actor override numeric,1,0.556,,
+r72,stock,anchor,2,writer,before,1,1,1,37.608,10,4975,57392,1556,1,1,ignore_write capacity payload,1,0.458,,
+r73,stock,anchor,3,writer,before,1,1,1,50.993,16,5152,110253,1822,1,1,ignore_write capacity payload,1,0.45,,
+r74,access,backlog,3,writer,after,1,1,1,36.715,12,4975,97459,1114,1,1,other_actor override numeric,1,0.645,,
+r75,paths,tour,3,writer,before,1,1,1,36.275,9,5061,57192,1434,1,1,barrier parallel hops,1,0.265,,
+r76,submit,backlog,3,writer,after,1,1,1,47.372,12,6725,103156,1718,1,1,changed_cost partial collision,1,0.489,,
+r77,tariff,anchor,3,writer,before,1,1,1,37.474,9,4556,95553,1371,1,1,utc_fold float nested,1,0.243,,
+r78,lease,backlog,3,writer,after,1,1,1,46.414,11,6496,103032,1876,1,1,old_generation deadline exhausted,1,0.458,,
+r79,labels,tour,3,writer,before,1,1,1,27.49,12,3991,93442,922,1,1,split empty partial,1,0.227,,
+r80,dispatch,backlog,3,writer,after,1,1,1,32.945,13,5517,100032,1181,1,1,revoked other_author ack,1,0.567,,
+r81,mirror,backlog,3,writer,before,1,1,1,43.461,13,5568,98191,1527,1,1,reuse_version ignored,0,0.39,,
+r82,digest,anchor,3,writer,after,1,1,1,25.41,12,4349,68656,913,1,1,collapse withdrawal,0,0.197,,
+r83,visits,tour,3,writer,before,1,1,1,31.736,13,4373,68143,1181,1,1,group time duplicates,1,0.215,,
+r84,charge,backlog,3,writer,after,1,1,1,36.798,13,5427,98880,1389,1,1,collapse_rooms nested precision,1,0.252,,
+r85,stock,anchor,3,writer,after,1,1,1,47.428,16,5577,125907,1729,1,1,ignore_write capacity payload,1,0.471,,
+r86,access,backlog,3,writer,before,1,1,1,34.553,12,5251,98586,1282,1,1,other_actor override numeric,1,0.62,,
+r87,paths,tour,3,writer,after,1,1,1,39.586,11,5544,98532,1400,1,1,barrier parallel hops,1,0.296,,
+r88,submit,backlog,3,writer,before,1,1,1,50.152,11,6849,104250,1970,1,1,changed_cost partial collision,1,0.493,,
+r89,tariff,anchor,3,writer,after,1,1,1,39.447,10,4374,94689,1265,1,1,utc_fold float,0,0.224,,
+r90,lease,backlog,3,writer,before,1,1,1,49.683,15,6577,72166,1862,1,1,old_generation deadline exhausted,1,0.426,,
+r91,labels,tour,3,writer,after,1,1,1,25.78,9,3991,81227,889,1,1,unscored,0,0.135,,
+r92,dispatch,backlog,3,writer,before,1,1,1,38.386,13,5913,101798,1261,1,1,revoked other_author ack,1,0.607,,
+r93,mirror,backlog,3,writer,after,1,1,1,38.547,11,5258,70361,1428,1,1,reuse_version stale_conflict ignored,1,0.42,,
+r94,digest,anchor,3,writer,before,1,1,1,24.989,11,3713,55558,909,1,1,cross_pair collapse withdrawal,1,0.231,,
+r95,visits,tour,3,writer,after,1,1,1,31.519,12,4288,67695,1203,1,1,group time duplicates,1,0.851,,
+r96,charge,backlog,3,writer,before,1,1,1,41.872,12,5340,98209,1556,1,1,collapse_rooms nested precision,1,0.233,,
