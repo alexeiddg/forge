@@ -26,8 +26,10 @@ from forge import (  # noqa: E402
     load,
     observe,
     profile,
+    registry,
     require,
     safe,
+    startup_check,
     task_context,
     unique,
     write,
@@ -153,7 +155,11 @@ def preview(spec: Data) -> Data:
             if tip:
                 git("merge-base", "--is-ancestor", tip, head)
         parallel = any(len(batch) > 1 for batch in graph["waves"])
-        if "budget" in spec or parallel:
+        if parallel:
+            # Some declared local inputs are available only in the review checkout.
+            policy = load("gate.json")
+            startup_check(policy, registry(), policy.get("check", ""), True)
+        if "budget" in spec:
             flags = ["--combined"] if parallel else []
             preflight = subprocess.run(
                 [sys.executable, "-B", ".forge/forge.py", "gate", *flags],

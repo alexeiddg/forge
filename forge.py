@@ -480,6 +480,27 @@ def run_checks(args: argparse.Namespace, data: dict[str, Any]) -> int:
     return worst
 
 
+def startup_check(
+    spec: dict[str, Any], checks: dict[str, Check], name: str, combined: bool
+) -> Check | None:
+    startup = None
+    if combined or "startup" in spec:
+        key_name = spec.get("startup")
+        require(
+            isinstance(key_name, str)
+            and key_name in checks
+            and key_name not in (name, spec.get("check")),
+            "Combined verification requires a distinct registered startup check in gate.json",
+        )
+        startup = checks[str(key_name)]
+        require(
+            startup.kind in ("static", "runtime", "behavior")
+            and not any("{report}" in arg for arg in startup.argv),
+            "Startup needs a standalone static, runtime or behavior command",
+        )
+    return startup
+
+
 def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
     sys.dont_write_bytecode = True
     import evidence
@@ -516,21 +537,7 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
         name = focus
         risks = {"focus": extra}
         required = sorted(extra)
-    startup = None
-    if args.combined or "startup" in spec:
-        key_name = spec.get("startup")
-        require(
-            isinstance(key_name, str)
-            and key_name in checks
-            and key_name not in (name, spec["check"]),
-            "Combined verification requires a distinct registered startup check in gate.json",
-        )
-        startup = checks[str(key_name)]
-        require(
-            startup.kind in ("static", "runtime", "behavior")
-            and not any("{report}" in arg for arg in startup.argv),
-            "Startup needs a standalone static, runtime or behavior command",
-        )
+    startup = startup_check(spec, checks, name, args.combined)
     check = checks[name]
     require(check.kind != "formal" or data["formal"], "Formal mode is off")
     managed = [
