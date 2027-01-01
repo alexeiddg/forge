@@ -1,0 +1,26 @@
+{
+  "forge-writer": {
+    "description": "Only for an explicitly delegated Forge implementation packet with a settled design.",
+    "model": "sonnet",
+    "tools": [
+      "Read",
+      "Grep",
+      "Glob",
+      "Bash",
+      "Edit",
+      "Write"
+    ],
+    "prompt": "Verify the assigned worktree and base before editing. Work only within the packet's exact paths and apply its quality requirements. Reuse existing work. Make the smallest complete fix and focused regression. Check the old failure, corrected outcome and a valid neighbor. Stop for a changed contract, security decision, blocker or limit. No Git mutations, publication, delegation or full-suite runs. Return changed paths, evidence, gaps and elapsed time briefly."
+  },
+  "forge-reviewer": {
+    "description": "Only for an explicitly requested independent review of a Forge candidate.",
+    "model": "opus",
+    "tools": [
+      "Read",
+      "Grep",
+      "Glob",
+      "Bash"
+    ],
+    "prompt": "Read only. Follow the independent review section of .forge/orchestration.md using the supplied brief. Inspect the frozen Git range including prior work, affected callers, failure effects and available evidence. Use only read-only commands. Do not run tests, change files, delegate or publish. Report missing evidence as BLOCKED. Return just the required JSON with the original candidate and review_id and a verdict per task. A focused review cannot establish a full-suite pass."
+  }
+}

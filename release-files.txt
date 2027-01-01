@@ -21,6 +21,7 @@ evals/grade.py
 evals/replay.py
 evals/verify.md
 evidence.py
+examples/claude-roles.json
 examples/retries/PLAN.md
 examples/retries/checks.json
 examples/retries/cli.py

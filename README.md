@@ -140,6 +140,27 @@ The [single-task guide](docs/orchestration.md#one-task-with-independent-review) 
 
 Each [independent review](docs/orchestration.md#independent-review) returns the current review ID. A new finding or replaced execution expires prior reviews. A focused review stays provisional until the matching full gate passes. Acceptance rechecks the exact gate run. After a requested repair, record the failing example, corrected result and a valid neighbor. [Reviewer evaluations](evals/cases.md#evaluate-the-reviewer) stay outside delivery.
 
+## Finish a partially implemented task
+
+> Use Forge to finish T5. Inspect existing commits and evidence once. Set review_base to the full commit immediately before this work. Skip completed packets. Authorize two parallel forge-writer sessions only for independent gaps with agreed contracts. Keep security decisions with the lead. Use one bounded wave, cap 3 including the lead, 45 minutes and at most five agent launches including review and repairs. Use focused regression checks. Overlap one independent forge-reviewer with the final suite when safe. Require both on the same candidate. Stop at the first budget pause or scope change. No publishing.
+
+See [existing work and overlap](docs/orchestration.md#finish-existing-work-quickly). Choose limits for your project. If there is only one gap, a Sonnet lead can implement directly and ask for independent Opus review. Avoid an extra coordinator.
+
+**Claude Code session example.** Inspect [the role definitions](examples/claude-roles.json) first. From the application with the kit alongside it, start an authorized session using [CLI-defined subagents](https://code.claude.com/docs/en/sub-agents). For PowerShell 7.3+ with standard native argument passing use
+
+```powershell
+$roles = Get-Content -Raw ../forge/examples/claude-roles.json
+claude --model opus --agents $roles
+```
+
+For Bash or zsh use
+
+```sh
+claude --model opus --agents "$(cat ../forge/examples/claude-roles.json)"
+```
+
+This offers Sonnet writers and an Opus reviewer for this session. Confirm resolved models and permissions before dispatch. Aliases follow your host. The reviewer has shell access for Git. Enforce read-only access through host policy. No provider settings are installed. Codex or separate manual sessions can use the same worktree packets, review brief and spending limits with locally approved models.
+
 ## Experimental parallel phases
 
 Sequential by default. For assisted work, try “Implement T5. Have one read-only investigator trace T6’s prerequisites from the current base. Report sources and uncertainties.” The host delegates only when authorized. For parallel edits, group tasks you would review and revert together.
