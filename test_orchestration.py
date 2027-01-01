@@ -486,11 +486,41 @@ Path(os.environ["FORGE_REPORT"]).write_text('{"extra":"passed"}')
         self.phase("accept", new, blocked="independent review")
         self.phase("verify", new, "--execute", blocked="Report host")
         self.phase("meter", state["run"], "--agents", "2")
+        self.phase(
+            "retry",
+            retry["wave"],
+            "--stopped",
+            "--require-case",
+            "T1",
+            "late",
+            blocked="Budget pause",
+        )
         full = self.phase("verify", new, "--execute")
         self.assertTrue((Path(final["review"]) / ".forge/local/full-ran").exists())
         self.assertEqual(full["stage"], "approved")
         self.assertEqual(full["evidence"]["cases"], ["extra", "within-limit"])
         self.assertEqual(self.phase("accept", new)["stage"], "complete")
+
+    def test_late_case_retires_provisional_pass_and_still_requires_evidence(self):
+        state = self.launch(self.limited())
+        old = self.single_edit(state, 2)
+        self.phase("meter", state["run"], "--agents", "1")
+        self.phase("focus", old, "--execute")
+        args = ("retry", state["wave"], "--stopped")
+        self.phase(*args, blocked="new case")
+        vote = self.response(old, {"T1": dict(verdict="PASS", evidence="Old scope")})
+        self.phase("review", old, "--reviewer", "first", data=vote)
+        self.phase("meter", state["run"], "--agents", "2")
+        self.phase(*args, "--require-case", "T1", "extra", blocked="new case")
+        retry = self.phase(*args, "--require-case", "T1", "added")
+        self.assertEqual(retry["packets"]["T1"]["restored_from"], old)
+        self.assertEqual(retry["packets"]["T1"]["cases"], ["extra", "added"])
+        self.phase("accept", old, blocked="current candidate")
+        new = self.single_edit(retry, 3)
+        self.phase("meter", state["run"], "--agents", "2")
+        self.phase("focus", new, "--execute", blocked="gate failed")
+        self.phase("retry", retry["wave"], "--stopped", blocked="Repair limit")
+        self.assertFalse((self.store / "local/full-ran").exists())
 
     def test_focused_pass_never_overrides_full_failure_or_scope(self):
         state = self.launch(self.limited())

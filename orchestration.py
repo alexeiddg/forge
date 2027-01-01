@@ -995,16 +995,21 @@ def operate(args: argparse.Namespace, marker: Path) -> Data:
     require(stage != "blocked", "Review blocked. Escalate and abort before restarting.")
     require(stage != "revise" or op == "retry", "Review requires repair. Retry or abort.")
     if "budget" in state and op in ("focus", "verify", "brief", "retry"):
-        budget.guard(state)
+        # At the agent cap only the already reviewed gate may finish.
+        budget.guard(state, retry=op == "retry")
     if op in ("collect", "retry"):
         require(args.id == state.get("wave"), "Stale wave")
         if op == "retry":
+            provisional = stage in ("screened", "reviewed")
             require(
-                stage in ("preparing", "editing", "review", "verified", "revise"),
+                provisional or stage in ("preparing", "editing", "review", "verified", "revise"),
                 "No retryable wave",
             )
             require(state["attempt"] == 1, "Repair limit reached. Escalate.")
+            before = case_flags(state)
             require_regressions(state, args.require_case)
+            if provisional:
+                require(case_flags(state) != before, "A focused pass needs a new case to reopen.")
             state["attempt"] += 1
             dispatch(state, "retry")
         else:

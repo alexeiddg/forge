@@ -114,7 +114,7 @@ def begin(state: Data, decision: str | None) -> None:
     state["meter"] = dict(started=time.time(), used={}, decision=decision)
 
 
-def progress(state: Data) -> Data:
+def progress(state: Data, *, retry: bool = False) -> Data:
     meter = state["meter"]
     limits = state["budget"]
     used = dict(meter["used"], minutes=round(max(0, time.time() - meter["started"]) / 60, 2))
@@ -122,7 +122,12 @@ def progress(state: Data) -> Data:
     threshold = 1 if meter.get("reserve") else 0.7
     pause = [k for k in cap if used.get(k, 0) >= cap[k] * threshold]
     # Finishing the mandatory local gate after review launches no further agents.
-    if state["stage"] == "reviewed" and "agents" in pause and used["agents"] <= cap["agents"]:
+    if (
+        not retry
+        and state["stage"] == "reviewed"
+        and "agents" in pause
+        and used["agents"] <= cap["agents"]
+    ):
         pause.remove("agents")
     return dict(
         used=used,
@@ -162,7 +167,7 @@ def checkpoint(state: Data) -> None:
         state["meter"]["refresh"] = [k for k in COUNTERS if k in state["budget"]]
 
 
-def guard(state: Data) -> None:
-    report = progress(state)
+def guard(state: Data, *, retry: bool = False) -> None:
+    report = progress(state, retry=retry)
     require(not report["pause"], "Budget pause. Inspect status and escalate before more work.")
     require(not report["unknown"], "Report host counters with meter before spending more")
