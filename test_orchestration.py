@@ -455,7 +455,11 @@ Path(os.environ["FORGE_REPORT"]).write_text('{"extra":"passed"}')
         self.phase("meter", state["run"], "--agents", "0")
         self.phase("verify", sha, "--execute", blocked="Run focus")
         path = Path(self.phase("focus", sha, "--execute")["review"])
-        self.assertTrue(self.phase("brief", sha)["full_gate_pending"])
+        brief = self.phase("brief", sha)
+        self.assertTrue(brief["full_gate_pending"])
+        self.assertIn("PASS and BLOCKED have only", brief["format"])
+        self.assertNotIn("regressions", brief["format"])
+        self.assertIn(".forge/local/focus.json", brief["instructions"])
         revise = {"T1": dict(verdict="REVISE", evidence="Missing\nexample", cases=["extra"])}
         preview = self.phase(
             "review", sha, "--reviewer", "first", "--check-only", data=self.response(sha, revise)
@@ -472,6 +476,7 @@ Path(os.environ["FORGE_REPORT"]).write_text('{"extra":"passed"}')
         new = self.single_edit(retry, 3)
         self.phase("meter", state["run"], "--agents", "1")
         final = self.phase("focus", new, "--execute")
+        self.assertIn("regressions", self.phase("brief", new)["format"])
         row = dict(
             verdict="PASS",
             evidence="Observation",
@@ -687,7 +692,34 @@ while not Path(".forge/local/resume").exists():
         spec["tasks"]["T2"] = spec["tasks"].pop("T1")
         preview = self.phase("preview", data=spec)["preview"]
         self.phase("start", preview, data=spec, blocked="Finding already attempted")
-        self.phase("start", preview, "--decision-ref", "decision-2", data=spec)
+        renamed = dict(spec, budget=dict(spec["budget"], finding="alias", tripwire=False))
+        unbounded = dict(cap=2, tasks={"T2": {"write": ["b", "a"]}})
+        for other in (renamed, unbounded):
+            token = self.phase("preview", data=other)["preview"]
+            self.phase("start", token, data=other, blocked="Stopped tripwire total")
+        unrelated = self.launch(dict(cap=2, tasks={"T2": {"write": ["b"]}}))
+        self.phase("abort", unrelated["run"], "--stopped")
+        restart = self.phase("start", preview, "--decision-ref", "decision-2", data=spec)
+        self.phase("abort", restart["run"], "--stopped")
+        self.phase("start", token, data=unbounded, blocked="Stopped tripwire total")
+        self.phase(
+            "start",
+            preview,
+            "--decision-ref",
+            "decision-2",
+            data=spec,
+            blocked="Finding already attempted",
+        )
+        approved = self.phase("start", preview, "--decision-ref", "decision-3", data=spec)
+        (Path(approved["packets"]["T2"]["path"]) / "a").write_text("3")
+        candidate = self.phase("collect", approved["wave"], "--stopped")["candidate"]
+        self.phase("meter", approved["run"], "--agents", "1")
+        self.phase("focus", candidate, "--execute")
+        self.verdict(candidate, "fresh", {"T2": dict(verdict="PASS", evidence="Observed")}, 0)
+        self.phase("meter", approved["run"], "--agents", "2")
+        self.phase("verify", candidate, "--execute")
+        self.phase("accept", candidate)
+        self.phase("start", token, data=unbounded)
 
     def test_bounded_preview_catches_misconfiguration_and_long_plan(self):
         spec = self.limited()

@@ -679,6 +679,7 @@ def replan(args: argparse.Namespace, state: Data) -> None:
         any(state["tasks"][n] != spec["tasks"][n] for n in state["invalidated"]),
         "Revise an affected task before replanning",
     )
+    budget.check_scope(spec)
     state.update(spec)
     state.update(revised)
     state["base"] = state["accepted"][-1]["revision"] if previous else state["origin"]
@@ -824,6 +825,7 @@ def review_brief(state: Data, path: Path) -> Data:
         tasks=tasks,
         instructions="Independent review in .forge/orchestration.md. Report only. No edits.",
     )
+    checks = repairs(state)
     if "budget" in state:
         if prior_base := state["budget"].get("review_base"):
             brief["origin"] = prior_base
@@ -831,12 +833,20 @@ def review_brief(state: Data, path: Path) -> Data:
                 " Include existing work from origin to base and the combined result."
             )
         brief["format"] = (
-            "Echo candidate and review_id. One tasks row per task with verdict and evidence (<=600 chars). REVISE needs cases. PASS on repairs needs regressions by case with before, after, neighbor (<=240 each)."
+            "Echo candidate and review_id. One tasks row per task. PASS and BLOCKED have only "
+            "verdict and evidence (<=600 chars). REVISE adds cases."
         )
+        if checks:
+            brief["format"] += (
+                " Exception: PASS for a task in repairs must add regressions keyed by its "
+                "repair cases with before, after, neighbor (<=240 each)."
+            )
+        if state["stage"] == "screened":
+            brief["instructions"] += " See .forge/local/focus.json in the review checkout."
         brief["bar"] = state["budget"]["bar"]
         brief["tripwire"] = state["budget"].get("tripwire", False)
         brief["full_gate_pending"] = state["stage"] == "screened"
-    if checks := repairs(state):
+    if checks:
         brief["repairs"] = checks
     prior = {a["wave"] for a in state["accepted"]}
     findings = [
@@ -917,7 +927,8 @@ def record_review(state: Data, payload: Data, reviewer: str, validate_only: bool
         blocked |= verdict == "BLOCKED"
     if validate_only:
         return
-    if state.get("budget", {}).get("tripwire") and additions:
+    if state.get("budget", {}).get("tripwire") and (blocked or additions):
+        budget.stop(state, rows)
         blocked = True
     decision = dict(reviewer=reviewer, **payload)
     state["decision"] = decision
@@ -944,6 +955,7 @@ def operate(args: argparse.Namespace, marker: Path) -> Data:
         state = dict(
             **spec, **plan, origin=plan["base"], accepted=[], attempt=1, run=secrets.token_hex(8)
         )
+        budget.check_scope(spec)
         if "budget" in state:
             budget.begin(state, args.decision_ref)
         record(state, "starting")
@@ -1076,6 +1088,8 @@ def advance(state: Data, marker: Path, candidate: str) -> Data:
     )
     if len(state["accepted"]) == len(state["waves"]):
         record(state, "complete")
+        if "budget" in state:
+            budget.resolve(state)
         marker.unlink()
     else:
         state.pop("rejected_tree", None)

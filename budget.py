@@ -8,9 +8,11 @@ import math
 import time
 from typing import Any
 
+from coordination import overlaps
 from forge import key, load, local, registry, require, safe, write
 
 Data = dict[str, Any]
+STOPS = "local/tripwires.json"
 COUNTERS = ("agents", "tokens", "usd")
 
 
@@ -60,12 +62,48 @@ def validate(spec: Data, waves: list[list[str]]) -> None:
         )
 
 
+def stops() -> Data:
+    return load(STOPS) if local(STOPS).exists() else {}
+
+
+def stop(state: Data, rows: Data) -> None:
+    """Remember only rejected owners. A task or budget rename must not reopen them."""
+    paused = stops()
+    finding = state["budget"]["finding"]
+    paths = set(paused.get(finding, []))
+    for task, row in rows.items():
+        if row["verdict"] != "PASS":
+            paths.update(state["tasks"][task]["write"])
+    paused[finding] = sorted(paths)
+    write(STOPS, json.dumps(paused))
+
+
+def check_scope(spec: Data) -> None:
+    for finding, paths in stops().items():
+        if any(overlaps(t["write"], paths) for t in spec["tasks"].values()):
+            require(
+                spec.get("budget", {}).get("finding") == finding,
+                f"Stopped tripwire {finding}. Reopen the original finding with a new engineer decision.",
+            )
+
+
+def resolve(state: Data) -> None:
+    paused = stops()
+    finding = state["budget"]["finding"]
+    if finding in paused and state["meter"]["decision"]:
+        covered = [p for t in state["tasks"].values() for p in t["write"]]
+        paused[finding] = [p for p in paused[finding] if not overlaps([p], covered)]
+        if not paused[finding]:
+            del paused[finding]
+        write(STOPS, json.dumps(paused))
+
+
 def begin(state: Data, decision: str | None) -> None:
     limits = state["budget"]
     path = "local/findings/" + limits["finding"] + ".json"
     old = load(path) if local(path).exists() else {}
     decisions = old.get("decisions", [])
-    if old:
+    if old or limits["finding"] in stops():
         require(
             decision and decision not in decisions,
             "Finding already attempted. Stop for an engineer decision before restarting.",
