@@ -2,7 +2,7 @@
 
 Use [assignment](assignment.md) for unresolved milestone context. Identify the user outcome and the operation that owns it. Prefer an existing primitive over duplicating a rule across callers. Check affected consumers when the contract changes. Keep incidental cleanup separate.
 
-Choose evidence that distinguishes success from a plausible regression. For a port compare the same example at the original and new final outputs. Check relevant failure effects and explain intentional differences. Reuse the original inventory.
+Target a plausible wrong implementation. Where a decision depends on several fields, vary each decisive field alone with the others valid. For aggregation, try a contribution fully contained in another as well as one that extends it. Assert the final effect from the contract, including what must stay unchanged. Reuse fixtures or a small table. For a port compare the same example at the original and new final outputs. Check relevant failure effects and explain intentional differences. Reuse the original inventory.
 
 Before editing, check the existing proof and test discovery. Reuse verified exploration. Group related fixes at one owner, choose the smallest discriminating check and agree what would refute the approach. For an open-ended claim, prefer enforcing the invariant where the effect happens. Escalate an unprovable requirement before building a broad detector.
 

@@ -3,6 +3,26 @@
 from study import ROOT, run_suite
 
 FAULTS = {
+    "digest": [
+        (
+            "cross_pair",
+            "domain.py",
+            "event[:2] in grants",
+            "all(any(g[i] == event[i] for g in grants) for i in range(2))",
+        ),
+        (
+            "collapse",
+            "service.py",
+            "key = row[:3]",
+            "key = next((k for k in latest if k[::2] == row[:3:2]), row[:3])",
+        ),
+        (
+            "withdrawal",
+            "service.py",
+            "if not permitted(row, grants):",
+            "if row[4] is None or not permitted(row, grants):",
+        ),
+    ],
     "stock": [
         ("ignore_write", "service.py", "rowcount != 1", "rowcount < 0"),
         ("capacity", "service.py", " or occupied + qty > 100", ""),
@@ -35,7 +55,7 @@ FAULTS = {
     ],
 }
 
-CASES = ("delivery", "override", "stock", "tariff")
+CASES = ("delivery", "override", "stock", "tariff", "digest")
 
 
 def grade_repair(case, directory):

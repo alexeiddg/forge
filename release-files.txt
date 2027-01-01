@@ -20,6 +20,7 @@ evals/finder/trials.csv
 evals/grade.py
 evals/replay.py
 evals/study/FOLLOWUP.md
+evals/study/READINESS.md
 evals/study/README.md
 evals/study/RESULTS.md
 evals/study/batch.csv
@@ -32,6 +33,8 @@ evals/study/compare.py
 evals/study/comparison-task.md
 evals/study/controls/delivery/domain.py
 evals/study/controls/delivery/service.py
+evals/study/controls/digest/domain.py
+evals/study/controls/digest/service.py
 evals/study/controls/override/domain.py
 evals/study/controls/override/service.py
 evals/study/controls/stock/service.py
@@ -59,9 +62,12 @@ evals/study/scope/README.md
 evals/study/scope/limited.py
 evals/study/scope/packets.py
 evals/study/scope/reviews.csv
+evals/study/setup.csv
+evals/study/strength.csv
 evals/study/study.py
 evals/study/test_batch.py
 evals/study/test_compare.py
+evals/study/test_effects.py
 evals/study/test_lead.py
 evals/study/test_ratios.py
 evals/study/test_repairs.py
@@ -72,6 +78,11 @@ evals/study/transfer/delivery/domain.py
 evals/study/transfer/delivery/hidden.py
 evals/study/transfer/delivery/service.py
 evals/study/transfer/delivery/test_public.py
+evals/study/transfer/digest/TASK.md
+evals/study/transfer/digest/domain.py
+evals/study/transfer/digest/hidden.py
+evals/study/transfer/digest/service.py
+evals/study/transfer/digest/test_public.py
 evals/study/transfer/override/TASK.md
 evals/study/transfer/override/domain.py
 evals/study/transfer/override/hidden.py

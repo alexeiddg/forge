@@ -124,6 +124,27 @@ def transfer(premium):
     }
 
 
+def regression_strength(premium):
+    from repairs import FAULTS as faults
+
+    with Path(__file__).with_name("strength.csv").open(newline="") as f:
+        rows = [dict(r, effort="medium", revision=r["arm"], model="sol") for r in csv.DictReader(f)]
+    expected = set(
+        product(("digest", "stock", "tariff"), ("1", "2", "3", "4"), ("before", "after"))
+    )
+    if {(r["case"], r["repeat"], r["arm"]) for r in rows} != expected or len(rows) != len(expected):
+        raise ValueError("Incomplete regression study")
+    result = {"strength_behavior": paired(rows, "revision", "before", "after", premium)}
+    for row in rows:
+        targets = {fault[0] for fault in faults[row["case"]]}
+        caught = row["caught"].split()
+        if not set(caught) <= targets or len(set(caught)) != len(caught):
+            raise ValueError("Invalid or unscored fault set")
+        row["passed"] = int(row["passed"] == "1" and set(caught) == targets)
+    result["strength_full"] = paired(rows, "revision", "before", "after", premium)
+    return result
+
+
 def report(premium):
     with (Path(__file__).with_name("writers.csv")).open(newline="") as f:
         rows = list(csv.DictReader(f))
@@ -149,6 +170,7 @@ def report(premium):
         **coordination(premium),
         **holdout(premium),
         **transfer(premium),
+        **regression_strength(premium),
         "discovery": paired(fixed, "revision", BASE, CANDIDATE, premium),
         "sol": paired(fixed, "model", "astra", "sol", premium),
         "xhigh": paired(discovery, "effort", "medium", "xhigh", premium),

@@ -8,6 +8,8 @@ class TrialReport(unittest.TestCase):
         equal, standard = report(1), report(4)
         for key in (
             "sol",
+            "strength_full",
+            "strength_behavior",
             "fresh_sol",
             "fresh_discovery",
             "batch_sol",
@@ -22,6 +24,10 @@ class TrialReport(unittest.TestCase):
             self.assertEqual(
                 a["change_pct"]["seconds_per_attempt"], b["change_pct"]["seconds_per_attempt"]
             )
+        self.assertFalse(standard["strength_behavior"]["quality_blocked"])
+        full = standard["strength_full"]
+        self.assertTrue(full["quality_blocked"])
+        self.assertEqual((full["wins"], full["losses"], full["both_fail"]), (6, 0, 3))
         self.assertTrue(standard["lead_discovery"]["quality_blocked"])
         self.assertTrue(standard["batch_sol"]["quality_blocked"])
         self.assertLess(

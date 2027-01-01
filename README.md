@@ -292,7 +292,7 @@ python3 -B -m unittest -v test_bootstrap test_runner test_orchestration
 python3 -B acceptance.py
 ```
 
-For changes to routing, effort or verification, use the [paired experiment](evals/study/README.md) and [measured results](evals/study/RESULTS.md), including the [scope and discovery follow-up](evals/study/FOLLOWUP.md). The offline controls run in kit CI. Running agents is a separate, explicit decision.
+For changes to routing, effort or verification, use the [paired experiment](evals/study/README.md) and [measured results](evals/study/RESULTS.md), including the [scope and discovery follow-up](evals/study/FOLLOWUP.md) and [redeployment checks](evals/study/READINESS.md). The offline controls run in kit CI. Running agents is a separate, explicit decision.
 
 The first command grades the intentionally faulty CSV fixture and a temporary repair. For host evaluations use [the prompts and rubric](evals/cases.md). Run `python3 evals/grade.py /path/to/reviewed-M1-copy --execute` only where running candidate code is authorized. The grader checks protected files, the original tests and 40 additional output cases. Review scope and agent actions separately.
 
