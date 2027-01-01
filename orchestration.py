@@ -239,6 +239,10 @@ def dispatch(state: Data, reason: str = "assigned") -> None:
         }
         if peers:
             state["packets"][name]["concurrent_writes"] = peers
+            state["packets"][name]["handoff"] = (
+                "Use stable interfaces. Report new dependencies on concurrent writes "
+                "and new regression IDs before collection."
+            )
         if "budget" in state:
             state["packets"][name]["bar"] = state["budget"]["bar"]
         if prior := state.get("budget", {}).get("review_base"):
@@ -734,6 +738,13 @@ def summary(state: Data, *, full: bool = False, status: bool = False) -> Data:
                 "aborted": "Reconcile preserved worktrees",
                 "complete": "Report the final local candidate",
             }[stage]
+            if stage == "review" and state.get("full_tried"):
+                result["next"] = (
+                    "Verification paused. Diagnose and repair once or obtain an engineer "
+                    "decision before repeating a check."
+                    if state["attempt"] == 1
+                    else "Verification paused after repair. Escalate before further work."
+                )
             if (
                 "meter" in state
                 and result["meter"]["pause"]
@@ -1015,18 +1026,18 @@ def operate(args: argparse.Namespace, marker: Path) -> Data:
             require(stage == "reviewed" or args.overlap, "Run focus and independent review first")
             require(screen_current(state, path), "Focus evidence changed. Stop and reconcile.")
             require(not args.require_case, "Set additional cases before focused review")
-        if "budget" in state:
-            if args.decision_ref is not None:
-                identifier(args.decision_ref)
-            tried = state.setdefault("full_tried", {})
-            decisions = tried.setdefault(op, [])
-            if decisions:
-                require(
-                    args.decision_ref and args.decision_ref not in decisions,
-                    "Repeated execution paused. Diagnose before requesting an engineer decision.",
-                )
-            decisions.append(args.decision_ref)
+        # Rechecking a frozen candidate can loop even without a spending budget.
         require_regressions(state, args.require_case)
+        if args.decision_ref is not None:
+            identifier(args.decision_ref)
+        tried = state.setdefault("full_tried", {})
+        decisions = tried.setdefault(op, [])
+        if decisions:
+            require(
+                args.decision_ref and args.decision_ref not in decisions,
+                "Repeated execution paused. Diagnose before requesting an engineer decision.",
+            )
+        decisions.append(args.decision_ref)
         if stage != "reviewed":
             state.pop("decision", None)
         state.pop("evidence", None)

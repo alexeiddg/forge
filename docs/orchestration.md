@@ -115,6 +115,8 @@ For a task listed in the new brief's `repairs`, a `PASS` also needs `regressions
 
 Only `REVISE` accepts `cases`. For a shared defect assign the regression to its owner. Inspect `phase status` after interruption. Invalid input is an error, never permission to proceed.
 
+Every coordinated run, even without a budget, pauses a second `phase verify` or `phase focus` on the same candidate. Read status and diagnose first. Reuse current evidence. A deliberate rerun requires a fresh engineer decision via `--decision-ref ID`. Never invent an ID. Each wave gets one repair. This check cannot authenticate a decision, meter unreported host spend or stop commands run directly outside the coordinator.
+
 On `revise`, stop all sessions and use `phase retry WAVE --stopped` once. The new packet includes the rejected candidate, the task's finding and required cases. For a bounded run inspect the restored files. Otherwise recover useful work from the rejected revision into the assigned scope. Reproduce the regression against that revision in isolation, fix it and check a valid neighbor. Collect, rerun the gate, and obtain a fresh review from a different session. An unchanged rejected tree, missing test evidence or second repair attempt cannot advance. Escalate any remaining gaps. A late peer finding invalidates approval. Reconcile it before requesting review again. Read `phase status --full` to recover rejected verdicts and case IDs after a restart.
 
 ### When evidence changes

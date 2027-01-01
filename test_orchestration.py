@@ -724,6 +724,22 @@ while not Path(".forge/local/resume").exists():
         self.peer(state, "T1", "signal", dict(finding, type="blocked"))
         self.phase("accept", sha, blocked="Stale wave")
 
+    def test_unbudgeted_loop_stops_on_failure_and_after_one_repair(self):
+        state = self.start()
+        sha = self.edit(state, 3, 3)
+        args = ("verify", sha, "--execute")
+        self.phase(*args, blocked="gate failed")
+        self.assertIn("paused", self.phase("status")["next"])
+        self.phase(*args, blocked="Repeated execution")
+        self.phase(*args, "--decision-ref", "inspect-1", blocked="gate failed")
+        self.phase(*args, "--decision-ref", "inspect-1", blocked="Repeated execution")
+        retry = self.phase("retry", state["wave"], "--stopped")
+        new = self.edit(retry, 4, 3)
+        self.phase("verify", new, "--execute", blocked="gate failed")
+        self.phase("verify", new, "--execute", blocked="Repeated execution")
+        self.phase("retry", retry["wave"], "--stopped", blocked="Repair limit")
+        self.assertIn("Escalate", self.phase("status")["next"])
+
     def test_review_expires_on_same_commit_with_new_case_or_new_execution(self):
         state = self.launch(dict(cap=2, tasks={"T1": {"write": ["a"]}}))
         (Path(state["packets"]["T1"]["path"]) / "a").write_text("2")
@@ -733,11 +749,21 @@ while not Path(".forge/local/resume").exists():
         self.phase("verify", sha, "--execute")
         self.phase(*args, data=dict(candidate=sha, tasks=tasks), blocked="review ID")
         old = self.response(sha, tasks)
-        self.phase("verify", sha, "--execute", "--require-case", "T1", "extra")
+        self.phase(
+            "verify",
+            sha,
+            "--execute",
+            "--require-case",
+            "T1",
+            "extra",
+            "--decision-ref",
+            "extra-check",
+        )
         self.phase(*args, data=old, blocked="stale review ID")
         updated = self.response(sha, tasks)
         self.phase(*args, data=updated)
-        self.phase("verify", sha, "--execute")
+        self.phase("verify", sha, "--execute", blocked="Repeated execution")
+        self.phase("verify", sha, "--execute", "--decision-ref", "after-approval")
         self.phase(*args, data=updated, blocked="stale review ID")
         self.assertEqual(self.accept(sha, {"T1": "3, extra checked"})["stage"], "complete")
 
@@ -759,7 +785,7 @@ while not Path(".forge/local/resume").exists():
         tasks = {k: dict(verdict="PASS", evidence="Total 4") for k in ["T1", "T2"]}
         for change in ("input", "rerun", "missing", "incomplete"):
             limit.write_text("5")
-            self.phase("verify", sha, "--execute")
+            self.phase("verify", sha, "--execute", "--decision-ref", "check-" + change)
             self.verdict(sha, "one", tasks, 0)
             slot = limit.with_name("gate.json")
             if change == "input":
@@ -772,7 +798,7 @@ while not Path(".forge/local/resume").exists():
                 slot.write_text('{"result":"incomplete"}')
             self.phase("accept", sha, blocked="Evidence changed")
             self.assertEqual(self.phase("status")["stage"], "review")
-        result = self.phase("verify", sha, "--execute")
+        result = self.phase("verify", sha, "--execute", "--decision-ref", "final-read")
         self.assertEqual(result["attempt"], 1)
         self.verdict(sha, "one", tasks, 0)
         self.assertEqual(self.phase("accept", sha)["stage"], "complete")
@@ -1026,11 +1052,11 @@ Path(os.environ["FORGE_REPORT"]).write_text(json.dumps({
         self.assertTrue(state["packets"]["T1"]["context"]["quality"]["configured"])
         sha = self.edit(state, 2, 2)
         self.phase("verify", sha, "--execute")
-        args = ("verify", sha, "--execute", "--require-case")
+        args = ("verify", sha, "--execute", "--decision-ref", "new-case", "--require-case")
         self.phase(*args, "T3", "absent", blocked="current task")
         self.phase(*args, "T2", "absent", blocked="gate failed")
         self.accept(sha, {"T1": "ok", "T2": "ok"}, "gate first")
-        self.phase("verify", sha, "--execute", blocked="gate failed")
+        self.phase("verify", sha, "--execute", blocked="Repeated execution")
         retry = self.phase("retry", state["wave"], "--stopped", "--require-case", "T1", "extra")
         self.assertEqual(retry["packets"]["T2"]["cases"], ["absent"])
         self.assertEqual(retry["packets"]["T1"]["cases"], ["extra"])
