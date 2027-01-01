@@ -139,3 +139,12 @@ class RelayContract(unittest.TestCase):
         self.assertEqual(self.pump(), 0)
         self.assertEqual(self.attempts, [self.copy(n) for n in "abcabb"])
         self.assertEqual(self.received, [self.copy(n) for n in "cab"])
+
+    def test_stop_iteration_is_not_replaced_by_a_generator_error(self):
+        marker = StopIteration("endpoint refused")
+        self.failures[self.copy("b")] = marker
+        with self.assertRaises(StopIteration) as caught:
+            self.pump((1, "one"))
+        self.assertIs(caught.exception, marker)
+        self.assertEqual(self.pump(), 2)
+        self.assertEqual(self.received, [self.copy(n) for n in "abc"])

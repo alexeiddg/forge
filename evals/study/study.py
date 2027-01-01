@@ -25,16 +25,21 @@ sys.exit(0 if result.wasSuccessful() else 1)
 
 
 def run(service, suite, tests):
+    return run_suite({"service.py": service}, suite, tests)
+
+
+def run_suite(files, suite, tests):
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory)
-        (path / "service.py").write_bytes(service)
+        for name, body in files.items():
+            (path / name).write_bytes(body)
         (path / suite).write_bytes(tests)
         try:
             result = subprocess.run(
                 [sys.executable, "-I", "-B", "-c", RUNNER, suite],
                 cwd=directory,
                 capture_output=True,
-                timeout=15,
+                timeout=25,
             )
         except subprocess.TimeoutExpired:
             return "timeout"
@@ -116,7 +121,7 @@ def main():
     prepare = actions.add_parser("prepare")
     grade_parser = actions.add_parser("grade")
     for command in (prepare, grade_parser):
-        command.add_argument("case", choices=FAULTS)
+        command.add_argument("case", choices=[*FAULTS, "batch"])
         command.add_argument("directory", type=Path)
     prepare.add_argument("--kit", type=Path, default=ROOT.parents[1])
     prepare.add_argument("--host", choices=("codex", "claude"), default="codex")
@@ -130,7 +135,14 @@ def main():
             print(case, "OK")
     elif args.action == "prepare":
         project = args.directory.absolute()
-        shutil.copytree(ROOT / args.case / "app", project)
+        if args.case == "batch":
+            from batch import stage
+
+            stage(project)
+        else:
+            shutil.copytree(
+                ROOT / args.case / "app", project, ignore=shutil.ignore_patterns("__pycache__")
+            )
         subprocess.run(
             [
                 sys.executable,
@@ -145,7 +157,12 @@ def main():
             check=True,
         )
     else:
-        report = grade(args.case, args.directory)
+        if args.case == "batch":
+            from batch import grade_batch
+
+            report = grade_batch(args.directory)
+        else:
+            report = grade(args.case, args.directory)
         print(json.dumps(report))
         return int(not report["passed"])
     return 0

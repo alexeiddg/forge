@@ -52,4 +52,7 @@ class Router:
             stream = self.streams[org, desk]
             if serial >= stream.serial:
                 stream.queue.setdefault(serial, body)
-        return sum(self.streams[key].drain(self.send, *key) for key in sorted(self.streams))
+        total = 0
+        for key in sorted(self.streams):
+            total += self.streams[key].drain(self.send, *key)
+        return total

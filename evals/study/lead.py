@@ -15,6 +15,7 @@ def reveal(folder, packet):
         work.mkdir()
         for filename in ("TASK.md", "test_public.py"):
             shutil.copyfile(HERE / case / "app" / filename, work / filename)
+        shutil.copyfile(HERE / case / "regression.py", work / "test_change.py")
         candidate = (HERE / case / "reference.py").read_text()
         flawed, label = flaws[packet]
         if case == flawed:

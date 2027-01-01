@@ -1,0 +1,15 @@
+id,revision,case,repeat,model,effort,uncached,cached,output,seconds,initial_pass,passed
+z01,3792c5a,batch,1,sol,medium,8668,245875,2442,63.331,1,0
+z02,3b788df,batch,1,astra,medium,11839,232184,3707,86.177,1,1
+z03,3b788df,batch,1,sol,medium,8346,382998,2542,69.689,1,1
+z04,3792c5a,batch,1,astra,medium,11643,256708,3751,90.161,1,1
+z05,3792c5a,batch,2,astra,medium,16750,296475,3762,88.87,1,1
+z06,3b788df,batch,2,sol,medium,9733,308748,2672,70.406,1,1
+z07,3b788df,batch,2,astra,medium,11103,227426,3721,88.043,1,1
+z08,3792c5a,batch,2,sol,medium,7440,189535,2534,62.638,1,0
+z09,3b788df,batch,3,sol,medium,8835,164078,2856,70.197,1,1
+z10,3792c5a,batch,3,sol,medium,9379,415316,3254,89.382,1,0
+z11,3792c5a,batch,4,sol,medium,8931,300327,2572,66.686,1,1
+z12,3b788df,batch,4,sol,medium,8432,246860,2502,65.299,1,1
+z13,3b788df,batch,5,sol,medium,9138,301940,3086,77.493,1,0
+z14,3792c5a,batch,5,sol,medium,8580,267848,2608,67.353,1,0

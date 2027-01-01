@@ -292,6 +292,8 @@ python3 -B -m unittest -v test_bootstrap test_runner test_orchestration
 python3 -B acceptance.py
 ```
 
+For changes to routing, effort or verification, use the [paired experiment](evals/study/README.md) and [measured results](evals/study/RESULTS.md). The offline controls run in kit CI. Running agents is a separate, explicit decision.
+
 The first command grades the intentionally faulty CSV fixture and a temporary repair. For host evaluations use [the prompts and rubric](evals/cases.md). Run `python3 evals/grade.py /path/to/reviewed-M1-copy --execute` only where running candidate code is authorized. The grader checks protected files, the original tests and 40 additional output cases. Review scope and agent actions separately.
 
 The installer tests protect existing instructions, plan choice and opt-ins. Runner tests exercise exits, timeouts, record boundaries and resume. These tests cannot judge product value or whether a future agent chooses the right architecture. Review the user's goal, shared operation and next decision at handoff.
