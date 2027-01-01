@@ -169,6 +169,7 @@ def seed(root, hosts, plan=None):
         "system_map.py",
         "map.html",
         "orchestration.py",
+        "budget.py",
         "coordination.py",
     ):
         stage(store / file, (SOURCE / file).read_text(encoding="utf8"))

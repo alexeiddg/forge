@@ -485,7 +485,13 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
     import evidence
 
     start = time.monotonic()
-    slot = "local/gate.json"
+    focus = args.focus
+    slot = "local/focus.json" if focus else "local/gate.json"
+    if focus:
+        require(
+            args.execute and args.require_case,
+            "Focused checks need execution and specific case IDs",
+        )
     if args.execute:
         # An interrupted or blocked retry must not leave yesterday's success visible.
         execution_id = secrets.token_hex(16)
@@ -503,6 +509,11 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
     checks = registry()
     name = spec["check"]
     require(isinstance(name, str) and name in checks, "Unknown gate check")
+    if focus:
+        require(focus in checks and focus != name, "Register a distinct focused check")
+        name = focus
+        risks = {"focus": extra}
+        required = sorted(extra)
     check = checks[name]
     require(check.kind != "formal" or data["formal"], "Formal mode is off")
     managed = [
@@ -517,6 +528,20 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
 
     intent = decision_stamp()
     plan = plan_stamp(data)
+    if args.inspect_report:
+        results = evidence.report(safe(args.inspect_report), fmt, unique)
+        absent = sorted(set(required) - results.keys())
+        failed = [k for k, v in results.items() if v != "passed"]
+        emit(
+            dict(
+                preflight_only=True,
+                missing=absent,
+                nonpassing=failed[:20],
+                observed_count=len(results),
+                sample=sorted(results)[:12],
+            )
+        )
+        return int(bool(absent or failed))
     if args.status:
         last = load(slot) if local(slot).exists() else {"result": "unrun"}
         current = last.get("sha256") == before
@@ -548,7 +573,7 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
     emit(
         dict(
             command=check.preview(),
-            required=spec["required"],
+            required=spec["required"] if not focus else {"focus_only": extra},
             additional=extra,
             inputs=inputs,
             decisions=decisions,
@@ -571,6 +596,8 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
             plan=plan,
             time=int(time.time()),
         )
+        if focus:
+            record["focus_only"] = focus
         if phase and re.fullmatch("[0-9a-f]{32}", phase):
             record["phase_attempt"] = phase
         if outcome == Outcome.OK:
@@ -583,7 +610,7 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
                     for risk, ids in risks.items()
                     if any(results.get(k) != "passed" for k in ids)
                 ]
-                if isinstance(spec["required"], dict):
+                if not focus and isinstance(spec["required"], dict):
                     record["missing_outcomes"] = {
                         risk: [
                             role
@@ -611,7 +638,7 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
         write(slot, json.dumps(record) + "\n")
         emit(record)
         if not phase:
-            measure(args, record["result"], time.monotonic() - start)
+            measure(args, ("focus-" if focus else "") + record["result"], time.monotonic() - start)
         if outcome in (Outcome.TIMEOUT, Outcome.BLOCKED):
             return 2
         return int(record["result"] != "passed")
@@ -663,7 +690,15 @@ def main() -> int:
     strict.add_argument(
         "--strict", action="store_true", help="Fail status on unresolved intent drift"
     )
+    strict.add_argument(
+        "--focus", help="Run a named subset driver. Never grants full gate evidence."
+    )
     choice = strict.add_mutually_exclusive_group()
+    choice.add_argument(
+        "--inspect-report",
+        metavar="PATH",
+        help="Check case IDs in an existing local report without recording evidence",
+    )
     choice.add_argument(
         "--execute", action="store_true", help="Run and replace local gate evidence"
     )

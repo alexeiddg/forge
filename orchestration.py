@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 sys.dont_write_bytecode = True
+import budget  # noqa: E402
 from coordination import compare_order, contains, labels, plan, route  # noqa: E402
 from forge import (  # noqa: E402
     ROOT,
@@ -31,6 +32,7 @@ from forge import (  # noqa: E402
     unique,
     write,
 )
+from forge import key as identifier  # noqa: E402
 
 Data = dict[str, Any]
 SLOT = "local/wave.json"
@@ -65,6 +67,25 @@ def read_input() -> Data:
     return dict(value)
 
 
+def target_tip(spec: Data) -> str | None:
+    ref = spec.get("budget", {}).get("target")
+    if ref is None:
+        return None
+    require(
+        isinstance(ref, str) and ref.startswith(("refs/heads/", "refs/remotes/")),
+        "Name a local branch or tracking ref",
+    )
+    git("check-ref-format", ref)
+    return git("rev-parse", "--verify", ref + "^{commit}").decode().strip()
+
+
+def unchanged_target(state: Data) -> None:
+    require(
+        target_tip(state) == state.get("target_tip"),
+        "Target moved. Stop, reconcile callers and re-preview.",
+    )
+
+
 def preview(spec: Data) -> Data:
     graph = plan(spec)
     project = profile()
@@ -90,6 +111,9 @@ def preview(spec: Data) -> Data:
                 f"Protected path: {path}",
             )
     blocker = None
+    tip = None
+    if "budget" in spec:
+        budget.validate(spec, graph["waves"])
     try:
         head = revision(ROOT)
         git("var", "GIT_AUTHOR_IDENT")
@@ -99,6 +123,7 @@ def preview(spec: Data) -> Data:
             "project.json",
             "orchestration.py",
             "coordination.py",
+            "budget.py",
             "forge.py",
             "evidence.py",
             "checks.json",
@@ -113,14 +138,30 @@ def preview(spec: Data) -> Data:
             *[".forge/" + n for n in managed],
         )
         git("check-ignore", "-q", ".forge/local/wave.json")
+        if "budget" in spec:
+            tip = target_tip(spec)
+            if tip:
+                git("merge-base", "--is-ancestor", tip, head)
+            preflight = subprocess.run(
+                [sys.executable, "-B", ".forge/forge.py", "gate"],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                timeout=120,
+            )
+            require(
+                preflight.returncode == 0,
+                "Gate preflight failed. " + preflight.stderr.strip()[:300],
+            )
     except (OSError, ValueError) as error:
         head = ""
         blocker = str(error)
     if graph["held"]:
         blocker = "Unresolved holds. Resolve or preview only the unblocked scope."
-    digest = hashlib.sha256(json.dumps([head, spec]).encode()).hexdigest()
+    digest = hashlib.sha256(json.dumps([head, spec, tip]).encode()).hexdigest()
     return dict(
         base=head,
+        target_tip=tip,
         preview=digest if not blocker else None,
         blocker=blocker,
         **graph,
@@ -156,9 +197,10 @@ def activity(state: Data, event: str, **fields: Any) -> None:
 
 
 def dispatch(state: Data, reason: str = "assigned") -> None:
+    restore = state.get("candidate") if "budget" in state else None
     state["wave"] = secrets.token_hex(8)
     state["packets"] = {}
-    for key in ("pending", "candidate", "evidence", "receipts", "decision"):
+    for key in ("screen", "full_tried", "pending", "candidate", "evidence", "receipts", "decision"):
         state.pop(key, None)
     record(state, "preparing")
     for name in state["waves"][len(state["accepted"])]:
@@ -171,6 +213,23 @@ def dispatch(state: Data, reason: str = "assigned") -> None:
             context=task_context(profile(), name),
             wave=state["wave"],
         )
+        if "budget" in state:
+            state["packets"][name]["bar"] = state["budget"]["bar"]
+        if restore:
+            patch = git(
+                "--literal-pathspecs",
+                "diff",
+                "--binary",
+                "--no-renames",
+                "--no-ext-diff",
+                "--no-textconv",
+                state["base"],
+                restore,
+                "--",
+                *state["tasks"][name]["write"],
+            )
+            git("apply", "--whitespace=nowarn", "-", root=path, stdin=patch)
+            state["packets"][name]["restored_from"] = restore
         if state.get("rejected_tree"):
             previous = state["rejections"][-1]
             finding = previous["tasks"][name]
@@ -249,7 +308,13 @@ def collect(state: Data) -> None:
         index = str(Path(tmp) / "combined")
         git("read-tree", base, index=index)
         for name, p in state["packets"].items():
-            entries = snapshot(folder(state) / ("edit-" + name), base, p["write"], Path(tmp))
+            worker = folder(state) / ("edit-" + name)
+            if "budget" in state:
+                require(
+                    not any((worker / rel).is_dir() for rel in p["write"]),
+                    "Budgeted scope is exact files only",
+                )
+            entries = snapshot(worker, base, p["write"], Path(tmp))
             git("update-index", "-z", "--index-info", index=index, stdin=entries)
         tree = git("write-tree", index=index).decode().strip()
     require(tree != state.get("rejected_tree"), "Unchanged rejected tree. Revise the repair.")
@@ -257,6 +322,7 @@ def collect(state: Data) -> None:
     sha = git("commit-tree", tree, "-p", base, "-m", title).decode().strip()
     checkout(folder(state) / "review", sha)
     state["candidate"] = sha
+    budget.checkpoint(state)
     record(state, "review")
 
 
@@ -290,13 +356,23 @@ def phase_failure(path: Path, token: str, default: str) -> str:
     return default
 
 
-def finish_gate(state: Data) -> Data:
+def finish_gate(state: Data, focused: bool) -> Data:
     """Run outside the coordinator lock so invalidations can arrive during long checks."""
     path = folder(state) / "review"
     token = state["pending"]
+    kind = "focus" if focused else "gate"
+    options = ["--focus=" + state["budget"]["focus"]] if focused else []
     start = time.monotonic()
     rc = subprocess.run(
-        [sys.executable, "-B", ".forge/forge.py", "gate", "--execute", *case_flags(state)],
+        [
+            sys.executable,
+            "-B",
+            ".forge/forge.py",
+            "gate",
+            "--execute",
+            *options,
+            *case_flags(state),
+        ],
         cwd=path,
         stdout=sys.stderr,
         env=dict(os.environ, FORGE_PHASE_ATTEMPT=token),
@@ -311,29 +387,57 @@ def finish_gate(state: Data) -> Data:
             and live.get("pending") == token
         )
         if not current:
-            activity(state, "gate", result="superseded", seconds=elapsed)
+            activity(state, kind, result="superseded", seconds=elapsed)
             raise ValueError("Verification superseded. Check phase status before continuing.")
         live.pop("pending")
+        prior = live.pop("decision", None)
         record(live, "review")
         if rc:
             outcome = "blocked" if rc == 2 else "failed"
             if (STORE / "local/evaluation/enabled").is_file():
                 outcome = phase_failure(path, token, outcome)
-            activity(state, "gate", result=outcome, seconds=elapsed)
+            activity(state, kind, result=outcome, seconds=elapsed)
             raise ValueError("Combined gate failed. Inspect the evidence before retrying.")
         require(revision(ROOT) == live["origin"], "Base changed. Abort and re-preview.")
         require(revision(path) == live["candidate"], "Gate changed candidate")
-        result = json.loads((path / ".forge/local/gate.json").read_text())
+        unchanged_target(live)
+        result = json.loads((path / f".forge/local/{kind}.json").read_text())
         require(
             result.get("phase_attempt") == token
             and result["result"] == "passed"
             and not result.get("review_intent"),
             "Incomplete or superseded evidence",
         )
-        live["evidence"] = result
-        record(live, "verified")
-        activity(live, "gate", result="passed", seconds=elapsed)
+        if focused:
+            live["screen"] = result
+            record(live, "screened")
+        else:
+            live["evidence"] = result
+            screen = live.get("screen")
+            if (
+                prior
+                and screen
+                and screen_current(live, path)
+                and prior["review_id"] == review_id(live)
+                and all(screen[k] == result[k] for k in ("sha256", "decisions", "plan"))
+                and set(screen["cases"]) <= set(result["cases"])
+            ):
+                live["decision"] = prior
+                record(live, "approved")
+            else:
+                live.pop("screen", None)
+                record(live, "verified")
+        activity(live, kind, result="passed", seconds=elapsed)
         return live
+
+
+def screen_current(state: Data, path: Path) -> bool:
+    if not state.get("screen"):
+        return True
+    try:
+        return bool(json.loads((path / ".forge/local/focus.json").read_text()) == state["screen"])
+    except (ValueError, OSError):
+        return False
 
 
 def check_evidence(state: Data, path: Path) -> None:
@@ -351,10 +455,14 @@ def check_evidence(state: Data, path: Path) -> None:
         stdout=subprocess.PIPE,
         timeout=120,
     )
-    if check.returncode == 0 and json.loads(check.stdout)["last"] == state["evidence"]:
+    if (
+        check.returncode == 0
+        and json.loads(check.stdout)["last"] == state["evidence"]
+        and screen_current(state, path)
+    ):
         return
-    state.pop("decision", None)
-    state.pop("evidence", None)
+    for field in ("decision", "evidence", "screen"):
+        state.pop(field, None)
     record(state, "review")
     activity(state, "expired")
     raise ValueError("Evidence changed. Verify this candidate again and request a new review.")
@@ -371,7 +479,17 @@ def exchange(args: argparse.Namespace, state: Data) -> Data:
     require(args.id == state["wave"], "Stale wave")
     require(args.task in state["packets"], "Task is not active")
     require(
-        state["stage"] in ("editing", "review", "verifying", "verified", "approved", "stale"),
+        state["stage"]
+        in (
+            "editing",
+            "review",
+            "verifying",
+            "verified",
+            "approved",
+            "screened",
+            "reviewed",
+            "stale",
+        ),
         "No active wave",
     )
     here = Path.cwd().resolve()
@@ -406,7 +524,10 @@ def exchange(args: argparse.Namespace, state: Data) -> Data:
             )
         events.append(event)
         state.pop("decision", None)
+        if state["stage"] == "reviewed":
+            state["stage"] = "screened"
         if state["stage"] == "approved":
+            state.pop("screen", None)
             # A late finding needs a new review. Invalidation events already set stale.
             state["stage"] = "verified"
         # Only the host knows which assigned tasks still have a live worker.
@@ -474,6 +595,10 @@ def summary(state: Data, *, full: bool = False, status: bool = False) -> Data:
     internal = {"tasks", "packets", "events", "ready", "receipts", "rejections", "rejected_tree"}
     result = {k: v for k, v in state.items() if k not in internal}
     result["accepted"] = [a["revision"] for a in state["accepted"]]
+    if "meter" in state:
+        result["meter"] = budget.progress(state)
+    if state.get("accepted"):
+        result["last_accepted"] = state["accepted"][-1]["revision"]
     if state.get("receipts"):
         routes = [r["via"] for r in state["receipts"].values()]
         result["notices"] = dict(
@@ -483,6 +608,8 @@ def summary(state: Data, *, full: bool = False, status: bool = False) -> Data:
         )
     if not full:
         result.pop("pending", None)
+        result.pop("full_tried", None)
+        result.pop("screen", None)
         result["counts"] = dict(
             waves=len(state["waves"]),
             accepted=len(state["accepted"]),
@@ -497,8 +624,12 @@ def summary(state: Data, *, full: bool = False, status: bool = False) -> Data:
                 "starting": "Reconcile interrupted setup before aborting",
                 "preparing": "Check worktrees and stop workers before recovery",
                 "editing": "Check inboxes and stop workers before collection",
-                "review": "Inspect candidate before running the gate",
+                "review": "Run focused checks before review"
+                if state.get("budget", {}).get("focus")
+                else "Inspect candidate before running the gate",
                 "verifying": "Wait for the gate. If interrupted, stop checks and abort the run.",
+                "screened": "Obtain one independent review before the full gate",
+                "reviewed": "Run the mandatory full gate on this reviewed candidate",
                 "verified": "Request a fresh independent review of this candidate",
                 "approved": "Accept only after checking the recorded verdicts",
                 "revise": "Repair once with the required cases"
@@ -509,6 +640,18 @@ def summary(state: Data, *, full: bool = False, status: bool = False) -> Data:
                 "aborted": "Reconcile preserved worktrees",
                 "complete": "Report the final local candidate",
             }[stage]
+            if (
+                "meter" in state
+                and result["meter"]["pause"]
+                and stage not in ("complete", "aborted", "blocked", "stale")
+            ):
+                result["next"] = "Budget pause. Preserve work and ask before further spending."
+            elif (
+                "meter" in state
+                and result["meter"]["unknown"]
+                and stage in ("editing", "review", "reviewed", "revise", "screened", "verified")
+            ):
+                result["next"] = "Report cumulative host counters with meter before continuing"
             result["tasks"] = (
                 list(state.get("packets", {})) if stage not in ("complete", "aborted") else []
             )
@@ -538,9 +681,8 @@ def summary(state: Data, *, full: bool = False, status: bool = False) -> Data:
 
 def review_id(state: Data) -> str:
     # Delivery receipts and repeated requests for the same brief do not change scope.
-    inputs = [
-        state[k] for k in ("run", "wave", "base", "candidate", "preview", "tasks", "evidence")
-    ]
+    inputs = [state[k] for k in ("run", "wave", "base", "candidate", "preview", "tasks")]
+    inputs.append(state.get("screen") or state["evidence"])
     inputs.append(state.get("events", []))
     return hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()[:24]
 
@@ -577,6 +719,13 @@ def review_brief(state: Data, path: Path) -> Data:
         tasks=tasks,
         instructions="Independent review in .forge/orchestration.md. Report only. No edits.",
     )
+    if "budget" in state:
+        brief["format"] = (
+            "Echo candidate and review_id. One tasks row per task with verdict and evidence (<=600 chars). REVISE needs cases. PASS on repairs needs regressions by case with before, after, neighbor (<=240 each)."
+        )
+        brief["bar"] = state["budget"]["bar"]
+        brief["tripwire"] = state["budget"].get("tripwire", False)
+        brief["full_gate_pending"] = state["stage"] == "screened"
     if checks := repairs(state):
         brief["repairs"] = checks
     prior = {a["wave"] for a in state["accepted"]}
@@ -612,7 +761,7 @@ def check_regressions(row: Data, cases: list[str]) -> None:
         )
 
 
-def record_review(state: Data, payload: Data, reviewer: str) -> None:
+def record_review(state: Data, payload: Data, reviewer: str, validate_only: bool = False) -> None:
     require(
         payload.get("candidate") == state["candidate"] and "tasks" in payload,
         "Review must name the exact current candidate and tasks",
@@ -638,6 +787,8 @@ def record_review(state: Data, payload: Data, reviewer: str) -> None:
         require(isinstance(row, dict), "Expected a structured verdict per task")
         verdict = row.get("verdict")
         note = row.get("evidence")
+        if isinstance(note, str):
+            note = row["evidence"] = " ".join(note.split())
         require(verdict in ("PASS", "REVISE", "BLOCKED"), "Expected PASS, REVISE or BLOCKED")
         keys = {"verdict", "evidence"}
         if verdict == "PASS" and task in checks:
@@ -654,15 +805,20 @@ def record_review(state: Data, payload: Data, reviewer: str) -> None:
             "Supply concise single-line evidence per task",
         )
         blocked |= verdict == "BLOCKED"
+    if validate_only:
+        return
+    if state.get("budget", {}).get("tripwire") and additions:
+        blocked = True
     decision = dict(reviewer=reviewer, **payload)
     state["decision"] = decision
+    budget.checkpoint(state)
     if blocked or additions:
         require_regressions(state, additions)
         state.setdefault("rejections", []).append(decision)
         state["rejected_tree"] = git("rev-parse", state["candidate"] + "^{tree}").decode().strip()
         record(state, "blocked" if blocked else "revise")
     else:
-        record(state, "approved")
+        record(state, "reviewed" if state["stage"] == "screened" else "approved")
     activity(state, "review", verdicts={task: row["verdict"] for task, row in rows.items()})
 
 
@@ -678,6 +834,8 @@ def operate(args: argparse.Namespace, marker: Path) -> Data:
         state = dict(
             **spec, **plan, origin=plan["base"], accepted=[], attempt=1, run=secrets.token_hex(8)
         )
+        if "budget" in state:
+            budget.begin(state, args.decision_ref)
         record(state, "starting")
         marker.write_text(str(ROOT))
         dispatch(state)
@@ -687,6 +845,11 @@ def operate(args: argparse.Namespace, marker: Path) -> Data:
     if op in ("signal", "inbox"):
         return exchange(args, state)
     require(Path.cwd().resolve() == ROOT, "Run from the lead checkout")
+    if op == "meter":
+        require("meter" in state and args.id == state["run"], "Expected a budgeted run ID")
+        budget.update(state, args)
+        record(state, state["stage"])
+        return state
     if op == "abort":
         require(args.id == state["run"], "Confirm the active run ID")
         record(state, "aborted")
@@ -698,12 +861,19 @@ def operate(args: argparse.Namespace, marker: Path) -> Data:
         "Base or plan changed. Stop workers, abort and re-preview.",
     )
     stage = state["stage"]
+    unchanged_target(state)
     if op == "replan":
+        require(
+            "budget" not in state and "budget" not in args.payload,
+            "Bounded scope changed. Escalate before restarting.",
+        )
         replan(args, state)
         return state
     require(stage != "stale", "Stale wave. Replan or abort.")
     require(stage != "blocked", "Review blocked. Escalate and abort before restarting.")
     require(stage != "revise" or op == "retry", "Review requires repair. Retry or abort.")
+    if "budget" in state and op in ("focus", "verify", "brief", "retry"):
+        budget.guard(state)
     if op in ("collect", "retry"):
         require(args.id == state.get("wave"), "Stale wave")
         if op == "retry":
@@ -720,23 +890,48 @@ def operate(args: argparse.Namespace, marker: Path) -> Data:
             collect(state)
         return state
     require(
-        stage in ("review", "verified", "approved") and args.id == state["candidate"],
+        stage in ("review", "verified", "approved", "screened", "reviewed")
+        and args.id == state["candidate"],
         "Expected current candidate",
     )
     path = folder(state) / "review"
     safe(str(path.relative_to(ROOT)))
     require(revision(path) == args.id, "Review checkout moved")
-    if op == "verify":
+    if op in ("verify", "focus"):
+        tiered = state.get("budget", {}).get("focus")
+        if op == "focus":
+            require(
+                tiered and stage == "review",
+                "Focus requires a new draft and configured budget.focus",
+            )
+        elif tiered:
+            require(stage == "reviewed", "Run focus and independent review first")
+            require(screen_current(state, path), "Focus evidence changed. Stop and reconcile.")
+            require(not args.require_case, "Set additional cases before focused review")
+        if "budget" in state:
+            if args.decision_ref is not None:
+                identifier(args.decision_ref)
+            tried = state.setdefault("full_tried", {})
+            decisions = tried.setdefault(op, [])
+            if decisions:
+                require(
+                    args.decision_ref and args.decision_ref not in decisions,
+                    "Repeated execution paused. Diagnose before requesting an engineer decision.",
+                )
+            decisions.append(args.decision_ref)
         require_regressions(state, args.require_case)
-        state.pop("decision", None)
+        if stage != "reviewed":
+            state.pop("decision", None)
         state.pop("evidence", None)
         state["pending"] = secrets.token_hex(16)
         record(state, "verifying")
     elif op in ("brief", "review"):
-        require(stage == "verified", "Run the gate first on a candidate awaiting review")
+        require(
+            stage in ("verified", "screened"), "Run the gate first on a candidate awaiting review"
+        )
         if op == "brief":
             return review_brief(state, path)
-        record_review(state, args.payload, args.reviewer)
+        record_review(state, args.payload, args.reviewer, args.check_only)
     else:
         require(stage == "approved", "A passing independent review is required")
         require(state["decision"].get("review_id") == review_id(state), "Review expired")
@@ -746,6 +941,7 @@ def operate(args: argparse.Namespace, marker: Path) -> Data:
                 revision(path) == args.id and revision(ROOT) == state["origin"],
                 "Review checkout or base moved during acceptance",
             )
+            unchanged_target(state)
             return advance(state, marker, args.id)
     return state
 
@@ -793,6 +989,8 @@ def main() -> None:
         ("inbox", "wave"),
         ("replan", "wave"),
         ("collect", "wave"),
+        ("focus", "candidate"),
+        ("meter", "run"),
         ("verify", "candidate"),
         ("brief", "candidate"),
         ("review", "candidate"),
@@ -819,7 +1017,17 @@ def main() -> None:
             command.add_argument("--preview", required=True)
         if op in ("collect", "retry", "abort", "replan"):
             command.add_argument("--stopped", action="store_true", required=True)
-        if op in ("verify", "retry"):
+        if op in ("start", "verify", "focus"):
+            command.add_argument(
+                "--decision-ref", help="New engineer decision ID before re-opening a finding"
+            )
+        if op == "meter":
+            for metric in budget.COUNTERS:
+                command.add_argument("--" + metric, type=float if metric == "usd" else int)
+            command.add_argument(
+                "--reserve", help="Engineer decision ID releasing remaining reserve"
+            )
+        if op in ("verify", "focus", "retry"):
             command.add_argument(
                 "--require-case",
                 nargs=2,
@@ -827,10 +1035,15 @@ def main() -> None:
                 action="append",
                 help="Retain a regression case for this task and subsequent waves",
             )
-        if op == "verify":
+        if op in ("verify", "focus"):
             command.add_argument("--execute", action="store_true", required=True)
         if op == "review":
             command.add_argument("--reviewer", required=True, type=str.strip)
+            command.add_argument(
+                "--check-only",
+                action="store_true",
+                help="Validate review input without recording it",
+            )
     args = parser.parse_args()
     if args.op != "order":
         require(
@@ -859,6 +1072,9 @@ def main() -> None:
                 "No active assignment",
             )
             require(revision(ROOT) == state["origin"], "Base or plan changed. Stop workers.")
+            unchanged_target(state)
+            if "budget" in state:
+                budget.guard(state)
             packet = state["packets"][args.packet]
             if state.get("peer"):
                 packet["inbox"] = inbox(state, args.packet)
@@ -875,10 +1091,13 @@ def main() -> None:
             args.payload = read_input()
         with exclusive() as marker:
             result = operate(args, marker)
-        if args.op == "verify":
-            result = finish_gate(result)
+        if args.op == "review" and args.check_only:
+            emit(dict(valid=True, recorded=False))
+            return
+        if args.op in ("verify", "focus"):
+            result = finish_gate(result, args.op == "focus")
         emit(result if args.op in ("inbox", "signal", "brief") else summary(result, full=args.full))
-        if args.op == "review" and result["stage"] != "approved":
+        if args.op == "review" and result["stage"] not in ("approved", "reviewed"):
             sys.exit(1 if result["stage"] == "revise" else 2)
 
 

@@ -372,6 +372,164 @@ class Phase(unittest.TestCase):
         self.assertNotIn(sha, log)
         self.assertEqual(self.call("git", "status", "--porcelain"), "")
 
+    def limited(self, **overrides):
+        checks = self.store / "checks.json"
+        rows = json.loads(checks.read_text())
+        rows["focused"] = dict(rows["limit"], argv=[sys.executable, "-B", "fast.py"])
+        checks.write_text(json.dumps(rows))
+        (self.root / "fast.py").write_text("""import os
+from pathlib import Path
+Path(os.environ["FORGE_REPORT"]).write_text('{"extra":"passed"}')
+""")
+        (self.root / "check.py").write_text(
+            'from pathlib import Path\nPath(".forge/local/full-ran").touch()\n' + DRIVER
+        )
+        self.call("git", "add", ".")
+        self.call("git", "commit", "-qm", "Configure focused checks")
+        limits = dict(
+            finding="total", bar="Sum never exceeds five", minutes=40, agents=4, focus="focused"
+        )
+        limits.update(overrides)
+        return dict(cap=2, budget=limits, tasks=dict(T1=dict(write=["a"], cases=["extra"])))
+
+    def single_edit(self, state, value):
+        (Path(state["packets"]["T1"]["path"]) / "a").write_text(str(value))
+        return self.phase("collect", state["wave"], "--stopped")["candidate"]
+
+    def test_focused_rejection_skips_full_gate_until_repair(self):
+        state = self.launch(self.limited(agents=2))
+        sha = self.single_edit(state, 2)
+        self.phase("focus", sha, "--execute", blocked="Report host")
+        self.phase("meter", state["run"], "--agents", "0")
+        self.phase("verify", sha, "--execute", blocked="Run focus")
+        path = Path(self.phase("focus", sha, "--execute")["review"])
+        self.assertTrue(self.phase("brief", sha)["full_gate_pending"])
+        revise = {"T1": dict(verdict="REVISE", evidence="Missing\nexample", cases=["extra"])}
+        preview = self.phase(
+            "review", sha, "--reviewer", "first", "--check-only", data=self.response(sha, revise)
+        )
+        self.assertFalse(preview["recorded"])
+        self.assertEqual(self.phase("status")["stage"], "screened")
+        result = self.verdict(sha, "first", revise, 1)
+        self.assertEqual(result["decision"]["tasks"]["T1"]["evidence"], "Missing example")
+        self.assertFalse((path / ".forge/local/full-ran").exists())
+        self.phase("retry", state["wave"], "--stopped", blocked="Report host")
+        self.phase("meter", state["run"], "--agents", "1")
+        retry = self.phase("retry", state["wave"], "--stopped")
+        self.assertEqual((Path(retry["packets"]["T1"]["path"]) / "a").read_text(), "2")
+        new = self.single_edit(retry, 3)
+        self.phase("meter", state["run"], "--agents", "1")
+        final = self.phase("focus", new, "--execute")
+        row = dict(
+            verdict="PASS",
+            evidence="Observation",
+            regressions={"extra": dict(before="old", after="new", neighbor="valid")},
+        )
+        self.assertEqual(self.verdict(new, "second", {"T1": row}, 0)["stage"], "reviewed")
+        self.phase("accept", new, blocked="independent review")
+        self.phase("verify", new, "--execute", blocked="Report host")
+        self.phase("meter", state["run"], "--agents", "2")
+        full = self.phase("verify", new, "--execute")
+        self.assertTrue((Path(final["review"]) / ".forge/local/full-ran").exists())
+        self.assertEqual(full["stage"], "approved")
+        self.assertEqual(full["evidence"]["cases"], ["extra", "within-limit"])
+        self.assertEqual(self.phase("accept", new)["stage"], "complete")
+
+    def test_focused_pass_never_overrides_full_failure_or_scope(self):
+        state = self.launch(self.limited())
+        sha = self.single_edit(state, 8)
+        self.phase("meter", state["run"], "--agents", "1")
+        self.phase("focus", sha, "--execute")
+        self.verdict(sha, "one", {"T1": dict(verdict="PASS", evidence="Subset passed")}, 0)
+        self.phase("meter", state["run"], "--agents", "2")
+        self.phase("verify", sha, "--execute", blocked="gate failed")
+        self.phase("accept", sha, blocked="independent review")
+        self.phase("focus", sha, "--execute", blocked="Repeated execution")
+        retry = self.phase("retry", state["wave"], "--stopped")
+        (Path(retry["packets"]["T1"]["path"]) / "b").write_text("2")
+        self.phase("collect", retry["wave"], "--stopped", blocked="Outside ownership")
+
+    def test_bounded_without_subset_keeps_full_gate_first(self):
+        spec = self.limited()
+        spec["budget"].pop("focus")
+        state = self.launch(spec)
+        sha = self.single_edit(state, 2)
+        self.phase("meter", state["run"], "--agents", "0")
+        self.phase("brief", sha, blocked="Run the gate first")
+        full = self.phase("verify", sha, "--execute")
+        self.assertEqual(full["stage"], "verified")
+        self.phase("verify", sha, "--execute", blocked="Repeated execution")
+        self.assertFalse(self.phase("brief", sha)["full_gate_pending"])
+        self.verdict(sha, "one", {"T1": dict(verdict="PASS", evidence="Observed")}, 0)
+        self.phase("accept", sha)
+        self.assertEqual(self.phase("status")["last_accepted"], sha)
+
+    def test_budget_reserve_cannot_authorize_more_than_cap(self):
+        state = self.launch(self.limited(usd=10))
+        sha = self.single_edit(state, 2)
+        args = ("meter", state["run"])
+        self.phase(*args, "--agents", "0", "--usd", "8")
+        self.phase(*args, "--reserve", "decision-1")
+        self.phase("focus", sha, "--execute")
+        self.verdict(sha, "one", {"T1": dict(verdict="PASS", evidence="Observed")}, 0)
+        self.phase(*args, "--agents", "1", "--usd", "10")
+        self.phase("verify", sha, "--execute", blocked="Budget pause")
+        self.phase(*args, "--reserve", "decision-2", blocked="first pause")
+        self.phase("abort", state["run"], "--stopped")
+
+    def test_changed_focus_cannot_approve_or_reuse_review(self):
+        state = self.launch(self.limited())
+        sha = self.single_edit(state, 2)
+        self.phase("meter", state["run"], "--agents", "0")
+        path = Path(self.phase("focus", sha, "--execute")["review"])
+        self.verdict(sha, "one", {"T1": dict(verdict="PASS", evidence="Observed")}, 0)
+        self.phase("meter", state["run"], "--agents", "1")
+        (path / ".forge/local/focus.json").write_text("{}")
+        self.phase("verify", sha, "--execute", blocked="Focus evidence changed")
+        self.phase("accept", sha, blocked="independent review")
+        self.assertFalse((path / ".forge/local/full-ran").exists())
+
+    def test_budget_pauses_for_host_counter_and_target_drift(self):
+        spec = self.limited(usd=10, tokens=10000, target="refs/heads/landing")
+        self.call("git", "branch", "landing")
+        state = self.launch(spec)
+        sha = self.single_edit(state, 2)
+        args = ("meter", state["run"])
+        metered = self.phase(*args, "--agents", "1", "--usd", "7", "--tokens", "5300")
+        self.assertEqual(metered["meter"]["pause"], ["usd"])
+        self.phase("focus", sha, "--execute", blocked="Budget pause")
+        self.phase(*args, "--usd", "1", blocked="nondecreasing")
+        self.phase(*args, "--reserve", "approved-1")
+        self.phase("focus", sha, "--execute")
+        self.call("git", "branch", "-f", "landing", sha)
+        self.phase("brief", sha, blocked="Target moved")
+        self.phase("abort", state["run"], "--stopped")
+
+    def test_tripwire_stops_on_first_rejection_and_tracks_renamed_task(self):
+        spec = self.limited(tripwire=True)
+        state = self.launch(spec)
+        sha = self.single_edit(state, 2)
+        self.phase("meter", state["run"], "--agents", "0")
+        self.phase("focus", sha, "--execute")
+        row = dict(verdict="REVISE", evidence="Cannot establish universal claim", cases=["extra"])
+        result = self.verdict(sha, "first", {"T1": row}, 2)
+        self.assertEqual(result["stage"], "blocked")
+        self.phase("retry", state["wave"], "--stopped", blocked="Review blocked")
+        self.phase("abort", state["run"], "--stopped")
+        spec["tasks"]["T2"] = spec["tasks"].pop("T1")
+        preview = self.phase("preview", data=spec)["preview"]
+        self.phase("start", preview, data=spec, blocked="Finding already attempted")
+        self.phase("start", preview, "--decision-ref", "decision-2", data=spec)
+
+    def test_bounded_preview_catches_misconfiguration_and_long_plan(self):
+        spec = self.limited()
+        self.phase("preview", data=dict(SPEC, budget=spec["budget"]), blocked="one wave")
+        spec["budget"].pop("focus")
+        (self.store / "gate.json").write_text("{}")
+        self.call("git", "commit", "-qam", "Wrong policy")
+        self.phase("preview", data=spec, blocked="required case IDs")
+        self.assertFalse((self.store / "local").exists())
+
     def test_late_peer_event_disarms_approval(self):
         state = self.launch({**SPEC, "peer": True})
         sha = self.edit(state, 2, 3)

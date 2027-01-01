@@ -803,6 +803,19 @@ report.write_text(json.dumps({f'case{i}':'passed' for i in range(10000)}))""",
             caller.symlink_to(policy)
             self.call("gate", rc=2)
 
+    def test_inspect_junit_discovers_exact_ids_without_awarding_credit(self):
+        self.install_gate(required=["Save.retry"])
+        self.update_policy(format="junit")
+        (self.root / "ids.xml").write_text(
+            '<testsuite tests="1"><testcase classname="Save" name="retry"/></testsuite>'
+        )
+        args = ("gate", "--inspect-report", "ids.xml", "--require-case")
+        failed = json.loads(self.call(*args, "retry", rc=1))
+        self.assertEqual(failed["missing"], ["retry"])
+        self.assertEqual(failed["sample"], ["Save.retry"])
+        self.assertTrue(json.loads(self.call(*args, "Save.retry"))["preflight_only"])
+        self.assertFalse((self.store / "local/gate.json").exists())
+
     def test_fresh_junit_output_and_nonpassing_cases(self):
         self.install_gate(
             """import sys

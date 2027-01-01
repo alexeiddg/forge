@@ -40,8 +40,8 @@ def labels(values: Any, key: str) -> list[str]:
 def plan(spec: Data) -> Data:
     """Normalize input, preserve order and diagnose implicit dependencies."""
     require(
-        {"cap", "tasks"} <= spec.keys() <= {"cap", "tasks", "stable", "peer"},
-        "Provide cap and tasks, optional stable and peer",
+        {"cap", "tasks"} <= spec.keys() <= {"cap", "tasks", "stable", "peer", "budget"},
+        "Provide cap and tasks, optional stable, peer and budget",
     )
     tasks, cap = spec["tasks"], spec["cap"]
     require(type(cap) is int and 2 <= cap <= 4, "Cap 2–4 includes the lead")

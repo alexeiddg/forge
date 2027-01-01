@@ -39,7 +39,14 @@ TAGS = (
 def version() -> str:
     """Identify the installed runtime, independent of the application's Git HEAD."""
     digest = hashlib.sha256()
-    for name in ("forge.py", "pilot.py", "orchestration.py", "coordination.py", "evidence.py"):
+    for name in (
+        "forge.py",
+        "budget.py",
+        "pilot.py",
+        "orchestration.py",
+        "coordination.py",
+        "evidence.py",
+    ):
         digest.update(local(name).read_bytes())
     return digest.hexdigest()[:12]
 
