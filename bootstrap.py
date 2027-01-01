@@ -9,6 +9,7 @@ SOURCE = Path(__file__).resolve().parent
 SKILLS = {
     "forge": (
         "PSTACK-LICENSE.txt",
+        "references/discovery.md",
         "references/planning.md",
         "references/prototype.md",
         "references/assignment.md",

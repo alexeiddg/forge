@@ -63,6 +63,7 @@ skills/forge-verify/references/evidence.md
 skills/forge/PSTACK-LICENSE.txt
 skills/forge/SKILL.md
 skills/forge/references/assignment.md
+skills/forge/references/discovery.md
 skills/forge/references/implement.md
 skills/forge/references/planning.md
 skills/forge/references/prototype.md

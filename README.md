@@ -51,6 +51,16 @@ Ask in plain language, or invoke `/forge` in Claude Code or `$forge` in Codex. L
 
 Four short [principles](principles) cover domain types, boundary validation, retries and preventing repeat mistakes. Load the relevant file when a decision depends on it. Both hosts share one project configuration and one verification recipe. The SDD and formal guides are outside host discovery. Enable either per assignment or per project.
 
+## Choose effort before spending
+
+> Use Forge for discovery only. I have 45 minutes for T5. Recommend a first deliverable, model and effort, what to verify and when to stop. Ask before changing models or starting a worker.
+
+[Discovery](skills/forge/references/discovery.md) is a short decision by your current session. Use it for mixed backlogs or staffing decisions. Skip it for obvious tasks. **Fast** keeps routine work in session. **Balanced** favors one economical writer for a settled change. **Critical** concentrates stronger reasoning and independent review on high-impact decisions. These are recommendations. The host controls available models, effort, permissions and spending.
+
+For example, a settled change across three views sharing one module could use one Sonnet writer at medium effort and an independent check of all three rendered views. Stay in the current session for a tiny correction. Keep required project checks. For the bounded runner, account for the 70% checkpoint and use a separate reviewer.
+
+Discovery may flag a specific property worth modeling. Formal verification and SDD stay independent opt-ins. A suggestion runs no tool and changes no settings. In pilot comparisons, record actual elapsed time and spending per accepted change alongside rework and missed issues. Use period comparisons for skill-only changes.
+
 ## Work from a sequential plan
 
 > Pick up the next task. Resolve factual questions from the code and our platform conventions. Bring me the tradeoffs that need a decision. Otherwise implement this slice, verify it and draft the Jira closing comment here.
