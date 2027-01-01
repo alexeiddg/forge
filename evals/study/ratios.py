@@ -101,6 +101,29 @@ def holdout(premium):
     }
 
 
+def transfer(premium):
+    with Path(__file__).with_name("fresh.csv").open(newline="") as f:
+        rows = [dict(r, effort="medium") for r in csv.DictReader(f)]
+    expected = set(
+        product(
+            ("delivery", "stock", "override", "tariff"),
+            ("1", "2"),
+            ((BASE, "sol"), (CANDIDATE, "sol"), (CANDIDATE, "astra")),
+        )
+    )
+    observed = {(r["case"], r["repeat"], (r["revision"], r["model"])) for r in rows}
+    if observed != expected or len(rows) != len(expected):
+        raise ValueError("Incomplete transfer sample")
+    return {
+        "fresh_discovery": paired(
+            [r for r in rows if r["model"] == "sol"], "revision", BASE, CANDIDATE, premium
+        ),
+        "fresh_sol": paired(
+            [r for r in rows if r["revision"] == CANDIDATE], "model", "astra", "sol", premium
+        ),
+    }
+
+
 def report(premium):
     with (Path(__file__).with_name("writers.csv")).open(newline="") as f:
         rows = list(csv.DictReader(f))
@@ -125,6 +148,7 @@ def report(premium):
     return {
         **coordination(premium),
         **holdout(premium),
+        **transfer(premium),
         "discovery": paired(fixed, "revision", BASE, CANDIDATE, premium),
         "sol": paired(fixed, "model", "astra", "sol", premium),
         "xhigh": paired(discovery, "effort", "medium", "xhigh", premium),

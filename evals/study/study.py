@@ -115,13 +115,15 @@ def grade(case, candidate_path):
 
 
 def main():
+    from repairs import CASES, grade_repair
+
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
     actions.add_parser("calibrate")
     prepare = actions.add_parser("prepare")
     grade_parser = actions.add_parser("grade")
     for command in (prepare, grade_parser):
-        command.add_argument("case", choices=[*FAULTS, "batch"])
+        command.add_argument("case", choices=[*FAULTS, "batch", *CASES])
         command.add_argument("directory", type=Path)
     prepare.add_argument("--kit", type=Path, default=ROOT.parents[1])
     prepare.add_argument("--host", choices=("codex", "claude"), default="codex")
@@ -139,6 +141,12 @@ def main():
             from batch import stage
 
             stage(project)
+        elif args.case in CASES:
+            shutil.copytree(
+                ROOT / "transfer" / args.case,
+                project,
+                ignore=shutil.ignore_patterns("__pycache__", "hidden.py"),
+            )
         else:
             shutil.copytree(
                 ROOT / args.case / "app", project, ignore=shutil.ignore_patterns("__pycache__")
@@ -161,6 +169,8 @@ def main():
             from batch import grade_batch
 
             report = grade_batch(args.directory)
+        elif args.case in CASES:
+            report = grade_repair(args.case, args.directory)
         else:
             report = grade(args.case, args.directory)
         print(json.dumps(report))

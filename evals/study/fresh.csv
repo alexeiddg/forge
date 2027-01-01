@@ -1,0 +1,25 @@
+id,case,repeat,revision,model,discovery,passed,caught,uncached,cached,output,seconds
+q01,delivery,1,3792c5a,sol,0,1,actor ownership literal_ack,6496,176922,1655,43.521
+q02,delivery,1,3b788df,sol,1,1,actor ownership literal_ack,4970,277320,1569,47.402
+q03,delivery,1,3b788df,astra,1,1,actor ownership literal_ack,12806,124851,1465,35.316
+q04,tariff,1,3b788df,sol,1,1,utc_fold float,4244,153266,1426,37.902
+q05,tariff,1,3b788df,astra,1,1,utc_fold float,5268,132405,1675,39.952
+q06,tariff,1,3792c5a,sol,0,1,utc_fold float,9307,232049,1431,42.346
+q07,override,1,3b788df,astra,1,1,alias replace duplicate,5201,133410,1634,38.405
+q08,override,1,3792c5a,sol,0,1,alias replace duplicate,3824,130215,1358,37.082
+q09,override,1,3b788df,sol,1,1,alias replace duplicate,4223,154441,1318,34.106
+q10,stock,1,3b788df,astra,1,1,ignore_write capacity payload,6769,135186,2242,50.946
+q11,stock,1,3b788df,sol,1,1,ignore_write capacity,5459,331544,2113,58.396
+q12,stock,1,3792c5a,sol,0,1,ignore_write,4925,180659,1953,49.203
+q13,stock,2,3792c5a,sol,0,1,ignore_write capacity payload,5141,204029,2083,51.698
+q14,stock,2,3b788df,sol,1,1,ignore_write capacity,5509,181864,1918,47.556
+q15,stock,2,3b788df,astra,1,1,ignore_write capacity payload,6108,156744,2211,51.991
+q16,override,2,3b788df,sol,1,1,alias replace duplicate,4238,179293,1320,36.879
+q17,override,2,3792c5a,sol,0,1,alias replace duplicate,4891,252451,1656,48.49
+q18,override,2,3b788df,astra,1,1,alias replace duplicate,5368,132493,1552,38.086
+q19,tariff,2,3792c5a,sol,0,1,utc_fold float nested,4375,130697,1555,37.297
+q20,tariff,2,3b788df,astra,1,1,utc_fold float,5982,159215,1866,44.991
+q21,tariff,2,3b788df,sol,1,1,utc_fold float,5003,156302,1491,38.432
+q22,delivery,2,3b788df,astra,1,1,actor ownership literal_ack,5637,158791,1944,46.595
+q23,delivery,2,3b788df,sol,1,1,actor ownership literal_ack,4623,178872,1534,41.941
+q24,delivery,2,3792c5a,sol,0,1,actor ownership literal_ack,10850,330340,1664,51.05

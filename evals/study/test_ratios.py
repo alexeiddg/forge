@@ -8,6 +8,8 @@ class TrialReport(unittest.TestCase):
         equal, standard = report(1), report(4)
         for key in (
             "sol",
+            "fresh_sol",
+            "fresh_discovery",
             "batch_sol",
             "batch_replication",
             "lead_discovery",

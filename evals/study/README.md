@@ -2,6 +2,8 @@
 
 Use a paired study for changes to model routing, verification or lifecycle prompts. CI checks the graders offline. Running a model requires a separate decision and a real budget. This folder stays in the kit.
 
+For the follow-up experiment see [scope, cost and verification findings](FOLLOWUP.md). The additional multi-file cases are `delivery`, `override`, `stock` and `tariff`. Use the same writer commands with these case names. Allow changes in `domain.py`, `service.py` and a new `test_change.py`. The tariff case needs IANA timezone data. The [restricted review](scope/README.md) has its own packet and event checks.
+
 ## Decide what would change your mind
 
 Freeze the tickets, prompt, supported tools, time and spend cap, revisions, grader, repeat count and stop rules before running. Start with controls. Pair the same ticket and repetition across arms, alternate which arm goes first and use fresh sessions. Record every attempt including timeouts, rejections, repairs, reviews and interrupted runs. Compare one factor at a time. Repeating the same ticket estimates variation on that ticket. For a rollout, add unseen problems from different projects and hold back a set that never informs prompt edits.
