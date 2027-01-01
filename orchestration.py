@@ -17,7 +17,7 @@ from typing import Any, Iterator
 
 sys.dont_write_bytecode = True
 import budget  # noqa: E402
-from coordination import compare_order, contains, labels, plan, route  # noqa: E402
+from coordination import compare_order, contains, labels, overlaps, plan, route  # noqa: E402
 from forge import (  # noqa: E402
     ROOT,
     STORE,
@@ -152,8 +152,11 @@ def preview(spec: Data) -> Data:
             tip = target_tip(spec)
             if tip:
                 git("merge-base", "--is-ancestor", tip, head)
+        parallel = any(len(batch) > 1 for batch in graph["waves"])
+        if "budget" in spec or parallel:
+            flags = ["--combined"] if parallel else []
             preflight = subprocess.run(
-                [sys.executable, "-B", ".forge/forge.py", "gate"],
+                [sys.executable, "-B", ".forge/forge.py", "gate", *flags],
                 cwd=ROOT,
                 capture_output=True,
                 text=True,
@@ -223,6 +226,13 @@ def dispatch(state: Data, reason: str = "assigned") -> None:
             context=task_context(profile(), name),
             wave=state["wave"],
         )
+        peers = {
+            other: state["tasks"][other]["write"]
+            for other in state["waves"][len(state["accepted"])]
+            if other != name
+        }
+        if peers:
+            state["packets"][name]["concurrent_writes"] = peers
         if "budget" in state:
             state["packets"][name]["bar"] = state["budget"]["bar"]
         if prior := state.get("budget", {}).get("review_base"):
@@ -331,6 +341,43 @@ def snapshot(path: Path, base: str, scope: list[str], temp: Path, existing: bool
     return bytes(entries)
 
 
+def check_dependencies(state: Data, additions: list[list[str]] | None) -> None:
+    """Check newly reported implementation dependencies before assembling a wave."""
+    for task, path in additions or []:
+        require(task in state["packets"], "Expected a current task")
+        require(
+            path.isprintable()
+            and path.strip() == path
+            and len(path) <= 240
+            and Path(path).as_posix() == path
+            and not any(c in path for c in "*?[]\\:")
+            and safe(path) != ROOT,
+            "Use a literal project path",
+        )
+        owners = [
+            name
+            for name, packet in state["packets"].items()
+            if name != task and overlaps([path], packet["write"])
+        ]
+        if owners:
+            event = route(
+                state,
+                task,
+                dict(
+                    type="dependency_discovered",
+                    to=owners,
+                    summary="New dependency on a concurrent writer",
+                    evidence=path,
+                ),
+            )
+            state.setdefault("events", []).append(event)
+            record(state, "stale")
+            activity(state, "stale")
+            raise ValueError(
+                f"{task} depends on {path} owned by {owners}. Replan before collecting."
+            )
+
+
 def collect(state: Data) -> None:
     base = state["base"]
     with tempfile.TemporaryDirectory() as tmp:
@@ -373,7 +420,8 @@ def require_regressions(state: Data, additions: list[list[str]] | None) -> None:
 def case_flags(state: Data) -> list[str]:
     included = state["waves"][: len(state["accepted"]) + 1]
     cases = {case for batch in included for name in batch for case in state["tasks"][name]["cases"]}
-    return ["--require-case=" + case for case in sorted(cases)]
+    combined = ["--combined"] if any(len(batch) > 1 for batch in included) else []
+    return combined + ["--require-case=" + case for case in sorted(cases)]
 
 
 def phase_failure(path: Path, token: str, default: str) -> str:
@@ -932,6 +980,8 @@ def operate(args: argparse.Namespace, marker: Path) -> Data:
             dispatch(state, "retry")
         else:
             require(stage == "editing", "No active edit assignments")
+            require_regressions(state, args.require_case)
+            check_dependencies(state, args.depends_on)
             collect(state)
         return state
     require(
@@ -1078,7 +1128,15 @@ def main() -> None:
             command.add_argument(
                 "--reserve", help="Engineer decision ID releasing remaining reserve"
             )
-        if op in ("verify", "focus", "retry"):
+        if op == "collect":
+            command.add_argument(
+                "--depends-on",
+                nargs=2,
+                metavar=("TASK", "PATH"),
+                action="append",
+                help="New dependency on a project path",
+            )
+        if op in ("verify", "focus", "retry", "collect"):
             command.add_argument(
                 "--require-case",
                 nargs=2,

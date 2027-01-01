@@ -498,7 +498,9 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
         write(slot, json.dumps(dict(result="incomplete", execution_id=execution_id)))
     spec = load("gate.json")
     fields = {"check", "required", "inputs"}
-    require(fields <= set(spec) <= fields | {"format", "decisions"}, "Invalid gate fields")
+    require(
+        fields <= set(spec) <= fields | {"format", "decisions", "startup"}, "Invalid gate fields"
+    )
     fmt = spec.get("format", "json")
     require(fmt in ("json", "junit"), "Expected json or junit")
     risks = evidence.cases(spec["required"])
@@ -514,6 +516,21 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
         name = focus
         risks = {"focus": extra}
         required = sorted(extra)
+    startup = None
+    if args.combined or "startup" in spec:
+        key_name = spec.get("startup")
+        require(
+            isinstance(key_name, str)
+            and key_name in checks
+            and key_name not in (name, spec["check"]),
+            "Combined verification requires a distinct registered startup check in gate.json",
+        )
+        startup = checks[str(key_name)]
+        require(
+            startup.kind in ("static", "runtime", "behavior")
+            and not any("{report}" in arg for arg in startup.argv),
+            "Startup needs a standalone static, runtime or behavior command",
+        )
     check = checks[name]
     require(check.kind != "formal" or data["formal"], "Formal mode is off")
     managed = [
@@ -555,6 +572,7 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
             and bool(last.get("execution_id"))
             and last.get("result") == "passed"
             and last.get("cases") == required
+            and (startup is None or last.get("startup") == startup.name)
         )
         emit(
             dict(
@@ -573,6 +591,7 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
     emit(
         dict(
             command=check.preview(),
+            startup=startup.preview() if startup else None,
             required=spec["required"] if not focus else {"focus_only": extra},
             additional=extra,
             inputs=inputs,
@@ -586,6 +605,25 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
     with tempfile.TemporaryDirectory() as tmp:
         report = Path(tmp) / ("cases.xml" if fmt == "junit" else "cases.json")
         phase = os.environ.pop("FORGE_PHASE_ATTEMPT", None)
+        if startup:
+            outcome, rc = startup.run()
+            if outcome != Outcome.OK:
+                failure = dict(
+                    result=outcome.value,
+                    failed_step="startup",
+                    check=startup.name,
+                    exit=rc,
+                    execution_id=execution_id,
+                )
+                write(slot, json.dumps(failure) + "\n")
+                emit(failure)
+                if not phase:
+                    measure(args, outcome.value, time.monotonic() - start)
+                return 1 if outcome == Outcome.FAILED else 2
+            require(
+                evidence.fingerprint(inputs + managed, safe) == before,
+                "Startup changed gate inputs. Check its side effects.",
+            )
         outcome, rc = check.run(report)
         record: dict[str, Any] = dict(
             execution_id=execution_id,
@@ -596,6 +634,8 @@ def gate(args: argparse.Namespace, data: dict[str, Any]) -> int:
             plan=plan,
             time=int(time.time()),
         )
+        if startup:
+            record["startup"] = startup.name
         if focus:
             record["focus_only"] = focus
         if phase and re.fullmatch("[0-9a-f]{32}", phase):
@@ -692,6 +732,9 @@ def main() -> int:
     )
     strict.add_argument(
         "--focus", help="Run a named subset driver. Never grants full gate evidence."
+    )
+    strict.add_argument(
+        "--combined", action="store_true", help="Require a configured startup check"
     )
     choice = strict.add_mutually_exclusive_group()
     choice.add_argument(

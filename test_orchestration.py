@@ -55,19 +55,36 @@ class Phase(unittest.TestCase):
         self.store = self.root / ".forge"
         (self.store / "gate.json").write_text(
             json.dumps(
-                dict(check="limit", required=["within-limit"], inputs=["a", "b", "check.py"])
+                dict(
+                    check="limit",
+                    startup="load",
+                    required=["within-limit"],
+                    inputs=["a", "b", "check.py"],
+                )
             )
         )
         (self.store / "checks.json").write_text(
             json.dumps(
                 dict(
+                    load=dict(
+                        argv=[
+                            sys.executable,
+                            "-B",
+                            "-c",
+                            "from pathlib import Path; int(Path('a').read_text()); int(Path('b').read_text())",
+                        ],
+                        kind="static",
+                        timeout=5,
+                        cwd=".",
+                        expect="Both values load",
+                    ),
                     limit=dict(
                         argv=[sys.executable, "-B", "check.py"],
                         kind="behavior",
                         timeout=10,
                         cwd=".",
                         expect="Sum <= 5",
-                    )
+                    ),
                 )
             )
         )
@@ -94,6 +111,41 @@ class Phase(unittest.TestCase):
     def phase(self, *args, **opts):
         text = self.call(sys.executable, "-B", ".forge/orchestration.py", *args, **opts)
         return json.loads(text) if text else None
+
+    def test_dependency_on_concurrent_owner_requires_new_plan(self):
+        state = self.start()
+        self.assertEqual(state["packets"]["T1"]["concurrent_writes"], {"T2": ["b"]})
+        args = ("collect", state["wave"], "--stopped")
+        self.phase(*args, "--depends-on", "T1", "../b", blocked="relative project path")
+        self.phase(*args, "--depends-on", "T1", "b", blocked="Replan before collecting")
+        self.phase(*args, blocked="Stale wave")
+        self.assertEqual(self.phase("status")["stage"], "stale")
+
+    def test_combined_startup_required_before_parallel_dispatch(self):
+        policy = self.store / "gate.json"
+        data = json.loads(policy.read_text())
+        del data["startup"]
+        policy.write_text(json.dumps(data))
+        self.call("git", "commit", "-qam", "No startup")
+        self.assertIn("startup", self.phase("preview", data=SPEC)["blocker"])
+
+    def test_collect_retains_new_regression_and_rejects_missing_case(self):
+        state = self.start()
+        for packet in state["packets"].values():
+            (Path(packet["path"]) / packet["write"][0]).write_text("2")
+        result = self.phase(
+            "collect",
+            state["wave"],
+            "--stopped",
+            "--depends-on",
+            "T2",
+            "lib/api",
+            "--require-case",
+            "T1",
+            "new_regression",
+        )
+        self.phase("verify", result["candidate"], "--execute", blocked="gate failed")
+        self.assertIn("new_regression", self.phase("status", "--full")["task_cases"]["T1"])
 
     def start(self):
         preview = self.phase("preview", data=SPEC)
@@ -920,6 +972,7 @@ Path(os.environ["FORGE_REPORT"]).write_text(json.dumps({
         risk = "An export needs a positive decision"
         spec = dict(
             check="limit",
+            startup="load",
             required={risk: dict(normal=["own"], adverse=["foreign"], failure=["outage"])},
             inputs=["policy.py", "delivery.py", "check.py"],
         )

@@ -581,6 +581,37 @@ class Runner(unittest.TestCase):
         )
         (self.store / "gate.json").write_text(json.dumps(spec))
 
+    def test_startup_before_reporter_and_fresh_evidence(self):
+        self.install_gate(
+            """Path("ran").touch()
+report.write_text('{"retry":"passed"}')""",
+            inputs=["driver.py", "app.py"],
+        )
+        self.assertIn("startup", self.call("gate", "--combined", rc=2))
+        data = json.loads(self.checks.read_text())
+        data["load"] = dict(self.row, argv=[sys.executable, "-B", "-c", "import app"])
+        self.register(**data)
+        policy = self.store / "gate.json"
+        spec = json.loads(policy.read_text())
+        policy.write_text(json.dumps(dict(spec, startup="sample")))
+        self.call("gate", "--execute", rc=2)
+        policy.write_text(json.dumps(dict(spec, startup="load")))
+        app = self.root / "app.py"
+        app.write_text("value = 1")
+        self.call("gate", "--combined")
+        self.assertFalse((self.root / "ran").exists())
+        self.call("gate", "--combined", "--execute")
+        self.call("gate", "--combined", "--status", "--strict")
+        (self.root / "ran").unlink()
+        app.write_text("raise ImportError('missing helper')")
+        self.call("gate", "--combined", "--execute", rc=1)
+        self.assertFalse((self.root / "ran").exists())
+        self.assertEqual(
+            json.loads((self.store / "local/gate.json").read_text())["failed_step"], "startup"
+        )
+        app.write_text("value = 1")
+        self.call("gate", "--status", rc=1)
+
     def test_gate_fresh_case_report_and_changed_inputs(self):
         passing = """report.write_text('{"retry":"passed"}')"""
         self.install_gate(passing)

@@ -51,6 +51,7 @@ Keep reliable team checks. If named cases can disappear and setup is authorized,
 ```json
 {
   "check": "returns",
+  "startup": "load-app",
   "format": "junit",
   "required": {
     "Retry writes twice": ["Returns.retry"],
@@ -60,6 +61,10 @@ Keep reliable team checks. If named cases can disappear and setup is authorized,
   "decisions": ["docs/returns-policy.md"]
 }
 ```
+
+Register a separate, fast `startup` command in `checks.json` under the name referenced above. Use a bounded local import of the assembled public entry point, compile/link, or equivalent load check that exercises real dependencies. No deployment, servers left running, network or report placeholder. Include its sources in `inputs`. A configured startup runs before focused and full drivers. Parallel waves require it. For solo projects without a runnable check leave verification open. Preview readiness with `gate --combined`.
+
+Use project test discovery. On setup or discovery changes, add one temporary failing case in a new file in a disposable copy. Confirm failure for that assertion, then confirm its passing version by ID with `gate --execute --require-case ID`. Remove the probe and recheck the clean gate. A narrow suite needs separate coverage of new tests. Use observable effects when injecting a failure. Target the operation the contract requires, including a valid alternative path, before blaming the implementation.
 
 Use actual file paths and case IDs. A flat list of required IDs remains supported. A risk mapping requires all listed cases for each failure. Keep optional or environment-dependent tests in a separate run. Treat case IDs as public metadata. A new caller, permission or failure mode can require a new case even if the existing suite passes.
 

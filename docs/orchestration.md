@@ -72,6 +72,10 @@ For equally important tasks, add `--compare` to `order` or `preview`. Forge trie
 
 A preview with a `blocker` can inform planning but cannot start. Execution requires a clean, trusted Git project root, Git author identity, tracked plan, installed Forge files and reviewed `checks.json` and `gate.json` under `.forge`. Keep local state ignored. Inspect `python3 -B .forge/forge.py gate`. Preserve existing required checks. If these prerequisites or adequate isolation are missing, offer sequential work or manual handoff. Never claim independent verification without a separate reviewer.
 
+Parallel preview requires a registered `startup` command in the gate. See `.forge/bootstrap.md`. This also runs before a focused check on the combined checkout. Solo gates without that setting still work.
+
+Packets show `concurrent_writes`. Before collection compare new imports and other dependencies in each diff against the other owners. Have workers report any new reliance on an unstable implementation. For each such path pass `--depends-on T2 src/component` to `phase collect`. Overlap makes the wave stale even with peer messaging off. Replan with a declared read, a stable public contract or one owner. Forge checks reported paths, so use the project's dependency analyzer where available. Pin new regressions at collection with `--require-case T2 Case.id`, repeatable. Both options take the consuming task ID.
+
 Use `cases` for required observed test IDs beyond project defaults. These accumulate through later waves. A new test file can be hashed as an input without being executed. Check that the reporter actually discovers it. If a required case is missing, fix discovery separately before continuing. Standard output is one JSON response per command. Git and gate diagnostics go to standard error.
 
 ## Execute only within authorization

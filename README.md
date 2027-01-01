@@ -15,6 +15,8 @@ cd your-application
 
 Already using Forge? Finish or abort any active run before switching. From a clean kit checkout use `git fetch origin`, `git switch experimental`, then `git pull --ff-only`. Pulling the kit leaves installed project files untouched. Follow the [upgrade notes](#upgrade-an-existing-project) before using the new protocol.
 
+Before using parallel writers, register the project's [startup check](BOOTSTRAP.md#require-named-evidence-when-skips-could-look-green) and preview `python3 .forge/forge.py gate --combined`. Single-writer projects keep their existing gate until configured.
+
 Open the **application folder** in your authorized host. It can be empty. Pick one starting point.
 
 **New idea**
